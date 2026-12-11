@@ -71,16 +71,16 @@ test("popup: elevasi tidak ada tampil 'Tidak tersedia' tanpa satuan, waktu tidak
   assert.ok(popup.textContent.includes("Diambil: tidak diketahui"));
 });
 
-test("paddingTampilanAwal: layar sempit memberi ruang atas 152px untuk nama LOKA dan legenda 2x2", () => {
+test("paddingTampilanAwal: layar sempit memberi ruang atas 168px untuk nama LOKA dan legenda 2x2", () => {
   const sempit = Tampilan.paddingTampilanAwal(false);
   const lebar = Tampilan.paddingTampilanAwal(true);
 
-  assert.deepEqual(sempit.paddingTopLeft, [16, 152]);
-  assert.deepEqual(lebar.paddingTopLeft, [16, 112]);
+  assert.deepEqual(sempit.paddingTopLeft, [16, 168]);
+  assert.deepEqual(lebar.paddingTopLeft, [16, 128]);
   assert.deepEqual(sempit.paddingBottomRight, [16, 16]);
   assert.deepEqual(lebar.paddingBottomRight, [16, 16]);
-  assert.ok(sempit.paddingTopLeft[1] >= 8 + 42 + 8 + 92, "harus cukup untuk nama LOKA (8+42), jarak 8, dan legenda 2 baris (92)");
-  assert.ok(lebar.paddingTopLeft[1] >= 16 + 42 + 8 + 42, "harus cukup untuk nama LOKA (16+42), jarak 8, dan legenda 1 baris (42)");
+  assert.ok(sempit.paddingTopLeft[1] >= 8 + 48 + 8 + (48 + 8 + 48), "harus cukup untuk nama LOKA (8+48), jarak 8, dan legenda 2 baris (104)");
+  assert.ok(lebar.paddingTopLeft[1] >= 16 + 48 + 8 + 48, "harus cukup untuk nama LOKA (16+48), jarak 8, dan legenda 1 baris (48)");
   for (const angka of [...sempit.paddingTopLeft, ...lebar.paddingTopLeft, ...sempit.paddingBottomRight]) {
     assert.equal(angka % 8, 0, `${angka} bukan kelipatan 8`);
   }
@@ -90,7 +90,7 @@ test("paddingPopup: popup tidak mepet tepi, ruang atas menyesuaikan lebar layar,
   const lebar = Tampilan.paddingPopup(true);
   const sempit = Tampilan.paddingPopup(false);
 
-  assert.deepEqual(lebar.autoPanPaddingTopLeft, [16, 112], "layar lebar: legenda tetap tampil di atas");
+  assert.deepEqual(lebar.autoPanPaddingTopLeft, [16, 128], "layar lebar: legenda tetap tampil di atas");
   assert.deepEqual(sempit.autoPanPaddingTopLeft, [16, 56], "layar sempit: legenda disembunyikan, sisa nama LOKA");
   assert.deepEqual(sempit.autoPanPaddingBottomRight, [64, 16], "kanan disisakan untuk tombol zoom");
   assert.deepEqual(lebar.autoPanPaddingBottomRight, sempit.autoPanPaddingBottomRight);

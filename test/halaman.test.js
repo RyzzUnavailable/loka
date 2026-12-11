@@ -278,6 +278,33 @@ test("menu: tombol, tirai, dan sheet ada di halaman dan tertutup di awal", () =>
   assert.match(css, /\.sheet\[hidden\]/, "aturan [hidden] harus menang atas display flex");
 });
 
+// Isi satu aturan CSS (tanpa komentar) untuk selektor persis, atau null.
+function aturan(selektor) {
+  const aman = selektor.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const m = new RegExp(`(?:^|\\})\\s*${aman}\\s*\\{([^}]*)\\}`).exec(cssTanpaKomentar.replace(/\r/g, ""));
+  return m ? m[1] : null;
+}
+
+test("chip seragam: LOKA, legenda, dan Menu berbentuk pil setinggi 48px", () => {
+  for (const selektor of [".merek", ".legenda-item", ".chip"]) {
+    const isi = aturan(selektor);
+    assert.ok(isi, `${selektor} harus punya aturan`);
+    assert.match(isi, /border-radius:\s*var\(--sudut-bulat\)/, `${selektor} harus pil`);
+  }
+  assert.match(aturan(".merek"), /height:\s*var\(--sentuh\)/);
+  assert.match(aturan(".legenda-item"), /min-height:\s*var\(--sentuh\)/);
+  assert.match(aturan(".chip"), /min-height:\s*var\(--sentuh\)/);
+});
+
+test("kontrol zoom: tombol 48px, sudut 16, bayangan bayang-1", () => {
+  const wadah = aturan(".leaflet-bar,\n.leaflet-touch .leaflet-bar");
+  const tombol = aturan(".leaflet-bar a,\n.leaflet-touch .leaflet-bar a");
+  assert.match(wadah, /border-radius:\s*var\(--sudut-16\)/);
+  assert.match(wadah, /box-shadow:\s*var\(--bayang-1\)/);
+  assert.match(tombol, /width:\s*var\(--sentuh\)/);
+  assert.match(tombol, /height:\s*var\(--sentuh\)/);
+});
+
 test("gerak: reduced-motion mematikan transisi dan animasi sheet, area ketuk 48px", () => {
   const blok = /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?\n\})/.exec(cssTanpaKomentar);
   assert.ok(blok, "harus ada blok prefers-reduced-motion");

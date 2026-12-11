@@ -178,7 +178,11 @@ body {
   pointer-events: none;
 }
 
+/* Semua chip (LOKA, legenda, Menu) satu bentuk: pil (sudut-bulat), tinggi 48px. */
 .merek {
+  display: inline-flex;
+  align-items: center;
+  height: var(--sentuh);
   margin: 0;
   padding: 0 16px;
   background: var(--permukaan);
@@ -205,10 +209,11 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px;
+  min-height: var(--sentuh);
+  padding: 0 8px;
   background: var(--permukaan);
   border: 1px solid var(--garis);
-  border-radius: var(--sudut-16);
+  border-radius: var(--sudut-bulat);
   box-shadow: var(--bayang-1);
   font-size: 12px;
   font-weight: 500;
@@ -274,6 +279,62 @@ body {
 .wadah-penanda:focus-visible .penanda {
   outline: 3px solid var(--utama);
   outline-offset: 2px;
+}
+
+/* Kontrol zoom Leaflet ikut gaya desain: tombol 48px, sudut 16, bayangan bayang-1.
+   Selektor diulang dengan .leaflet-touch supaya menang atas leaflet.css. */
+.leaflet-bar,
+.leaflet-touch .leaflet-bar {
+  overflow: hidden;
+  background: var(--permukaan);
+  border: 0;
+  outline: 1px solid var(--garis);
+  outline-offset: -1px;
+  border-radius: var(--sudut-16);
+  box-shadow: var(--bayang-1);
+}
+
+.leaflet-bar a,
+.leaflet-touch .leaflet-bar a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--sentuh);
+  height: var(--sentuh);
+  background: var(--permukaan);
+  color: var(--teks);
+  border-bottom: 1px solid var(--garis);
+  font: 500 24px/1 var(--font-sans);
+  transition: background-color 120ms ease-out;
+}
+
+.leaflet-bar a:hover,
+.leaflet-touch .leaflet-bar a:hover {
+  background: var(--latar);
+}
+
+.leaflet-bar a:last-child,
+.leaflet-touch .leaflet-bar a:last-child {
+  border-bottom: 0;
+}
+
+.leaflet-bar a:first-child,
+.leaflet-bar a:last-child,
+.leaflet-touch .leaflet-bar a:first-child,
+.leaflet-touch .leaflet-bar a:last-child {
+  border-radius: 0;
+}
+
+.leaflet-bar a.leaflet-disabled,
+.leaflet-touch .leaflet-bar a.leaflet-disabled {
+  background: var(--permukaan);
+  color: var(--zaitun-300);
+  cursor: default;
+}
+
+.leaflet-bar a:focus-visible {
+  outline: 3px solid var(--utama);
+  outline-offset: -3px;
 }
 
 /* Popup: kartu melayang. Sudut luar 24, padding 16, jadi sudut kotak di dalamnya 8. */
@@ -582,6 +643,7 @@ body {
   .leaflet-fade-anim .leaflet-popup,
   .leaflet-fade-anim .leaflet-tile,
   .leaflet-zoom-anim .leaflet-zoom-animated,
+  .leaflet-bar a,
   .chip,
   .menu-kartu {
     transition: none;
@@ -634,7 +696,7 @@ body {
   }
 
   .legenda-item {
-    padding: 8px 16px;
+    padding: 0 16px;
     font-size: 14px;
   }
 
