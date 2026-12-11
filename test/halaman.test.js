@@ -1,0 +1,158 @@
+// Pemindai berkas halaman: aturan yang tidak boleh dilanggar diam-diam.
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const PUBLIC = path.join(__dirname, "..", "public");
+const baca = (nama) => fs.readFileSync(path.join(PUBLIC, nama), "utf8");
+const berkasJs = fs.readdirSync(PUBLIC).filter((n) => n.endsWith(".js"));
+
+// Buang komentar (baris yang diawali // dan blok /* */) supaya tidak ikut terpindai.
+function tanpaKomentar(kode) {
+  return kode.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").filter((b) => !b.trim().startsWith("//")).join("\n");
+}
+
+test("tidak ada innerHTML, outerHTML, insertAdjacentHTML, document.write, eval di public/*.js", () => {
+  assert.ok(berkasJs.includes("app.js") && berkasJs.includes("tampilan.js") && berkasJs.includes("gunung.js"));
+  const terlarang = /\binnerHTML\b|\bouterHTML\b|insertAdjacentHTML|document\.write|\beval\s*\(|new\s+Function\b/;
+  for (const nama of berkasJs) {
+    const kode = tanpaKomentar(baca(nama));
+    assert.doesNotMatch(kode, terlarang, `${nama} memakai API yang dilarang`);
+  }
+});
+
+test("index.html: skrip berurutan, tanpa skrip inline dan tanpa event handler inline", () => {
+  const html = baca("index.html");
+  const skrip = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>\s*<\/script>/g)].map((m) => m[1]);
+
+  assert.deepEqual(skrip, ["/vendor/leaflet/leaflet.js", "gunung.js", "tampilan.js", "app.js"]);
+  assert.equal([...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>/g)].length, 0, "tidak boleh ada <script> inline");
+  assert.doesNotMatch(html, /\son[a-z]+\s*=/i, "tidak boleh ada onclick dan sejenisnya");
+});
+
+test("index.html: sumber, penafian, dan atribusi selalu ada di halaman", () => {
+  const html = baca("index.html");
+  const app = baca("app.js");
+
+  assert.match(html, /MAGMA Indonesia, PVMBG/);
+  assert.match(html, /Bukan kanal peringatan resmi PVMBG/);
+  assert.match(html, /id="info-waktu"/);
+  assert.match(app, /OpenStreetMap/);
+  assert.match(app, /openstreetmap\.org\/copyright/);
+  assert.doesNotMatch(html, /logo|pvmbg\.png|esdm/i, "tidak memakai logo PVMBG, Badan Geologi, atau ESDM");
+});
+
+test("data peta tidak diambil dari MAGMA oleh halaman", () => {
+  const app = tanpaKomentar(baca("app.js"));
+
+  assert.match(app, /fetch\("\/api\/gunung"/);
+  assert.doesNotMatch(app, /vsi\.esdm|magma\.esdm|\/api\/v2\//i);
+});
+
+test("tidak ada em-dash di berkas halaman", () => {
+  for (const nama of fs.readdirSync(PUBLIC)) {
+    assert.ok(!baca(nama).includes(String.fromCharCode(0x2014)), `${nama} memuat em-dash`);
+  }
+});
+
+// ---- style.css ----
+
+const css = baca("style.css");
+
+test("style.css: warna hanya OKLCH (tanpa hex, rgb, atau hsl)", () => {
+  const tanpaKomentarCss = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.doesNotMatch(tanpaKomentarCss, /#[0-9a-fA-F]{3,8}\b/);
+  assert.doesNotMatch(tanpaKomentarCss, /\b(?:rgb|rgba|hsl|hsla)\s*\(/);
+});
+
+test("style.css: jarak (margin, padding, gap) kelipatan 8px", () => {
+  const tanpaKomentarCss = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const deklarasi = [...tanpaKomentarCss.matchAll(/(?:^|[;{\s])((?:margin|padding)(?:-[a-z]+)?|(?:row-|column-)?gap)\s*:\s*([^;}]+)/g)];
+  assert.ok(deklarasi.length > 10, "pemindai harus menemukan deklarasi jarak");
+  for (const [, properti, nilai] of deklarasi) {
+    for (const [, angka] of nilai.matchAll(/(-?[\d.]+)px/g)) {
+      assert.equal(Number(angka) % 8, 0, `${properti}: ${nilai.trim()} (${angka}px bukan kelipatan 8)`);
+    }
+  }
+});
+
+// OKLCH -> sRGB -> kontras WCAG
+function oklchKeRgbLinear(L, C, H) {
+  const h = (H * Math.PI) / 180;
+  const a = C * Math.cos(h);
+  const b = C * Math.sin(h);
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
+  ];
+}
+const luminansi = (rgb) => {
+  const [r, g, b] = rgb.map((v) => Math.min(1, Math.max(0, v)));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+function kontras(a, b) {
+  const [terang, gelap] = [luminansi(oklchKeRgbLinear(...a)), luminansi(oklchKeRgbLinear(...b))].sort((x, y) => y - x);
+  return (terang + 0.05) / (gelap + 0.05);
+}
+function ambilWarna(nama) {
+  const cocok = new RegExp(`--${nama}:\\s*oklch\\(([\\d.]+)%\\s+([\\d.]+)\\s+([\\d.]+)\\)`).exec(css);
+  assert.ok(cocok, `--${nama} harus ada di style.css dalam format oklch(L% C H)`);
+  return [Number(cocok[1]) / 100, Number(cocok[2]), Number(cocok[3])];
+}
+
+test("warna level: angka terbaca di tiap warna (kontras minimal 4,5:1)", () => {
+  for (const level of [1, 2, 3, 4]) {
+    const latar = ambilWarna("level-" + level);
+    const teks = ambilWarna("level-" + level + "-teks");
+    const nilai = kontras(latar, teks);
+    assert.ok(nilai >= 4.5, `level ${level}: kontras ${nilai.toFixed(2)} kurang dari 4,5`);
+  }
+});
+
+test("warna level: urutan hijau, kuning, oranye, merah dan semuanya berbeda jelas", () => {
+  const hue = [1, 2, 3, 4].map((n) => ambilWarna("level-" + n)[2]);
+  // hijau (~150) > kuning (~95) > oranye (~55) > merah (~27)
+  assert.ok(hue[0] > hue[1] && hue[1] > hue[2] && hue[2] > hue[3], "urutan hue: " + hue.join(", "));
+  assert.ok(hue[0] >= 120 && hue[0] <= 170, "level 1 hijau");
+  assert.ok(hue[1] >= 85 && hue[1] <= 110, "level 2 kuning");
+  assert.ok(hue[2] >= 40 && hue[2] <= 70, "level 3 oranye");
+  assert.ok(hue[3] >= 15 && hue[3] <= 35, "level 4 merah");
+});
+
+test("layar sempit: legenda disembunyikan selama popup terbuka (hanya di bawah 768px)", () => {
+  const tanpaKomentarCss = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const blokSempit = /@media\s*\(max-width:\s*767\.98px\)\s*\{([\s\S]*?\n\})/.exec(tanpaKomentarCss);
+  assert.ok(blokSempit, "harus ada @media (max-width: 767.98px)");
+  assert.match(blokSempit[1], /\.popup-terbuka\s+#legenda\s*\{\s*display:\s*none;\s*\}/);
+
+  // Tidak boleh bocor ke layar lebar: aturan itu hanya ada di blok layar sempit.
+  const di = (tanpaKomentarCss.match(/\.popup-terbuka/g) || []).length;
+  assert.equal(di, 1, ".popup-terbuka hanya dipakai satu kali, di blok layar sempit");
+
+  // Dua blok media saling melengkapi, tidak ada celah di lebar pecahan (misalnya 767.5px).
+  assert.match(tanpaKomentarCss, /@media\s*\(min-width:\s*768px\)/);
+});
+
+test("app.js: kelas popup-terbuka mengikuti buka dan tutup popup, popup diberi padding auto-pan", () => {
+  const app = tanpaKomentar(baca("app.js"));
+
+  assert.match(app, /peta\.on\("popupopen",\s*\(\)\s*=>\s*document\.body\.classList\.add\("popup-terbuka"\)\)/);
+  assert.match(app, /peta\.on\("popupclose",\s*\(\)\s*=>\s*document\.body\.classList\.remove\("popup-terbuka"\)\)/);
+  assert.match(app, /Tampilan\.paddingPopup\(layarLebar\.matches\)/);
+  assert.match(app, /bindPopup\([^;]*opsiPopup\(\)\)/);
+  assert.match(app, /fitBounds\([^;]*Tampilan\.paddingTampilanAwal\(layarLebar\.matches\)/, "tampilan awal memakai padding sesuai lebar layar");
+  assert.doesNotMatch(app, /paddingTopLeft:\s*\[16,\s*120\]/, "tidak boleh kembali ke padding tetap 120px");
+  assert.match(app, /matchMedia\("\(min-width: 768px\)"\)/, "ambang lebar harus sama dengan CSS");
+});
+
+test("style.css: kelas penanda memakai variabel warna level", () => {
+  for (const level of [1, 2, 3, 4]) {
+    assert.match(css, new RegExp(`\\.penanda-${level}\\s*\\{[^}]*background:\\s*var\\(--level-${level}\\)[^}]*color:\\s*var\\(--level-${level}-teks\\)`));
+  }
+});

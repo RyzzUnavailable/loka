@@ -10,7 +10,7 @@ const net = require("node:net");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { buatLingkungan, DATA_CONTOH, tunggu, tungguSampai } = require("./pembantu/lingkungan");
+const { buatLingkungan, DATA_CONTOH, DAFTAR_CONTOH, tunggu, tungguSampai } = require("./pembantu/lingkungan");
 
 const SERVER_JS = path.join(__dirname, "..", "server.js");
 
@@ -57,23 +57,33 @@ async function jalankanServer(env, t, tambahan = {}) {
   return { alamat, keluaran: () => keluaran };
 }
 
-test("server.js: mengambil data dari MAGMA tiruan dan melayani /api/status-gunung", async (t) => {
+test("server.js: mengambil daftar gunung dan status dari MAGMA tiruan, lalu melayaninya", async (t) => {
   const env = await buatLingkungan();
   t.after(env.tutup);
   const server = await jalankanServer(env, t);
 
-  const adaCache = await tungguSampai(() => env.baca("cache-status.json") !== null, 5000);
+  // Dua pengambilan berurutan dengan jeda 3 detik, jadi tunggu sampai keduanya masuk.
+  const adaCache = await tungguSampai(
+    () => env.baca("cache-gunung.json") !== null && env.baca("cache-status.json") !== null,
+    9000
+  );
   assert.equal(adaCache, true);
 
-  const res = await fetch(server.alamat + "/api/status-gunung");
-  const body = await res.json();
-  assert.equal(res.status, 200);
-  assert.equal(body.sumber, "MAGMA Indonesia, PVMBG");
-  assert.deepEqual(body.data, DATA_CONTOH);
+  const gunung = await fetch(server.alamat + "/api/gunung");
+  const bodyGunung = await gunung.json();
+  assert.equal(gunung.status, 200);
+  assert.equal(bodyGunung.sumber, "MAGMA Indonesia, PVMBG");
+  assert.deepEqual(bodyGunung.data, DAFTAR_CONTOH);
+
+  const status = await fetch(server.alamat + "/api/status-gunung");
+  assert.equal(status.status, 200);
+  assert.deepEqual((await status.json()).data, DATA_CONTOH);
+
+  assert.deepEqual(env.tiruan.urutan, ["login", "daftar", "status"]);
   assert.equal(env.tiruan.hitLogin, 1);
-  assert.equal(env.tiruan.hitData, 1);
 
   assert.deepEqual(await (await fetch(server.alamat + "/api/health")).json(), { ok: true });
+  assert.equal((await fetch(server.alamat + "/vendor/leaflet/leaflet.js")).status, 200);
 
   const keluaran = server.keluaran();
   for (const kata of ["token-palsu", "rahasia-palsu", "app-id-palsu", "127.0.0.1:" + env.baseUrl.split(":")[2], "/api/login"]) {
@@ -88,9 +98,10 @@ test("server.js: kredensial kosong, server hidup tapi tidak memanggil MAGMA", as
 
   await tunggu(300);
 
-  const res = await fetch(server.alamat + "/api/status-gunung");
-  assert.equal(res.status, 503);
+  assert.equal((await fetch(server.alamat + "/api/gunung")).status, 503);
+  assert.equal((await fetch(server.alamat + "/api/status-gunung")).status, 503);
   assert.equal(env.tiruan.hitLogin, 0);
   assert.equal(env.tiruan.hitData, 0);
+  assert.equal(env.tiruan.hitDaftar, 0);
   assert.match(server.keluaran(), /kredensial belum diisi/);
 });
