@@ -169,3 +169,121 @@ test("style.css: kelas penanda memakai variabel warna level", () => {
     assert.match(css, new RegExp(`\\.penanda-${level}\\s*\\{[^}]*background:\\s*var\\(--level-${level}\\)[^}]*color:\\s*var\\(--level-${level}-teks\\)`));
   }
 });
+
+// ---- Desain: token, kontras, font, menu ----
+
+const DESAIN = path.join(__dirname, "..", "docs", "desain");
+const token = JSON.parse(fs.readFileSync(path.join(DESAIN, "tokens.json"), "utf8"));
+const cssTanpaKomentar = css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+// Samakan spasi dan penulisan angka (0.130 dan 0.13 dianggap sama).
+const samakan = (s) => s.replace(/\s+/g, " ").replace(/-?\d*\.\d+|-?\d+/g, (n) => String(Number(n))).trim();
+const nilaiCss = (nama) => {
+  const cocok = new RegExp(`--${nama}:\\s*([^;]+);`).exec(cssTanpaKomentar);
+  return cocok ? cocok[1].trim() : null;
+};
+const nilaiToken = (v) => (/^\{(.+)\}$/.test(v) ? `var(--${v.slice(1, -1)})` : v);
+
+test("token: semua token di docs/desain/tokens.json ada di style.css dengan nilai yang sama", () => {
+  const semua = [
+    ...token.color.tokens,
+    ...token.spacing.tokens,
+    ...token.radius.tokens,
+    ...token.shadow.tokens,
+    ...token.ukuran.tokens,
+    ...token.lapisan.tokens,
+  ];
+  assert.ok(semua.length >= 60, "pemindai harus menemukan semua token (41 warna, 6 jarak, 5 sudut, 2 bayangan, 3 ukuran, 3 lapisan)");
+  for (const t of semua) {
+    const nilai = nilaiCss(t.name);
+    assert.ok(nilai !== null, `--${t.name} tidak ada di style.css`);
+    assert.equal(samakan(nilai), samakan(nilaiToken(t.value)), `--${t.name} beda dari tokens.json`);
+  }
+  for (const [nama, nilai] of Object.entries(token.type.families)) {
+    assert.equal(samakan(nilaiCss("font-" + nama)), samakan(nilai), `--font-${nama} beda dari tokens.json`);
+  }
+});
+
+// Ikuti var(--x) sampai ketemu oklch(L% C H).
+function warnaToken(nama) {
+  const v = nilaiCss(nama);
+  assert.ok(v, `--${nama} tidak ada`);
+  const rujukan = /^var\(--([\w-]+)\)$/.exec(v);
+  if (rujukan) return warnaToken(rujukan[1]);
+  const m = /^oklch\(([\d.]+)%\s+([\d.]+)\s+([\d.]+)\)$/.exec(v);
+  assert.ok(m, `--${nama} bukan oklch: ${v}`);
+  return [Number(m[1]) / 100, Number(m[2]), Number(m[3])];
+}
+
+test("kontras desain: teks minimal 4,5:1 di pasangan yang dipakai", () => {
+  const pasangan = [
+    ["teks", "permukaan"],
+    ["teks", "latar"],
+    ["teks-redup", "permukaan"],
+    ["teks-redup", "latar"],
+    ["di-utama", "utama"],
+    ["di-utama", "utama-tekan"],
+    ["di-aksen", "aksen-tombol"],
+    ["galat", "permukaan"],
+    ["utama", "permukaan"],
+    ["utama", "latar"],
+  ];
+  for (const [depan, belakang] of pasangan) {
+    const nilai = kontras(warnaToken(depan), warnaToken(belakang));
+    assert.ok(nilai >= 4.5, `${depan} di atas ${belakang}: ${nilai.toFixed(2)} kurang dari 4,5`);
+  }
+});
+
+test("kontras desain: batas kontrol dan fokus minimal 3:1", () => {
+  for (const [depan, belakang] of [["garis-tegas", "permukaan"], ["utama", "permukaan"], ["utama", "latar"]]) {
+    const nilai = kontras(warnaToken(depan), warnaToken(belakang));
+    assert.ok(nilai >= 3, `${depan} di atas ${belakang}: ${nilai.toFixed(2)} kurang dari 3`);
+  }
+});
+
+test("font: @font-face cocok dengan tokens.json, berkas ada, valid woff2, dan font-display swap", () => {
+  const blok = [...cssTanpaKomentar.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) => m[1]);
+  assert.equal(blok.length, token.type.fonts.length);
+  for (const f of token.type.fonts) {
+    const ada = blok.find((b) => b.includes(`url("${f.file}")`));
+    assert.ok(ada, `${f.file} belum dideklarasikan`);
+    assert.match(ada, new RegExp(`font-family:\\s*"${f.family}"`));
+    assert.match(ada, new RegExp(`font-weight:\\s*${f.weight}\\b`));
+    assert.match(ada, /font-display:\s*swap/);
+
+    const berkas = fs.readFileSync(path.join(PUBLIC, f.file));
+    assert.equal(berkas.subarray(0, 4).toString("latin1"), "wOF2", `${f.file} bukan woff2`);
+    assert.deepEqual(berkas, fs.readFileSync(path.join(DESAIN, f.file)), `${f.file} beda dari docs/desain`);
+  }
+});
+
+test("font: teks lisensi SIL OFL ikut disajikan untuk kedua keluarga huruf", () => {
+  for (const nama of ["OFL-PlusJakartaSans.txt", "OFL-LeagueSpartan.txt"]) {
+    const teks = baca("fonts/" + nama);
+    assert.match(teks, /^Copyright .* Project Authors/);
+    assert.match(teks, /SIL OPEN FONT LICENSE Version 1\.1/i);
+  }
+});
+
+test("font: League Spartan hanya untuk tulisan LOKA, selain itu Plus Jakarta Sans", () => {
+  const pemakai = [...cssTanpaKomentar.matchAll(/([^{}]+)\{[^}]*font(?:-family)?:[^;}]*var\(--font-logo\)/g)].map((m) => m[1].trim());
+  assert.deepEqual(pemakai, [".merek"]);
+});
+
+test("menu: tombol, tirai, dan sheet ada di halaman dan tertutup di awal", () => {
+  const html = baca("index.html");
+  assert.match(html, /<button id="tombol-menu"[^>]*aria-expanded="false"[^>]*aria-controls="menu"/);
+  assert.match(html, /<button id="menu-tirai"[^>]*\bhidden\b/);
+  assert.match(html, /<div id="menu"[^>]*role="dialog"[^>]*\bhidden\b/);
+  assert.match(css, /\.sheet\[hidden\]/, "aturan [hidden] harus menang atas display flex");
+});
+
+test("gerak: reduced-motion mematikan transisi dan animasi sheet, area ketuk 48px", () => {
+  const blok = /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?\n\})/.exec(cssTanpaKomentar);
+  assert.ok(blok, "harus ada blok prefers-reduced-motion");
+  assert.match(blok[1], /\.sheet\s*\{\s*animation:\s*none/);
+  assert.match(blok[1], /transition:\s*none/);
+  assert.equal(nilaiCss("sentuh"), "48px");
+  assert.match(cssTanpaKomentar, /\.chip\s*\{[^}]*min-height:\s*var\(--sentuh\)/);
+  assert.match(cssTanpaKomentar, /\.menu-kartu\s*\{[^}]*min-height:\s*var\(--sentuh\)/);
+});

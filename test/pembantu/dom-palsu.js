@@ -49,6 +49,24 @@ class ElemenPalsu {
     this.atribut[nama] = String(nilai);
   }
 
+  // Penangan peristiwa sederhana: addEventListener lalu picu("click") dari tes.
+  addEventListener(jenis, fungsi) {
+    (this.penangan = this.penangan || {})[jenis] = [...((this.penangan || {})[jenis] || []), fungsi];
+  }
+  picu(jenis, peristiwa = {}) {
+    for (const f of (this.penangan || {})[jenis] || []) f(peristiwa);
+  }
+
+  // Fokus dicatat di ElemenPalsu.fokus supaya tes bisa memeriksanya.
+  focus() {
+    ElemenPalsu.fokus = this;
+  }
+
+  // Hanya selektor kelas sederhana (".nama").
+  querySelector(selektor) {
+    return this.cariKelas(selektor.replace(/^\./, ""))[0] || null;
+  }
+
   // Elemen ini dan semua keturunannya.
   semua() {
     return [this, ...this.children.flatMap((c) => c.semua())];
@@ -61,10 +79,24 @@ class ElemenPalsu {
   }
 }
 
-const dokumenPalsu = {
-  createElement(tag) {
-    return new ElemenPalsu(tag);
-  },
-};
+ElemenPalsu.fokus = null;
 
-module.exports = { ElemenPalsu, dokumenPalsu };
+// Dokumen baru per tes supaya penangan peristiwa tidak saling bocor.
+function buatDokumenPalsu() {
+  return {
+    penangan: {},
+    createElement(tag) {
+      return new ElemenPalsu(tag);
+    },
+    addEventListener(jenis, fungsi) {
+      this.penangan[jenis] = [...(this.penangan[jenis] || []), fungsi];
+    },
+    picu(jenis, peristiwa = {}) {
+      for (const f of this.penangan[jenis] || []) f(peristiwa);
+    },
+  };
+}
+
+const dokumenPalsu = buatDokumenPalsu();
+
+module.exports = { ElemenPalsu, dokumenPalsu, buatDokumenPalsu };
