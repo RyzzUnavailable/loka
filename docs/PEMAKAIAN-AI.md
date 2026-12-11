@@ -7,6 +7,7 @@ Catatan bagian mana dari LOKA yang dibantu AI. Semua kode ditinjau, dites, dan d
 | 2026-12-11 | Claude Code (Sonnet 5.5) | Kerangka server (v0.1.0): `package.json`, `server.js`, `public/`, `.env.example`, `docs/` | Menulis draf kode dan dokumentasi sesuai rencana yang disetujui | Menentukan tugas dan batasan, menyetujui rencana, mengecek di browser, memutuskan commit |
 | 2026-12-11 | Claude (chat, claude.ai) | Perencanaan, penyusunan CLAUDE.md dan prompt, review kode | Membantu merencanakan, menyusun CLAUDE.md dan prompt, serta mereview kode | Menentukan arah proyek dan memutuskan hasil akhir |
 | 2026-12-11 | Claude Code (Sonnet 5.5) | Login MAGMA, token, cache, `/api/status-gunung`, favicon, tes otomatis (`src/`, `test/`, `docs/CARA-KERJA-DATA.md`) | Menulis draf kode, tes, dan dokumentasi sesuai rencana yang disetujui. Tidak membaca `.env` dan tidak memanggil MAGMA asli | Menentukan aturan login dan jeda, menyetujui rencana, menambah aturan balasan 200 tidak valid, mengetes dan memutuskan commit |
+| 2026-12-11 | Claude Code (Sonnet 5.5) | Peta v0.2.0: daftar gunung dan cache, penjadwal, `/api/gunung`, halaman Leaflet (`public/`, `src/`, `scripts/`, `test/`, `docs/PETA.md`) | Menulis draf kode, tes, skrip data contoh, dan dokumentasi sesuai rencana yang disetujui. Tidak membaca `.env` dan tidak memanggil MAGMA asli | Menentukan lingkup, bentuk data dari dokumentasi resmi, urutan warna level, menyetujui rencana, mengecek di browser, memutuskan commit |
 
 ## Aturan pemakaian
 

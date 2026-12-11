@@ -1,21 +1,22 @@
 # Cara kerja pengambilan data
 
-Server LOKA mengambil data status gunung api dari MAGMA Indonesia (PVMBG) **sendirian**, lalu menyimpannya sebagai cache. Pengguna tidak pernah memanggil MAGMA langsung. Permintaan pengguna hanya membaca cache.
+Server LOKA mengambil data gunung api dari MAGMA Indonesia (PVMBG) **sendirian**, lalu menyimpannya sebagai cache. Pengguna tidak pernah memanggil MAGMA langsung. Permintaan pengguna hanya membaca cache.
 
 | Pertanyaan | Jawabannya |
 | --- | --- |
-| Siapa yang memanggil MAGMA? | Hanya server, satu kali tiap 5 menit |
+| Siapa yang memanggil MAGMA? | Hanya server, satu putaran tiap 5 menit |
+| Data apa saja yang diambil? | Daftar gunung (untuk peta) dan ringkasan status gunung |
 | Pengguna bisa memicu panggilan ke MAGMA? | Tidak |
 | Kalau MAGMA gagal dihubungi? | Data lama tetap tampil, lengkap dengan waktu ambilnya |
-| Apa yang disimpan di `data/`? | Token, catatan percobaan login, catatan tunggu, dan cache |
+| Apa yang disimpan di `data/`? | Token, catatan percobaan login, catatan tunggu, dan dua cache |
 
-> Dokumentasi API MAGMA bersifat rahasia, jadi halaman ini hanya menjelaskan cara kerja LOKA, tanpa detail endpoint atau contoh respons asli.
+> Dokumentasi API MAGMA bersifat rahasia, jadi halaman ini hanya menjelaskan cara kerja LOKA, tanpa detail endpoint, nama field, atau contoh respons asli.
 
 ## Gambaran alur
 
 ```mermaid
 flowchart TD
-    A[Pengguna membuka LOKA] --> B["GET /api/status-gunung"]
+    A[Pengguna membuka LOKA] --> B["GET /api/gunung"]
     B --> C[(Cache di data/)]
     C --> B
     T[Penjadwal, tiap 5 menit] --> D{Token masih berlaku?}
@@ -32,6 +33,17 @@ flowchart TD
 ```
 
 Garis atas adalah jalur pengguna (hanya membaca). Garis bawah adalah jalur server.
+
+## Penjadwal: dua jenis data, berurutan
+
+Satu putaran memperbarui dua cache **berurutan**, dengan jeda minimal 3 detik di antaranya (aturan: polling tidak kurang dari 3 detik):
+
+| Urutan | Cache | File | Dipakai oleh |
+| --- | --- | --- | --- |
+| 1 | Daftar gunung | `data/cache-gunung.json` | Peta (`/api/gunung`) |
+| 2 | Status gunung | `data/cache-status.json` | `/api/status-gunung` |
+
+Keduanya memakai token yang sama, jadi satu putaran hanya membutuhkan satu kali login (kalau token memang perlu diperbarui). Batas "tunggu sesuai `Retry-After`" juga berlaku untuk kedua jenis data. Putaran tidak pernah tumpang tindih.
 
 ## Token dan login
 
@@ -56,20 +68,32 @@ Jeda tetap berlaku walau server di-restart, karena disimpan di file. Hanya satu 
 | 429 | Tunggu sesuai `Retry-After` (angka detik atau tanggal HTTP, kalau tidak ada: 60 detik). Waktu tunggu disimpan di `data/data-state.json`. |
 | Error server (5xx), timeout 15 detik, jaringan putus | Pakai cache, coba lagi di putaran berikutnya |
 | Balasan 200 yang bukan JSON valid | Dihitung **gagal**. Cache tidak ditimpa. |
-| Balasan 200 tanpa data (kosong atau tidak ada isinya) | Dihitung **gagal**. Cache tidak ditimpa. |
+| Balasan 200 yang bentuknya tidak sesuai atau tanpa isi | Dihitung **gagal**. Cache tidak ditimpa. |
 | Login 200 tanpa token | Dihitung **gagal**, dan jeda 10 menit berlaku |
 
-Cache hanya ditimpa kalau balasan MAGMA valid dan berisi data. Isi data disimpan **apa adanya**, tidak ditafsirkan ulang.
+Aturan "valid" tiap jenis data:
+
+| Data | Valid kalau |
+| --- | --- |
+| Daftar gunung | Berupa daftar (array) yang tidak kosong |
+| Status gunung | Berupa objek yang memuat daftar ringkasan yang tidak kosong |
+
+Cache hanya ditimpa kalau balasan MAGMA valid. Isi data disimpan **apa adanya**, tidak ditafsirkan ulang. Pemeriksaan per gunung (koordinat, level) dilakukan di tampilan, sehingga satu data rusak tidak membuang seluruh daftar. Lihat [PETA.md](PETA.md).
 
 ## Cache
 
 - Diperbarui server tiap 5 menit (tidak pernah kurang dari 3 detik).
-- Saat server baru menyala, pembaruan langsung hanya dilakukan kalau cache sudah lebih tua dari 5 menit. Restart berulang tidak membebani MAGMA.
-- Disimpan di `data/cache-status.json` beserta waktu ambil (`diambil_pada`, format ISO UTC).
+- Saat server baru menyala, pembaruan langsung hanya dilakukan kalau ada cache yang sudah lebih tua dari 5 menit. Kalau semuanya masih segar, server menunggu sisa waktunya. Restart berulang tidak membebani MAGMA.
+- Disimpan beserta waktu ambil (`diambil_pada`, format ISO UTC).
 
 ## Endpoint untuk pengguna
 
-`GET /api/status-gunung` membalas:
+Dua endpoint, bentuknya sama. Keduanya hanya membaca cache.
+
+| Endpoint | Isi `data` |
+| --- | --- |
+| `GET /api/gunung` | Daftar gunung dari MAGMA, apa adanya |
+| `GET /api/status-gunung` | Ringkasan status gunung dari MAGMA, apa adanya |
 
 ```json
 {
@@ -84,7 +108,7 @@ Cache hanya ditimpa kalau balasan MAGMA valid dan berisi data. Isi data disimpan
 | 200 | Cache tersedia. `diambil_pada` adalah waktu server mengambil data, bukan waktu kejadian. |
 | 503 | Cache belum ada (belum pernah berhasil mengambil data). `diambil_pada` dan `data` bernilai `null`. |
 
-Aturan tampilan (dikerjakan di versi peta): setiap tampilan info bahaya wajib memuat sumber, waktu update dalam WIB, dan tulisan "bukan kanal peringatan resmi PVMBG". Data dari cache diberi label waktu dan tidak ditampilkan seolah terkini.
+Aturan tampilan: setiap tampilan info bahaya wajib memuat sumber, waktu update dalam WIB, dan tulisan "bukan kanal peringatan resmi PVMBG". Data dari cache diberi label waktu dan tidak ditampilkan seolah terkini. Penerapannya di halaman peta dijelaskan di [PETA.md](PETA.md).
 
 ## Pengaturan (`.env`)
 
@@ -110,7 +134,9 @@ Tes memakai **server MAGMA tiruan** di komputer sendiri, folder data sementara, 
 | Berkas tes | Yang diuji |
 | --- | --- |
 | `test/login.test.js` | Login, token dipakai ulang, batas 00:00 UTC, catatan waktu sebelum panggilan, jeda 60 dan 10 menit, percobaan terpotong, balasan login tidak valid |
-| `test/data.test.js` | Cache, balasan 200 tidak valid tidak menimpa cache, 401, 403, 429, timeout, penjadwal |
-| `test/api.test.js` | `/api/status-gunung` hanya membaca cache, favicon |
+| `test/data.test.js` | Cache status, balasan 200 tidak valid tidak menimpa cache, 401, 403, 429, timeout |
+| `test/gunung-server.test.js` | Cache daftar gunung (valid hanya array tidak kosong), 401, 403, 429 bersama, penjadwal berurutan dengan jeda 3 detik |
+| `test/api.test.js` | `/api/gunung` dan `/api/status-gunung` hanya membaca cache, Leaflet dari server sendiri, tanpa CDN, favicon |
 | `test/log.test.js` | Log bersih dari URL, token, dan secret |
 | `test/server.test.js` | `server.js` sungguhan sebagai proses terpisah, tanpa `.env` asli |
+| `test/gunung.test.js`, `test/tampilan.test.js`, `test/halaman.test.js` | Logika tampilan peta, lihat [PETA.md](PETA.md) |

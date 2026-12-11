@@ -9,6 +9,9 @@ Versi diambil dari `package-lock.json`.
 | --- | --- | --- |
 | express | 5.3.0 | MIT |
 | dotenv | 18.0.10 | BSD-2-Clause |
+| leaflet | 1.9.4 | BSD-2-Clause |
+
+Leaflet (pustaka peta) tidak membawa dependensi turunan. Berkasnya disajikan dari server LOKA sendiri di `/vendor/leaflet/`, bukan dari CDN. Versi 1.9.4 adalah rilis stabil terbaru, versi 2.0 masih alpha dan beta sehingga tidak dipakai.
 
 ## Dependensi turunan (dibawa oleh express dan dotenv)
 
@@ -85,7 +88,21 @@ Versi diambil dari `package-lock.json`.
 | --- | --- | --- |
 | Node.js | 26 atau lebih baru | MIT |
 
+## Layanan dan data eksternal
+
+Ini bukan paket yang dipasang, tetapi layanan yang dipakai browser pengguna saat halaman dibuka.
+
+| Nama | Dipakai untuk | Lisensi data | Syarat |
+| --- | --- | --- | --- |
+| OpenStreetMap (tile peta di `tile.openstreetmap.org`) | Gambar peta dasar | ODbL 1.0 | Wajib menampilkan atribusi "© OpenStreetMap contributors" (ada di pojok peta). Server tile OSM untuk pemakaian ringan, mengikuti kebijakan pemakaian tile OSM. Kalau trafik membesar, perlu penyedia tile lain. |
+
+## Alat bantu pengembangan (tidak dibawa ke runtime)
+
+| Nama | Dipakai untuk | Lisensi |
+| --- | --- | --- |
+| `node:test` (bawaan Node.js) | Menjalankan tes lewat `npm test`, tanpa paket tambahan | MIT (bagian dari Node.js) |
+
 ## Catatan
 
 - Daftar ini diperbarui setiap kali ada dependensi baru, dengan persetujuan Ryzz.
-- Komponen yang akan dipakai di versi berikutnya (Leaflet, SQLite, web-push) belum dipasang dan belum dicatat di sini.
+- Komponen yang akan dipakai di versi berikutnya (SQLite, web-push) belum dipasang dan belum dicatat di sini.

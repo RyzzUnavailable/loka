@@ -1,25 +1,189 @@
-// LOKA - cek koneksi ke server lewat /api/health.
+// LOKA - peta gunung api. Merangkai Leaflet dengan data dari /api/gunung.
+//
+// Halaman hanya membaca cache server LOKA. Tidak ada panggilan ke MAGMA dari sini.
+// Semua teks dari API ditulis lewat Tampilan (createElement + textContent).
 
-const elStatus = document.getElementById("status-server");
+(function () {
+  "use strict";
 
-function tampilkan(teks, kelas) {
-  elStatus.textContent = teks;
-  elStatus.className = "status " + kelas;
-}
+  const Gunung = window.Gunung;
+  const Tampilan = window.Tampilan;
 
-async function cekServer() {
-  try {
-    const res = await fetch("/api/health");
-    if (!res.ok) throw new Error("Respons " + res.status);
-    const data = await res.json();
-    if (data.ok === true) {
-      tampilkan("Server aktif", "status-ok");
-    } else {
-      tampilkan("Server membalas, tapi tidak normal", "status-gagal");
-    }
-  } catch (err) {
-    tampilkan("Server tidak terjangkau", "status-gagal");
+  const elWaktu = document.getElementById("info-waktu");
+  const elPesan = document.getElementById("info-pesan");
+  const elDilewati = document.getElementById("info-dilewati");
+  const elLegenda = document.getElementById("legenda");
+
+  const JEDA_MUAT_MS = 60 * 1000; // ada data: perbarui tiap 60 detik
+  const JEDA_MUAT_KOSONG_MS = 15 * 1000; // belum ada data: coba lebih sering
+  const TIMEOUT_MS = 10 * 1000;
+  const BATAS_INDONESIA = [[-11.5, 94.5], [6.5, 141.5]];
+
+  function tampilkanPesan(teks) {
+    elPesan.textContent = teks;
   }
-}
 
-cekServer();
+  if (typeof L === "undefined") {
+    elWaktu.textContent = "Peta gagal dimuat";
+    tampilkanPesan("Leaflet tidak termuat. Muat ulang halaman.");
+    return;
+  }
+
+  // ---- Peta ----
+  const peta = L.map("peta", { zoomControl: false, minZoom: 3 }).fitBounds(BATAS_INDONESIA);
+  L.control.zoom({ position: "topright", zoomInTitle: "Perbesar", zoomOutTitle: "Perkecil" }).addTo(peta);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  }).addTo(peta);
+  const lapisanMarker = L.layerGroup().addTo(peta);
+
+  // Popup tidak boleh mepet tepi atau tertutup legenda. Jarak aman bergantung lebar layar.
+  const layarLebar = window.matchMedia("(min-width: 768px)");
+  function opsiPopup() {
+    return Object.assign({ maxWidth: 288, minWidth: 192 }, Tampilan.paddingPopup(layarLebar.matches));
+  }
+  if (layarLebar.addEventListener) {
+    layarLebar.addEventListener("change", () => {
+      lapisanMarker.eachLayer((m) => Object.assign(m.getPopup().options, Tampilan.paddingPopup(layarLebar.matches)));
+    });
+  }
+
+  // Di layar sempit, legenda disembunyikan (lewat CSS) selama popup terbuka.
+  peta.on("popupopen", () => document.body.classList.add("popup-terbuka"));
+  peta.on("popupclose", () => document.body.classList.remove("popup-terbuka"));
+
+  // ---- Keadaan ----
+  let payload = null; // balasan /api/gunung terakhir yang valid
+  let waktuWib = null;
+  let keadaan = "memuat"; // memuat | ok | kosong | gagal
+  let sudahMenyesuaikan = false;
+  let sedangMemuat = false;
+
+  function gambarMarker(hasil) {
+    lapisanMarker.clearLayers();
+    for (const g of hasil.gunung) {
+      const ikon = L.divIcon({
+        html: Tampilan.buatIsiMarker(document, g.level),
+        className: "wadah-penanda",
+        iconSize: [48, 48],
+        iconAnchor: [24, 24],
+        popupAnchor: [0, -24],
+      });
+      const nama = g.nama + ", " + Gunung.labelLevel(g.level);
+      const marker = L.marker([g.lat, g.lon], {
+        icon: ikon,
+        title: nama,
+        zIndexOffset: g.level * 1000, // level lebih tinggi di atas kalau bertumpuk
+      });
+      // Isi popup dibuat saat dibuka, jadi selalu memakai waktu terbaru.
+      marker.bindPopup(() => Tampilan.buatPopup(document, g, { waktuWib }), opsiPopup());
+      marker.on("add", () => {
+        const e = marker.getElement();
+        if (e) e.setAttribute("aria-label", nama);
+      });
+      marker.addTo(lapisanMarker);
+    }
+  }
+
+  function sesuaikanTampilan(hasil) {
+    if (sudahMenyesuaikan || hasil.gunung.length === 0) return;
+    sudahMenyesuaikan = true;
+    const titik = hasil.gunung.map((g) => [g.lat, g.lon]);
+    peta.fitBounds(
+      L.latLngBounds(titik),
+      Object.assign({ maxZoom: 8 }, Tampilan.paddingTampilanAwal(layarLebar.matches))
+    );
+  }
+
+  // Gambar ulang hanya kalau data baru, supaya popup yang sedang terbuka tidak tertutup.
+  function tampilkanData(baru) {
+    const berubah = !payload || payload.diambil_pada !== baru.diambil_pada;
+    payload = baru;
+    waktuWib = Gunung.formatWaktuWib(baru.diambil_pada);
+    if (!berubah) return;
+
+    const hasil = Gunung.prosesDaftar(baru.data);
+    gambarMarker(hasil);
+    sesuaikanTampilan(hasil);
+
+    Tampilan.kosongkan(elLegenda);
+    elLegenda.appendChild(Tampilan.buatLegenda(document, hasil.hitung));
+
+    Tampilan.kosongkan(elDilewati);
+    const catatan = Tampilan.buatCatatanDilewati(document, hasil.dilewati);
+    if (catatan) elDilewati.appendChild(catatan);
+  }
+
+  // Teks bilah info. Data dari cache selalu diberi waktu dan tidak ditampilkan seolah terkini.
+  function perbaruiBilahInfo() {
+    if (!payload) {
+      if (keadaan === "kosong") {
+        elWaktu.textContent = "Data gunung belum tersedia";
+        tampilkanPesan("Server LOKA belum berhasil mengambil data dari MAGMA. Peta tetap bisa dipakai, data dicoba lagi otomatis.");
+      } else if (keadaan === "gagal") {
+        elWaktu.textContent = "Data gunung gagal dimuat";
+        tampilkanPesan("Tidak bisa menghubungi server LOKA. Dicoba lagi otomatis.");
+      } else {
+        elWaktu.textContent = "Memuat data gunung...";
+        tampilkanPesan("");
+      }
+      return;
+    }
+
+    elWaktu.textContent = waktuWib
+      ? "Diambil dari MAGMA: " + waktuWib
+      : "Waktu pengambilan data tidak diketahui";
+
+    const pesan = [];
+    if (keadaan !== "ok") {
+      pesan.push("Gagal memperbarui dari server LOKA. Yang tampil adalah data terakhir yang berhasil dimuat.");
+    }
+    const usia = Gunung.usiaData(payload.diambil_pada, Date.now());
+    if (usia && usia.tertinggal) {
+      pesan.push("Data mungkin tertinggal, diambil " + usia.menit + " menit lalu.");
+    }
+    tampilkanPesan(pesan.join(" "));
+  }
+
+  function balasanValid(isi) {
+    return isi && typeof isi === "object" && Array.isArray(isi.data) && typeof isi.diambil_pada === "string";
+  }
+
+  async function muat() {
+    if (sedangMemuat) return;
+    sedangMemuat = true;
+    try {
+      const opsi = { cache: "no-store" };
+      if (typeof AbortSignal !== "undefined" && AbortSignal.timeout) opsi.signal = AbortSignal.timeout(TIMEOUT_MS);
+      const res = await fetch("/api/gunung", opsi);
+      if (res.status === 503) {
+        keadaan = payload ? "gagal" : "kosong";
+      } else if (!res.ok) {
+        throw new Error("status");
+      } else {
+        const isi = await res.json();
+        if (!balasanValid(isi)) throw new Error("bentuk");
+        keadaan = "ok";
+        tampilkanData(isi);
+      }
+    } catch {
+      keadaan = "gagal";
+    } finally {
+      sedangMemuat = false;
+      perbaruiBilahInfo();
+    }
+  }
+
+  async function siklus() {
+    if (document.visibilityState === "visible") await muat();
+    setTimeout(siklus, payload ? JEDA_MUAT_MS : JEDA_MUAT_KOSONG_MS);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") muat();
+  });
+
+  perbaruiBilahInfo();
+  siklus();
+})();

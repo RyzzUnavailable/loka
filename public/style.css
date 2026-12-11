@@ -3,95 +3,293 @@
 
 :root {
   --latar: oklch(97% 0.01 80);
-  --kartu: oklch(100% 0 0);
+  --panel: oklch(100% 0 0);
   --teks: oklch(25% 0.02 50);
-  --teks-redup: oklch(50% 0.02 50);
+  --teks-redup: oklch(45% 0.02 50);
   --garis: oklch(88% 0.01 80);
   --aksen: oklch(55% 0.17 40);
-  --ok: oklch(55% 0.14 150);
-  --gagal: oklch(52% 0.2 25);
+  --peringatan: oklch(45% 0.18 27);
+
+  /* Warna level: 1 hijau, 2 kuning, 3 oranye, 4 merah.
+     Angka di dalamnya selalu tertulis. Kontras tiap pasangan dites (minimal 4,5:1). */
+  --level-1: oklch(50% 0.13 150);
+  --level-1-teks: oklch(100% 0 0);
+  --level-2: oklch(88% 0.17 95);
+  --level-2-teks: oklch(25% 0.03 90);
+  --level-3: oklch(70% 0.17 55);
+  --level-3-teks: oklch(22% 0.03 50);
+  --level-4: oklch(50% 0.2 27);
+  --level-4-teks: oklch(100% 0 0);
 }
 
 * {
   box-sizing: border-box;
 }
 
+html,
+body {
+  height: 100%;
+}
+
 body {
   margin: 0;
+  overflow: hidden;
   background: var(--latar);
   color: var(--teks);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   line-height: 1.5;
 }
 
-.halaman {
+/* Peta memenuhi layar, bilah info tetap di bawah dan tidak bisa ditutup. */
+.aplikasi {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  min-height: 100vh;
-  padding: 24px 16px;
+  height: 100vh;
+  height: 100dvh;
 }
 
-.kepala {
-  padding-top: 16px;
+.area-peta {
+  position: relative;
+  flex: 1;
+  min-height: 0;
 }
 
-.judul {
+#peta {
+  position: absolute;
+  inset: 0;
+  background: var(--latar);
+  font-family: inherit;
+}
+
+/* Lapisan di atas peta: nama dan legenda. Ruang kanan disisakan untuk tombol zoom. */
+.lapisan-atas {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 64px;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.merek {
   margin: 0;
-  font-size: 40px;
+  padding: 0 16px;
+  background: var(--panel);
+  border: 1px solid var(--garis);
+  border-radius: 16px;
+  font-size: 16px;
+  line-height: 32px;
   letter-spacing: 4px;
   color: var(--aksen);
 }
 
-.subjudul {
-  margin: 8px 0 0;
-  color: var(--teks-redup);
+/* Legenda */
+.legenda {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  max-width: 400px;
 }
 
-.kartu {
-  padding: 16px;
-  background: var(--kartu);
+.legenda-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background: var(--panel);
   border: 1px solid var(--garis);
   border-radius: 16px;
+  font-size: 12px;
+  line-height: 16px;
+  pointer-events: auto;
 }
 
-.kartu-label {
-  margin: 0 0 8px;
+.legenda-label {
+  flex: 1;
+}
+
+.legenda-jumlah {
+  font-weight: 700;
   font-size: 14px;
+}
+
+.legenda-kosong .legenda-label,
+.legenda-kosong .legenda-jumlah {
   color: var(--teks-redup);
 }
 
-.status {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
+/* Lingkaran angka level (marker, legenda, popup) */
+.penanda {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 2px solid oklch(100% 0 0);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px oklch(25% 0.02 50 / 0.6), 0 2px 4px oklch(0% 0 0 / 0.3);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
 }
 
-.status-cek { color: var(--teks-redup); }
-.status-ok { color: var(--ok); }
-.status-gagal { color: var(--gagal); }
+.penanda-kecil {
+  width: 24px;
+  height: 24px;
+  font-size: 14px;
+}
 
-.catatan {
-  margin-top: auto;
-  padding-top: 16px;
+.penanda-1 { background: var(--level-1); color: var(--level-1-teks); }
+.penanda-2 { background: var(--level-2); color: var(--level-2-teks); }
+.penanda-3 { background: var(--level-3); color: var(--level-3-teks); }
+.penanda-4 { background: var(--level-4); color: var(--level-4-teks); }
+
+/* Wadah ikon Leaflet: area ketuk 48px, lingkaran 32px di tengah */
+.wadah-penanda {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 0;
+}
+
+.wadah-penanda:focus-visible {
+  outline: none;
+}
+
+.wadah-penanda:focus-visible .penanda {
+  outline: 3px solid var(--aksen);
+  outline-offset: 2px;
+}
+
+/* Popup */
+.leaflet-popup-content {
+  margin: 16px;
+}
+
+.popup-nama {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.popup-rinci {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.popup-rinci dt {
+  color: var(--teks-redup);
+}
+
+.popup-rinci dd {
+  margin: 0;
+}
+
+.popup-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.popup-sumber {
+  margin: 16px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--garis);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--teks-redup);
+}
+
+/* Bilah info di bawah peta */
+.info {
+  padding: 8px 16px;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+  background: var(--panel);
   border-top: 1px solid var(--garis);
   font-size: 14px;
+}
+
+.info-baris,
+.info-pesan {
+  margin: 0;
+}
+
+.info-resmi {
   color: var(--teks-redup);
 }
 
-.catatan p {
-  margin: 0;
+.info-pesan {
+  color: var(--peringatan);
+}
+
+.info-pesan:empty {
+  display: none;
+}
+
+.catatan-dilewati {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--teks-redup);
+}
+
+.catatan-dilewati summary {
+  cursor: pointer;
+}
+
+.catatan-dilewati ul {
+  max-height: 96px;
+  margin: 8px 0 0;
+  padding-left: 24px;
+  overflow: auto;
+}
+
+/* Layar sempit: legenda menutupi judul dan tombol tutup popup, jadi disembunyikan
+   selama popup terbuka (kelas diatur app.js). */
+@media (max-width: 767.98px) {
+  .popup-terbuka #legenda {
+    display: none;
+  }
 }
 
 /* Tablet dan PC */
 @media (min-width: 768px) {
-  .halaman {
-    max-width: 640px;
-    margin: 0 auto;
-    padding: 48px 24px;
+  .lapisan-atas {
+    top: 16px;
+    left: 16px;
   }
 
-  .judul {
-    font-size: 56px;
+  .legenda {
+    grid-template-columns: repeat(4, auto);
+    max-width: none;
+    width: auto;
+  }
+
+  .legenda-item {
+    padding: 8px 16px;
+    font-size: 14px;
+  }
+
+  .info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 24px;
+    padding: 8px 24px;
+  }
+
+  #info-dilewati {
+    flex-basis: 100%;
   }
 }

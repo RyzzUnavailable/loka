@@ -31,6 +31,11 @@ function punyaIsi(body) {
   return Array.isArray(body.latest) && body.latest.length > 0;
 }
 
+// Respons daftar gunung hanya valid kalau berupa array tidak kosong.
+function daftarValid(body) {
+  return Array.isArray(body) && body.length > 0;
+}
+
 // Token berlaku sampai 00:00 UTC sehari setelah tanggal expired_at.
 // Kalau tanggalnya tidak bisa dibaca, hasilnya null (token dipakai sampai ditolak).
 function hitungBerlakuSampai(expiredAt) {
@@ -154,17 +159,18 @@ function buatMagma({
     return loginBerjalan;
   }
 
-  async function panggilData(token) {
+  // Satu panggilan GET ke MAGMA dengan token. "sebutan" hanya untuk log.
+  async function panggilData(token, jalur, sebutan, valid) {
     let res;
     let teks;
     try {
-      res = await fetch(dasar + "/api/v2/volcano/list/status", {
+      res = await fetch(dasar + jalur, {
         headers: { Authorization: "Bearer " + token, Accept: "application/json" },
         signal: AbortSignal.timeout(timeoutMs),
       });
       teks = await res.text();
     } catch {
-      log("ambil status: gagal (tidak terjangkau atau timeout)");
+      log(sebutan + ": gagal (tidak terjangkau atau timeout)");
       return { ok: false, alasan: "jaringan" };
     }
 
@@ -172,30 +178,31 @@ function buatMagma({
       return { ok: false, alasan: "token-ditolak" };
     }
     if (res.status === 429) {
+      // Batas dari MAGMA berlaku untuk semua jenis data, jadi disimpan bersama.
       const tunggu = now() + hitungRetryAfter(res.headers.get("retry-after"));
       tulis(dataDir, "data-state.json", { tunggu_sampai: tunggu });
-      log("ambil status: status 429, menunggu sesuai Retry-After");
+      log(sebutan + ": status 429, menunggu sesuai Retry-After");
       return { ok: false, alasan: "429" };
     }
     if (!res.ok) {
-      log("ambil status: gagal (status " + res.status + ")");
+      log(sebutan + ": gagal (status " + res.status + ")");
       return { ok: false, alasan: "status" };
     }
 
     const body = urai(teks);
-    if (!punyaIsi(body)) {
-      log("ambil status: respons tidak valid atau kosong");
+    if (!valid(body)) {
+      log(sebutan + ": respons tidak valid atau kosong");
       return { ok: false, alasan: "tidak-valid" };
     }
     return { ok: true, body };
   }
 
-  // Ambil data status gunung. Tidak pernah melempar error.
-  async function ambilStatus() {
+  // Ambil satu jenis data. Tidak pernah melempar error.
+  async function ambil(jalur, sebutan, valid) {
     try {
       const tunggu = baca(dataDir, "data-state.json");
       if (tunggu && now() < tunggu.tunggu_sampai) {
-        log("ambil status: menunggu Retry-After");
+        log(sebutan + ": menunggu Retry-After");
         return { ok: false, alasan: "menunggu" };
       }
 
@@ -206,28 +213,36 @@ function buatMagma({
         token = hasilLogin.token;
       }
 
-      let hasil = await panggilData(token);
+      let hasil = await panggilData(token, jalur, sebutan, valid);
 
       if (!hasil.ok && hasil.alasan === "token-ditolak") {
         // Login ulang paling banyak satu kali, kalau jeda sudah lewat.
         hapus(dataDir, "token.json");
-        log("ambil status: token ditolak");
+        log(sebutan + ": token ditolak");
         const hasilLogin = await login();
         if (!hasilLogin.ok) return { ok: false, alasan: "token-ditolak" };
-        hasil = await panggilData(hasilLogin.token);
+        hasil = await panggilData(hasilLogin.token, jalur, sebutan, valid);
         if (!hasil.ok && hasil.alasan === "token-ditolak") {
           hapus(dataDir, "token.json");
-          log("ambil status: token baru juga ditolak");
+          log(sebutan + ": token baru juga ditolak");
         }
       }
       return hasil;
     } catch {
-      log("ambil status: kesalahan internal");
+      log(sebutan + ": kesalahan internal");
       return { ok: false, alasan: "error" };
     }
   }
 
-  return { login, ambilStatus };
+  function ambilStatus() {
+    return ambil("/api/v2/volcano/list/status", "ambil status", punyaIsi);
+  }
+
+  function ambilDaftarGunung() {
+    return ambil("/api/v2/volcano/list", "ambil daftar gunung", daftarValid);
+  }
+
+  return { login, ambilStatus, ambilDaftarGunung };
 }
 
-module.exports = { buatMagma, punyaIsi, hitungBerlakuSampai };
+module.exports = { buatMagma, punyaIsi, daftarValid, hitungBerlakuSampai };

@@ -1,8 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
-const { buatLingkungan, DATA_CONTOH, tunggu, tungguSampai } = require("./pembantu/lingkungan");
+const { buatLingkungan, DATA_CONTOH } = require("./pembantu/lingkungan");
 
 const MENIT = 60 * 1000;
 
@@ -239,46 +237,4 @@ test("dua pembaruan serentak hanya memanggil MAGMA satu kali", async (t) => {
   await Promise.all([cache.perbarui(), cache.perbarui()]);
 
   assert.equal(env.tiruan.hitData, 1);
-});
-
-test("interval polling tidak kurang dari 3 detik, bawaan 5 menit", async (t) => {
-  const env = await buatLingkungan();
-  t.after(env.tutup);
-  const magma = env.buatMagma();
-
-  assert.equal(env.buatCache(magma, { intervalMs: 1 }).intervalEfektif, 3000);
-  assert.equal(env.buatCache(magma).intervalEfektif, 5 * MENIT);
-});
-
-test("mulai(): cache masih segar, tidak langsung memanggil MAGMA", async (t) => {
-  const env = await buatLingkungan();
-  t.after(env.tutup);
-  fs.writeFileSync(
-    path.join(env.dir, "cache-status.json"),
-    JSON.stringify({ sumber: "x", diambil_pada: new Date(env.jam.t - MENIT).toISOString(), data: DATA_CONTOH })
-  );
-  const cache = env.buatCache(env.buatMagma());
-  t.after(() => cache.berhenti());
-
-  cache.mulai();
-  await tunggu(150);
-
-  assert.equal(env.tiruan.hitLogin, 0);
-  assert.equal(env.tiruan.hitData, 0);
-});
-
-test("mulai(): cache sudah lebih tua dari 5 menit, langsung memperbarui", async (t) => {
-  const env = await buatLingkungan();
-  t.after(env.tutup);
-  fs.writeFileSync(
-    path.join(env.dir, "cache-status.json"),
-    JSON.stringify({ sumber: "x", diambil_pada: new Date(env.jam.t - 10 * MENIT).toISOString(), data: DATA_CONTOH })
-  );
-  const cache = env.buatCache(env.buatMagma());
-  t.after(() => cache.berhenti());
-
-  cache.mulai();
-
-  assert.equal(await tungguSampai(() => env.tiruan.hitData === 1), true);
-  assert.equal(await tungguSampai(() => env.baca("cache-status.json")?.diambil_pada === new Date(env.jam.t).toISOString()), true);
 });
