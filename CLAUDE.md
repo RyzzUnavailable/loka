@@ -66,7 +66,7 @@ Kerjakan berurutan. Jangan menambah fitur di luar daftar tanpa diminta.
 ## Akses API MAGMA
 
 - Semua panggilan lewat server sendiri, pakai cache, dibungkus try-catch.
-- Login maksimal 1 kali per jam. Token disimpan di `data/` dan dipakai ulang, jangan login setiap server restart.
+- Login sukses maksimal 1 kali per jam. Setelah gagal tunggu 10 menit. Token disimpan di `data/` dan dipakai ulang, jangan login setiap server restart.
 - Respons 403 berarti token kedaluwarsa: login ulang satu kali. Kalau gagal, tampilkan data cache.
 - Respons 429: tunggu sesuai `Retry-After`.
 - Polling tidak kurang dari 3 detik. Server yang mengambil data untuk semua user.
