@@ -2,28 +2,35 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>LOKA</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="halaman">
-    <header class="kepala">
-      <h1 class="judul">LOKA</h1>
-      <p class="subjudul">Info bahaya geologi untuk masyarakat</p>
-    </header>
+  <div class="aplikasi">
+    <main class="area-peta">
+      <div id="peta" aria-label="Peta gunung api di Indonesia"></div>
+      <div class="lapisan-atas">
+        <h1 class="merek">LOKA</h1>
+        <div id="legenda"></div>
+      </div>
+    </main>
 
-    <section class="kartu" aria-live="polite">
-      <p class="kartu-label">Status server</p>
-      <p id="status-server" class="status status-cek">Memeriksa...</p>
-    </section>
-
-    <footer class="catatan">
-      <p>Bukan kanal peringatan resmi PVMBG</p>
+    <footer class="info" aria-label="Sumber dan waktu data">
+      <p class="info-baris"><strong>Sumber:</strong> MAGMA Indonesia, PVMBG</p>
+      <p id="info-waktu" class="info-baris">Memuat data gunung...</p>
+      <p class="info-baris info-resmi">Bukan kanal peringatan resmi PVMBG</p>
+      <p id="info-pesan" class="info-pesan" role="status"></p>
+      <div id="info-dilewati"></div>
+      <noscript><p class="info-pesan">LOKA memerlukan JavaScript untuk menampilkan peta.</p></noscript>
     </footer>
-  </main>
+  </div>
 
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="gunung.js"></script>
+  <script src="tampilan.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

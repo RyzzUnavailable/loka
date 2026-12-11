@@ -26,8 +26,12 @@ function buatApp({
   cacheStatus,
   cacheGunung,
   publicDir = path.join(__dirname, "..", "public"),
+  leafletDir = path.join(__dirname, "..", "node_modules", "leaflet", "dist"),
 }) {
   const app = express();
+
+  // Leaflet disajikan dari server sendiri (paket npm), bukan CDN.
+  app.use("/vendor/leaflet", express.static(leafletDir));
 
   // Sajikan isi folder public/ (index.html, style.css, app.js, dst.)
   app.use(express.static(publicDir));
