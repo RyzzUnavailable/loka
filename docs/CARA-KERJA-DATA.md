@@ -1,0 +1,116 @@
+# Cara kerja pengambilan data
+
+Server LOKA mengambil data status gunung api dari MAGMA Indonesia (PVMBG) **sendirian**, lalu menyimpannya sebagai cache. Pengguna tidak pernah memanggil MAGMA langsung. Permintaan pengguna hanya membaca cache.
+
+| Pertanyaan | Jawabannya |
+| --- | --- |
+| Siapa yang memanggil MAGMA? | Hanya server, satu kali tiap 5 menit |
+| Pengguna bisa memicu panggilan ke MAGMA? | Tidak |
+| Kalau MAGMA gagal dihubungi? | Data lama tetap tampil, lengkap dengan waktu ambilnya |
+| Apa yang disimpan di `data/`? | Token, catatan percobaan login, catatan tunggu, dan cache |
+
+> Dokumentasi API MAGMA bersifat rahasia, jadi halaman ini hanya menjelaskan cara kerja LOKA, tanpa detail endpoint atau contoh respons asli.
+
+## Gambaran alur
+
+```mermaid
+flowchart TD
+    A[Pengguna membuka LOKA] --> B["GET /api/status-gunung"]
+    B --> C[(Cache di data/)]
+    C --> B
+    T[Penjadwal, tiap 5 menit] --> D{Token masih berlaku?}
+    D -- ya --> F[Ambil data dari MAGMA]
+    D -- tidak --> E{Jeda login sudah lewat?}
+    E -- belum --> X[Pakai cache lama]
+    E -- sudah --> L[Login ke MAGMA]
+    L -- sukses --> F
+    L -- gagal --> X
+    F -- balasan valid --> W[Tulis cache baru + waktu ambil]
+    F -- 401 atau 403 --> E
+    F -- gagal, 429, atau tidak valid --> X
+    W --> C
+```
+
+Garis atas adalah jalur pengguna (hanya membaca). Garis bawah adalah jalur server.
+
+## Token dan login
+
+- Token disimpan di `data/token.json` dan dipakai ulang, termasuk setelah server restart.
+- Token dianggap berlaku sampai **00:00 UTC sehari setelah tanggal kedaluwarsanya**. Kalau tanggalnya tidak bisa dibaca, token dipakai sampai MAGMA menolaknya.
+- Waktu percobaan login dicatat di `data/login-state.json` **sebelum** MAGMA dipanggil. Jadi kalau server mati di tengah login, percobaan itu tetap tercatat.
+
+| Keadaan | Jeda sebelum login berikutnya |
+| --- | --- |
+| Login sukses | 60 menit |
+| Login gagal | 10 menit |
+| Percobaan terpotong (server mati saat login) | 10 menit (dihitung gagal) |
+| Login ditolak 429 | Yang lebih lama antara 10 menit dan `Retry-After` |
+
+Jeda tetap berlaku walau server di-restart, karena disimpan di file. Hanya satu login boleh berjalan pada satu waktu.
+
+## Kalau MAGMA membalas tidak biasa
+
+| Kejadian | Tindakan server |
+| --- | --- |
+| 401 atau 403 saat ambil data | Buang token. Kalau jeda login sudah lewat, login sekali lalu coba ambil data sekali lagi. Kalau belum, pakai cache. |
+| 429 | Tunggu sesuai `Retry-After` (angka detik atau tanggal HTTP, kalau tidak ada: 60 detik). Waktu tunggu disimpan di `data/data-state.json`. |
+| Error server (5xx), timeout 15 detik, jaringan putus | Pakai cache, coba lagi di putaran berikutnya |
+| Balasan 200 yang bukan JSON valid | Dihitung **gagal**. Cache tidak ditimpa. |
+| Balasan 200 tanpa data (kosong atau tidak ada isinya) | Dihitung **gagal**. Cache tidak ditimpa. |
+| Login 200 tanpa token | Dihitung **gagal**, dan jeda 10 menit berlaku |
+
+Cache hanya ditimpa kalau balasan MAGMA valid dan berisi data. Isi data disimpan **apa adanya**, tidak ditafsirkan ulang.
+
+## Cache
+
+- Diperbarui server tiap 5 menit (tidak pernah kurang dari 3 detik).
+- Saat server baru menyala, pembaruan langsung hanya dilakukan kalau cache sudah lebih tua dari 5 menit. Restart berulang tidak membebani MAGMA.
+- Disimpan di `data/cache-status.json` beserta waktu ambil (`diambil_pada`, format ISO UTC).
+
+## Endpoint untuk pengguna
+
+`GET /api/status-gunung` membalas:
+
+```json
+{
+  "sumber": "MAGMA Indonesia, PVMBG",
+  "diambil_pada": "2026-12-11T03:05:00.000Z",
+  "data": "... isi dari MAGMA, apa adanya ..."
+}
+```
+
+| Status | Arti |
+| --- | --- |
+| 200 | Cache tersedia. `diambil_pada` adalah waktu server mengambil data, bukan waktu kejadian. |
+| 503 | Cache belum ada (belum pernah berhasil mengambil data). `diambil_pada` dan `data` bernilai `null`. |
+
+Aturan tampilan (dikerjakan di versi peta): setiap tampilan info bahaya wajib memuat sumber, waktu update dalam WIB, dan tulisan "bukan kanal peringatan resmi PVMBG". Data dari cache diberi label waktu dan tidak ditampilkan seolah terkini.
+
+## Pengaturan (`.env`)
+
+| Variabel | Fungsi | Bawaan kalau kosong |
+| --- | --- | --- |
+| `MAGMA_APP_ID`, `MAGMA_SECRET_KEY` | Kredensial dari panitia | Kosong: server tetap jalan, tapi tidak mengambil data |
+| `MAGMA_BASE_URL` | Alamat dasar MAGMA | Alamat resmi MAGMA |
+| `DATA_DIR` | Folder token dan cache | `data/` di folder proyek |
+| `PORT` | Port server | 3000 |
+
+## Log
+
+Log hanya berisi kalimat tetap dan kode status, misalnya `login: gagal (status 403)`. Log tidak pernah memuat URL, token, secret, App ID, atau pesan error mentah, dan ini dijaga oleh tes otomatis.
+
+## Cara mengetes
+
+```
+npm test
+```
+
+Tes memakai **server MAGMA tiruan** di komputer sendiri, folder data sementara, kredensial palsu, dan jam palsu (jadi jeda 60 menit bisa dites dalam sekejap). Tes tidak membaca `.env` dan tidak memanggil MAGMA asli.
+
+| Berkas tes | Yang diuji |
+| --- | --- |
+| `test/login.test.js` | Login, token dipakai ulang, batas 00:00 UTC, catatan waktu sebelum panggilan, jeda 60 dan 10 menit, percobaan terpotong, balasan login tidak valid |
+| `test/data.test.js` | Cache, balasan 200 tidak valid tidak menimpa cache, 401, 403, 429, timeout, penjadwal |
+| `test/api.test.js` | `/api/status-gunung` hanya membaca cache, favicon |
+| `test/log.test.js` | Log bersih dari URL, token, dan secret |
+| `test/server.test.js` | `server.js` sungguhan sebagai proses terpisah, tanpa `.env` asli |
