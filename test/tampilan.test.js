@@ -79,7 +79,8 @@ test("paddingTampilanAwal: layar sempit memberi ruang atas 152px untuk nama LOKA
   assert.deepEqual(lebar.paddingTopLeft, [16, 112]);
   assert.deepEqual(sempit.paddingBottomRight, [16, 16]);
   assert.deepEqual(lebar.paddingBottomRight, [16, 16]);
-  assert.ok(sempit.paddingTopLeft[1] >= 8 + 34 + 8 + 92, "harus cukup untuk nama LOKA (8+34), jarak 8, dan legenda 2 baris (92)");
+  assert.ok(sempit.paddingTopLeft[1] >= 8 + 42 + 8 + 92, "harus cukup untuk nama LOKA (8+42), jarak 8, dan legenda 2 baris (92)");
+  assert.ok(lebar.paddingTopLeft[1] >= 16 + 42 + 8 + 42, "harus cukup untuk nama LOKA (16+42), jarak 8, dan legenda 1 baris (42)");
   for (const angka of [...sempit.paddingTopLeft, ...lebar.paddingTopLeft, ...sempit.paddingBottomRight]) {
     assert.equal(angka % 8, 0, `${angka} bukan kelipatan 8`);
   }

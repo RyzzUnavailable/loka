@@ -170,7 +170,7 @@ body {
   top: 8px;
   left: 8px;
   right: 64px;
-  z-index: 1100;
+  z-index: var(--z-atas);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -183,11 +183,12 @@ body {
   padding: 0 16px;
   background: var(--permukaan);
   border: 1px solid var(--garis);
-  border-radius: 16px;
+  border-radius: var(--sudut-bulat);
+  box-shadow: var(--bayang-1);
   font-family: var(--font-logo);
-  font-size: 16px;
-  line-height: 32px;
-  letter-spacing: 4px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 40px;
   color: var(--utama);
 }
 
@@ -207,9 +208,12 @@ body {
   padding: 8px;
   background: var(--permukaan);
   border: 1px solid var(--garis);
-  border-radius: 16px;
+  border-radius: var(--sudut-16);
+  box-shadow: var(--bayang-1);
   font-size: 12px;
+  font-weight: 500;
   line-height: 16px;
+  font-variant-numeric: tabular-nums;
   pointer-events: auto;
 }
 
@@ -235,9 +239,9 @@ body {
   width: 32px;
   height: 32px;
   flex: none;
-  border: 2px solid oklch(100% 0 0);
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px oklch(25% 0.02 50 / 0.6), 0 2px 4px oklch(0% 0 0 / 0.3);
+  border: 2px solid var(--permukaan);
+  border-radius: var(--sudut-bulat);
+  box-shadow: var(--bayang-1);
   font-size: 16px;
   font-weight: 700;
   line-height: 1;
@@ -272,15 +276,50 @@ body {
   outline-offset: 2px;
 }
 
-/* Popup */
+/* Popup: kartu melayang. Sudut luar 24, padding 16, jadi sudut kotak di dalamnya 8. */
+.leaflet-popup-content-wrapper {
+  padding: 0;
+  border-radius: var(--sudut-24);
+  background: var(--permukaan);
+  color: var(--teks);
+  box-shadow: var(--bayang-1);
+}
+
+.leaflet-popup-tip {
+  background: var(--permukaan);
+  box-shadow: var(--bayang-1);
+}
+
 .leaflet-popup-content {
   margin: 16px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 24px;
+}
+
+/* Tombol tutup: area ketuk 48px. Judul diberi ruang supaya tidak tertimpa. */
+.leaflet-container a.leaflet-popup-close-button {
+  top: 0;
+  right: 0;
+  width: var(--sentuh);
+  height: var(--sentuh);
+  font-size: 24px;
+  line-height: var(--sentuh);
+  color: var(--teks-redup);
+}
+
+.leaflet-container a.leaflet-popup-close-button:hover,
+.leaflet-container a.leaflet-popup-close-button:focus-visible {
+  color: var(--teks);
 }
 
 .popup-nama {
   margin: 0 0 8px;
-  font-size: 16px;
-  line-height: 24px;
+  padding-right: var(--jarak-32);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 32px;
+  text-wrap: balance;
 }
 
 .popup-rinci {
@@ -290,6 +329,7 @@ body {
   margin: 0;
   font-size: 14px;
   line-height: 24px;
+  font-variant-numeric: tabular-nums;
 }
 
 .popup-rinci dt {
@@ -322,6 +362,8 @@ body {
   background: var(--permukaan);
   border-top: 1px solid var(--garis);
   font-size: 14px;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
 }
 
 .info-baris,
@@ -357,6 +399,19 @@ body {
   margin: 8px 0 0;
   padding-left: 24px;
   overflow: auto;
+}
+
+/* Gerak: popup 200ms. Ikuti pengaturan "kurangi gerakan" dari perangkat. */
+.leaflet-fade-anim .leaflet-popup {
+  transition: opacity 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaflet-fade-anim .leaflet-popup,
+  .leaflet-fade-anim .leaflet-tile,
+  .leaflet-zoom-anim .leaflet-zoom-animated {
+    transition: none;
+  }
 }
 
 /* Layar sempit: legenda menutupi judul dan tombol tutup popup, jadi disembunyikan
