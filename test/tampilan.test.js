@@ -86,6 +86,12 @@ test("paddingTampilanAwal: layar sempit memberi ruang atas 168px untuk nama LOKA
   }
 });
 
+test("penandaKecil: mengecil di zoom jauh, ukuran penuh dari zoom 8", () => {
+  assert.equal(Tampilan.ZOOM_PENANDA_BESAR, 8);
+  for (const zoom of [3, 4, 5, 6, 7, 7.9]) assert.equal(Tampilan.penandaKecil(zoom), true, `zoom ${zoom} harus kecil`);
+  for (const zoom of [8, 9, 12, 19]) assert.equal(Tampilan.penandaKecil(zoom), false, `zoom ${zoom} harus penuh`);
+});
+
 test("paddingPopup: popup tidak mepet tepi, ruang atas menyesuaikan lebar layar, kelipatan 8", () => {
   const lebar = Tampilan.paddingPopup(true);
   const sempit = Tampilan.paddingPopup(false);

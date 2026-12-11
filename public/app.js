@@ -64,6 +64,13 @@
     });
   }
 
+  // Penanda mengecil di zoom jauh (kelas diatur di sini, ukurannya di CSS).
+  function aturUkuranPenanda() {
+    peta.getContainer().classList.toggle("zoom-jauh", Tampilan.penandaKecil(peta.getZoom()));
+  }
+  peta.on("zoomend", aturUkuranPenanda);
+  aturUkuranPenanda();
+
   // Di layar sempit, legenda disembunyikan (lewat CSS) selama popup terbuka.
   peta.on("popupopen", () => document.body.classList.add("popup-terbuka"));
   peta.on("popupclose", () => document.body.classList.remove("popup-terbuka"));

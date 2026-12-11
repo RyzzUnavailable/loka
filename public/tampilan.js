@@ -131,7 +131,17 @@
     };
   }
 
+  // Penanda di peta mengecil (24px) saat zoom jauh, supaya angkanya tetap terbaca
+  // ketika banyak gunung berdekatan. Dari zoom ini ke atas ukurannya penuh (32px).
+  // Area ketuk tetap 48px. Warna level tidak berubah.
+  const ZOOM_PENANDA_BESAR = 8;
+  function penandaKecil(zoom) {
+    return zoom < ZOOM_PENANDA_BESAR;
+  }
+
   return {
+    ZOOM_PENANDA_BESAR,
+    penandaKecil,
     el,
     kosongkan,
     buatPenanda,

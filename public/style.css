@@ -263,6 +263,14 @@ body {
 .penanda-3 { background: var(--level-3); color: var(--level-3-teks); }
 .penanda-4 { background: var(--level-4); color: var(--level-4-teks); }
 
+/* Zoom jauh: penanda di peta 24px (angka 14px) supaya tidak saling menutupi. Hanya
+   penanda di peta, bukan legenda atau popup. Ukuran penuh 32px dari zoom 8. */
+.zoom-jauh .wadah-penanda .penanda {
+  width: 24px;
+  height: 24px;
+  font-size: 14px;
+}
+
 /* Wadah ikon Leaflet: area ketuk 48px, lingkaran 32px di tengah */
 .wadah-penanda {
   display: flex;

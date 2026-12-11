@@ -305,6 +305,20 @@ test("kontrol zoom: tombol 48px, sudut 16, bayangan bayang-1", () => {
   assert.match(tombol, /height:\s*var\(--sentuh\)/);
 });
 
+test("penanda: 24px di zoom jauh hanya untuk penanda peta, 32px bawaan, warna level tidak diubah", () => {
+  const jauh = aturan(".zoom-jauh .wadah-penanda .penanda");
+  assert.ok(jauh, "harus ada aturan zoom-jauh khusus penanda di peta");
+  assert.match(jauh, /width:\s*24px/);
+  assert.match(jauh, /height:\s*24px/);
+  assert.doesNotMatch(jauh, /background|color/, "warna level tidak boleh diubah di sini");
+  assert.match(aturan(".penanda"), /width:\s*32px[\s\S]*height:\s*32px/);
+  assert.equal((cssTanpaKomentar.match(/\.zoom-jauh/g) || []).length, 1);
+
+  const app = tanpaKomentar(baca("app.js"));
+  assert.match(app, /peta\.on\("zoomend",\s*aturUkuranPenanda\)/);
+  assert.match(app, /classList\.toggle\("zoom-jauh",\s*Tampilan\.penandaKecil\(peta\.getZoom\(\)\)\)/);
+});
+
 test("sheet menu: tinggi dibatasi supaya header tidak tertutup, isi bergulir di dalam, tombol tutup 48px", () => {
   const sheet = aturan(".sheet");
   assert.match(sheet, /max-height:\s*calc\(100% - 96px\)/, "HP: sisakan 96px di atas");
