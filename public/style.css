@@ -121,6 +121,12 @@
   --z-atas: 1100;
   --z-sheet: 1200;
   --z-dialog: 1300;
+
+  /* Gerak: satu set saja (docs/desain/DESAIN.md). Dimatikan di prefers-reduced-motion. */
+  --gerak-tekan: 120ms;
+  --gerak-popup: 200ms;
+  --gerak-sheet: 320ms;
+  --gerak-ease: ease-out;
 }
 
 * {
@@ -319,7 +325,7 @@ body {
   color: var(--teks);
   border-bottom: 1px solid var(--garis);
   font: 500 24px/1 var(--font-sans);
-  transition: background-color 120ms ease-out;
+  transition: background-color var(--gerak-tekan) var(--gerak-ease);
 }
 
 .leaflet-bar a:hover,
@@ -532,7 +538,7 @@ body {
   box-shadow: var(--bayang-1);
   font: 500 14px/16px var(--font-sans);
   cursor: pointer;
-  transition: transform 120ms ease-out;
+  transition: transform var(--gerak-tekan) var(--gerak-ease);
 }
 
 .chip:active {
@@ -585,7 +591,7 @@ body {
   background: var(--permukaan);
   border-radius: var(--sudut-32) var(--sudut-32) 0 0;
   box-shadow: var(--bayang-2);
-  animation: sheet-naik 320ms ease-out;
+  animation: sheet-naik var(--gerak-sheet) var(--gerak-ease);
   /* Tidak boleh menutupi header: sisakan 96px di atas, isinya digulir di dalam. */
   max-height: calc(100% - 96px);
   overflow: hidden;
@@ -650,7 +656,7 @@ body {
   border-radius: var(--sudut-bulat);
   font: 400 32px/1 var(--font-sans);
   cursor: pointer;
-  transition: background-color 120ms ease-out;
+  transition: background-color var(--gerak-tekan) var(--gerak-ease);
 }
 
 .sheet-tutup:hover {
@@ -690,7 +696,7 @@ body {
   font: 400 14px/24px var(--font-sans);
   text-align: left;
   cursor: pointer;
-  transition: transform 120ms ease-out, background-color 120ms ease-out;
+  transition: transform var(--gerak-tekan) var(--gerak-ease), background-color var(--gerak-tekan) var(--gerak-ease);
 }
 
 .menu-kartu:hover {
@@ -743,29 +749,44 @@ body {
   line-height: 16px;
 }
 
-/* Gerak: popup 200ms. Ikuti pengaturan "kurangi gerakan" dari perangkat. */
+/* Gerak, satu set: tekan 120ms, popup 200ms, sheet 320ms. Legenda muncul dengan gaya
+   yang sama dengan popup (pudar masuk 200ms), tirai gelap dengan gaya sheet (320ms). */
 .leaflet-fade-anim .leaflet-popup {
-  transition: opacity 200ms ease-out;
+  transition: opacity var(--gerak-popup) var(--gerak-ease);
 }
 
+.legenda {
+  animation: muncul var(--gerak-popup) var(--gerak-ease);
+}
+
+.menu-tirai:not([hidden]) {
+  animation: muncul var(--gerak-sheet) var(--gerak-ease);
+}
+
+@keyframes muncul {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* Kurangi gerakan: SEMUA transisi dan animasi mati. !important supaya juga menang atas
+   leaflet.css. Animasi zoom, pudar, dan geser peta (digerakkan JavaScript Leaflet) dimatikan
+   lewat opsi peta di app.js. */
 @media (prefers-reduced-motion: reduce) {
-  .leaflet-fade-anim .leaflet-popup,
-  .leaflet-fade-anim .leaflet-tile,
-  .leaflet-zoom-anim .leaflet-zoom-animated,
-  .leaflet-bar a,
-  .chip,
-  .sheet-tutup,
-  .menu-kartu {
-    transition: none;
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 
   .chip:active,
   .menu-kartu:active {
     transform: none;
-  }
-
-  .sheet {
-    animation: none;
   }
 }
 

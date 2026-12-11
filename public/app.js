@@ -45,7 +45,21 @@
   }
 
   // ---- Peta ----
-  const peta = L.map("peta", { zoomControl: false, minZoom: 3 }).fitBounds(BATAS_INDONESIA);
+  // "Kurangi gerakan": animasi zoom, pudar, dan geser peta digerakkan JavaScript Leaflet,
+  // jadi CSS saja tidak cukup. Dimatikan lewat opsi peta.
+  const kurangiGerak = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const peta = L.map("peta", {
+    zoomControl: false,
+    minZoom: 3,
+    zoomAnimation: !kurangiGerak,
+    fadeAnimation: !kurangiGerak,
+    markerZoomAnimation: !kurangiGerak,
+  }).fitBounds(BATAS_INDONESIA);
+  if (kurangiGerak) {
+    // Geser otomatis popup (autoPan) memanggil panBy tanpa opsi, jadi dibuat tanpa animasi.
+    const panAsli = peta.panBy.bind(peta);
+    peta.panBy = (offset, opsi) => panAsli(offset, Object.assign({}, opsi, { animate: false }));
+  }
   L.control.zoom({ position: "topright", zoomInTitle: "Perbesar", zoomOutTitle: "Perkecil" }).addTo(peta);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
@@ -116,7 +130,7 @@
     const titik = hasil.gunung.map((g) => [g.lat, g.lon]);
     peta.fitBounds(
       L.latLngBounds(titik),
-      Object.assign({ maxZoom: 8 }, Tampilan.paddingTampilanAwal(layarLebar.matches))
+      Object.assign({ maxZoom: 8, animate: !kurangiGerak }, Tampilan.paddingTampilanAwal(layarLebar.matches))
     );
   }
 

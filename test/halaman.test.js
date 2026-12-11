@@ -319,6 +319,38 @@ test("penanda: 24px di zoom jauh hanya untuk penanda peta, 32px bawaan, warna le
   assert.match(app, /classList\.toggle\("zoom-jauh",\s*Tampilan\.penandaKecil\(peta\.getZoom\(\)\)\)/);
 });
 
+test("gerak: satu set (tekan 120ms, popup 200ms, sheet 320ms) lewat token, tanpa durasi mentah", () => {
+  assert.equal(nilaiCss("gerak-tekan"), "120ms");
+  assert.equal(nilaiCss("gerak-popup"), "200ms");
+  assert.equal(nilaiCss("gerak-sheet"), "320ms");
+
+  // Setiap transition dan animation memakai token, bukan angka sendiri.
+  const semua = [...cssTanpaKomentar.matchAll(/(?:^|[;{\s])(?:transition|animation)\s*:\s*([^;]+);/g)].map((m) => m[1].trim());
+  assert.ok(semua.length >= 8, "pemindai harus menemukan deklarasi gerak");
+  for (const nilai of semua) {
+    if (/^none\b/.test(nilai)) continue;
+    assert.doesNotMatch(nilai, /\d+(?:\.\d+)?m?s\b/, `durasi mentah: ${nilai}`);
+    assert.match(nilai, /var\(--gerak-(?:tekan|popup|sheet)\)/, `harus memakai token gerak: ${nilai}`);
+  }
+
+  // Popup dan legenda sama gaya (durasi popup), sheet dan tirai sama gaya (durasi sheet).
+  assert.match(aturan(".leaflet-fade-anim .leaflet-popup"), /var\(--gerak-popup\)/);
+  assert.match(cssTanpaKomentar, /\.legenda\s*\{\s*animation:\s*muncul var\(--gerak-popup\) var\(--gerak-ease\)/);
+  assert.match(aturan(".sheet"), /animation:\s*sheet-naik var\(--gerak-sheet\)/);
+  assert.match(aturan(".menu-tirai:not([hidden])"), /var\(--gerak-sheet\)/);
+  for (const sel of [".chip", ".menu-kartu", ".sheet-tutup"]) assert.match(aturan(sel), /var\(--gerak-tekan\)/, `${sel} durasi tekan`);
+  assert.match(aturan(".leaflet-bar a,\n.leaflet-touch .leaflet-bar a"), /var\(--gerak-tekan\)/);
+
+  // Animasi yang digerakkan JavaScript Leaflet ikut mati lewat opsi peta.
+  const app = tanpaKomentar(baca("app.js"));
+  assert.match(app, /prefers-reduced-motion:\s*reduce/);
+  for (const opsi of ["zoomAnimation", "fadeAnimation", "markerZoomAnimation"]) {
+    assert.match(app, new RegExp(`${opsi}:\\s*!kurangiGerak`), `${opsi} harus mati saat kurangi gerakan`);
+  }
+  assert.match(app, /peta\.panBy\s*=[\s\S]*animate:\s*false/, "geser otomatis popup tanpa animasi");
+  assert.match(app, /animate:\s*!kurangiGerak/, "fitBounds tanpa animasi");
+});
+
 test("popup: padding 16 di wrapper (bukan margin isi), tombol tutup sejajar judul, catatan sumber 12px jarak 8, lebar 288", () => {
   // Margin isi menyatu keluar lewat wrapper tanpa padding, sehingga teks menempel ke tepi kartu.
   assert.match(aturan(".leaflet-popup-content-wrapper"), /padding:\s*16px/);
@@ -403,8 +435,9 @@ test("menu terbuka: legenda disembunyikan hanya di layar sempit, dan app.js meng
 test("gerak: reduced-motion mematikan transisi dan animasi sheet, area ketuk 48px", () => {
   const blok = /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?\n\})/.exec(cssTanpaKomentar);
   assert.ok(blok, "harus ada blok prefers-reduced-motion");
-  assert.match(blok[1], /\.sheet\s*\{\s*animation:\s*none/);
-  assert.match(blok[1], /transition:\s*none/);
+  assert.match(blok[1], /animation:\s*none\s*!important/, "semua animasi mati");
+  assert.match(blok[1], /transition:\s*none\s*!important/, "semua transisi mati");
+  assert.match(blok[1], /\*,[\s\S]*\*::before,[\s\S]*\*::after/, "berlaku untuk semua elemen");
   assert.equal(nilaiCss("sentuh"), "48px");
   assert.match(cssTanpaKomentar, /\.chip\s*\{[^}]*min-height:\s*var\(--sentuh\)/);
   assert.match(cssTanpaKomentar, /\.menu-kartu\s*\{[^}]*min-height:\s*var\(--sentuh\)/);
