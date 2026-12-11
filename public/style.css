@@ -401,6 +401,178 @@ body {
   overflow: auto;
 }
 
+/* Chip: tombol bulat melayang di atas peta. Area ketuk 48px. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--jarak-8);
+  min-height: var(--sentuh);
+  padding: 0 var(--jarak-16);
+  background: var(--permukaan);
+  color: var(--teks);
+  border: 1px solid var(--garis);
+  border-radius: var(--sudut-bulat);
+  box-shadow: var(--bayang-1);
+  font: 500 14px/16px var(--font-sans);
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+
+.chip:active {
+  transform: scale(0.96);
+}
+
+.chip:focus-visible,
+.menu-kartu:focus-visible {
+  outline: 3px solid var(--utama);
+  outline-offset: 2px;
+}
+
+.chip-menu {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: var(--z-atas);
+}
+
+/* Menu: bottom sheet. Sudut luar 32, padding 16, jadi sudut kartu di dalamnya 16. */
+.menu-tirai {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-sheet);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: oklch(24% 0.025 123 / 0.32);
+  cursor: default;
+}
+
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-sheet);
+  display: flex;
+  flex-direction: column;
+  gap: var(--jarak-16);
+  max-width: 400px;
+  margin: 0 auto;
+  padding: var(--jarak-16);
+  background: var(--permukaan);
+  border-radius: var(--sudut-32) var(--sudut-32) 0 0;
+  box-shadow: var(--bayang-2);
+  animation: sheet-naik 320ms ease-out;
+}
+
+.sheet[hidden],
+.menu-tirai[hidden] {
+  display: none;
+}
+
+@keyframes sheet-naik {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.menu-isi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jarak-16);
+}
+
+.sheet-judul {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 32px;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.menu-daftar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jarak-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-kartu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: var(--sentuh);
+  padding: var(--jarak-16);
+  background: var(--permukaan);
+  color: var(--teks);
+  border: 1px solid var(--garis-tegas);
+  border-radius: var(--sudut-16);
+  font: 400 14px/24px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 120ms ease-out, background-color 120ms ease-out;
+}
+
+.menu-kartu:hover {
+  background: var(--latar);
+}
+
+.menu-kartu:active {
+  transform: scale(0.98);
+}
+
+.menu-kartu[aria-disabled="true"],
+.menu-kartu[aria-disabled="true"]:hover {
+  background: var(--permukaan);
+  color: var(--teks-redup);
+  border-color: var(--garis);
+  cursor: default;
+}
+
+.menu-kartu[aria-disabled="true"]:active {
+  transform: none;
+}
+
+.menu-nama {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 32px;
+}
+
+.menu-sub {
+  font-weight: 500;
+  color: var(--utama);
+}
+
+.menu-desk {
+  text-wrap: pretty;
+}
+
+.chip-segera {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  margin-top: var(--jarak-8);
+  padding: 0 var(--jarak-8);
+  background: var(--latar);
+  color: var(--teks-redup);
+  border: 1px solid var(--garis);
+  border-radius: var(--sudut-bulat);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
 /* Gerak: popup 200ms. Ikuti pengaturan "kurangi gerakan" dari perangkat. */
 .leaflet-fade-anim .leaflet-popup {
   transition: opacity 200ms ease-out;
@@ -409,8 +581,19 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .leaflet-fade-anim .leaflet-popup,
   .leaflet-fade-anim .leaflet-tile,
-  .leaflet-zoom-anim .leaflet-zoom-animated {
+  .leaflet-zoom-anim .leaflet-zoom-animated,
+  .chip,
+  .menu-kartu {
     transition: none;
+  }
+
+  .chip:active,
+  .menu-kartu:active {
+    transform: none;
+  }
+
+  .sheet {
+    animation: none;
   }
 }
 
@@ -427,6 +610,21 @@ body {
   .lapisan-atas {
     top: 16px;
     left: 16px;
+  }
+
+  .chip-menu {
+    left: 16px;
+    bottom: 16px;
+  }
+
+  /* Di layar lebar sheet melayang di kiri bawah, semua sudutnya bulat. */
+  .sheet {
+    left: 16px;
+    right: auto;
+    bottom: 16px;
+    width: 400px;
+    margin: 0;
+    border-radius: var(--sudut-32);
   }
 
   .legenda {

@@ -14,6 +14,19 @@
   const elDilewati = document.getElementById("info-dilewati");
   const elLegenda = document.getElementById("legenda");
 
+  // Menu fitur. MDPL aktif (halamannya dibangun di tahap berikutnya, sementara
+  // memilihnya menutup menu dan menaruh #mdpl di alamat). Dua fitur lain berlabel "Segera".
+  window.Menu.pasang({
+    dokumen: document,
+    tombol: document.getElementById("tombol-menu"),
+    sheet: document.getElementById("menu"),
+    tirai: document.getElementById("menu-tirai"),
+    daftar: window.Menu.DAFTAR_MENU,
+    pilih: (id) => {
+      if (id === "mdpl") window.location.hash = "#mdpl";
+    },
+  });
+
   const JEDA_MUAT_MS = 60 * 1000; // ada data: perbarui tiap 60 detik
   const JEDA_MUAT_KOSONG_MS = 15 * 1000; // belum ada data: coba lebih sering
   const TIMEOUT_MS = 10 * 1000;

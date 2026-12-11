@@ -16,6 +16,10 @@
         <h1 class="merek">LOKA</h1>
         <div id="legenda"></div>
       </div>
+
+      <button id="tombol-menu" class="chip chip-menu" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu">Menu</button>
+      <button id="menu-tirai" class="menu-tirai" type="button" aria-label="Tutup menu" tabindex="-1" hidden></button>
+      <div id="menu" class="sheet" role="dialog" aria-labelledby="menu-judul" hidden></div>
     </main>
 
     <footer class="info" aria-label="Sumber dan waktu data">
@@ -31,6 +35,7 @@
   <script src="/vendor/leaflet/leaflet.js"></script>
   <script src="gunung.js"></script>
   <script src="tampilan.js"></script>
+  <script src="menu.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

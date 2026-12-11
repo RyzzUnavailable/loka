@@ -27,7 +27,7 @@ test("index.html: skrip berurutan, tanpa skrip inline dan tanpa event handler in
   const html = baca("index.html");
   const skrip = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>\s*<\/script>/g)].map((m) => m[1]);
 
-  assert.deepEqual(skrip, ["/vendor/leaflet/leaflet.js", "gunung.js", "tampilan.js", "app.js"]);
+  assert.deepEqual(skrip, ["/vendor/leaflet/leaflet.js", "gunung.js", "tampilan.js", "menu.js", "app.js"]);
   assert.equal([...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>/g)].length, 0, "tidak boleh ada <script> inline");
   assert.doesNotMatch(html, /\son[a-z]+\s*=/i, "tidak boleh ada onclick dan sejenisnya");
 });
