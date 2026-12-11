@@ -1,0 +1,15 @@
+# Pemakaian AI
+
+Catatan bagian mana dari LOKA yang dibantu AI. Semua kode ditinjau, dites, dan dijelaskan oleh Ryzz sebelum di-commit.
+
+| Tanggal | Alat | Bagian | Peran AI | Peran manusia |
+| --- | --- | --- | --- | --- |
+| 2026-12-11 | Claude Code (Sonnet 5.5) | Kerangka server (v0.1.0): `package.json`, `server.js`, `public/`, `.env.example`, `docs/` | Menulis draf kode dan dokumentasi sesuai rencana yang disetujui | Menentukan tugas dan batasan, menyetujui rencana, mengecek di browser, memutuskan commit |
+| 2026-12-11 | Claude (chat, claude.ai) | Perencanaan, penyusunan CLAUDE.md dan prompt, review kode | Membantu merencanakan, menyusun CLAUDE.md dan prompt, serta mereview kode | Menentukan arah proyek dan memutuskan hasil akhir |
+
+## Aturan pemakaian
+
+- AI tidak memanggil API MAGMA dan tidak membaca rahasia (`.env`, token, respons asli API).
+- AI tidak menambah dependensi tanpa persetujuan.
+- AI tidak commit atau push tanpa persetujuan.
+- Setiap baris baru di tabel ditambahkan pada cabang fitur yang sama.
