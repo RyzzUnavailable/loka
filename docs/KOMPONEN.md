@@ -82,6 +82,19 @@ Leaflet (pustaka peta) tidak membawa dependensi turunan. Berkasnya disajikan dar
 | vary | 1.1.2 | MIT |
 | wrappy | 1.0.2 | ISC |
 
+## Font (disajikan dari server LOKA sendiri)
+
+Berkas ada di `public/fonts/` dan dimuat lewat `@font-face` di `public/style.css`, bukan dari CDN.
+
+| Nama | Dipakai untuk | Berkas | Lisensi | Hak cipta |
+| --- | --- | --- | --- | --- |
+| Plus Jakarta Sans | Semua teks: judul, isi, tombol, angka | woff2 subset latin, tebal 400, 500, 700 | SIL Open Font License 1.1 | The Plus Jakarta Sans Project Authors, <https://github.com/tokotype/PlusJakartaSans> |
+| League Spartan | Khusus tulisan LOKA | woff2 subset latin, tebal 700 | SIL Open Font License 1.1 | The League Spartan Project Authors, <https://github.com/theleagueof/league-spartan> |
+
+- Teks lisensi lengkap ada di `public/fonts/OFL-PlusJakartaSans.txt` dan `public/fonts/OFL-LeagueSpartan.txt`. Keduanya diambil dari repo sumber masing-masing, bukan ditulis ulang. Pernyataan hak cipta di berkas itu tidak memuat "Reserved Font Name".
+- Berkas woff2 diterima apa adanya dari `docs/desain/fonts/`. Kecocokan isinya dengan rilis resmi (subset latin) belum dicek terhadap sumbernya, hanya dijaga tes agar sama persis dengan folder desain.
+- OFL mengizinkan font dipakai, disalin, dan disajikan dengan syarat teks lisensi dan hak ciptanya ikut disertakan, dan font tidak dijual berdiri sendiri.
+
 ## Lingkungan
 
 | Nama | Versi | Lisensi |

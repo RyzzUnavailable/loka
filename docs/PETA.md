@@ -4,16 +4,32 @@ Peta fullscreen yang menampilkan gunung api di Indonesia, satu penanda per gunun
 
 > LOKA **bukan kanal peringatan resmi PVMBG**. Status ditampilkan persis seperti dari MAGMA: tidak ditafsirkan ulang dan tidak diprediksi.
 
+Tampilannya mengikuti [desain LOKA](desain/DESAIN.md): token warna, jarak, sudut, dan bayangan ada di `public/style.css` dan dijaga tes agar sama dengan [tokens.json](desain/tokens.json). Huruf disajikan dari server sendiri, lihat [KOMPONEN.md](KOMPONEN.md).
+
 ## Yang tampil di layar
 
 | Bagian | Isi |
 | --- | --- |
 | Peta | Memenuhi layar. Awalnya menyesuaikan diri ke semua gunung yang bisa ditampilkan. |
+| Tulisan LOKA (kiri atas) | Nama aplikasi berhuruf League Spartan dalam chip bulat. |
 | Legenda (atas) | Empat level dengan warna, angka, label, dan **jumlah gunung**. Level yang tidak punya gunung tetap tampil dengan jumlah 0. |
+| Tombol Menu (kiri bawah) | Chip bulat dengan area ketuk 48px. Membuka menu tiga fitur. |
 | Penanda | Lingkaran berwarna dengan **angka level** di dalamnya. Area ketuk 48px. |
 | Popup (ketuk penanda) | Nama, kabupaten, provinsi, elevasi (dalam mdpl), dan status. Di dasarnya: sumber, waktu pengambilan data (WIB), dan penafian. |
 | Bilah info (bawah, selalu tampak) | "Sumber: MAGMA Indonesia, PVMBG", waktu pengambilan data dengan zona waktu, dan "Bukan kanal peringatan resmi PVMBG". Tidak bisa ditutup atau dilipat. |
 | Atribusi (pojok peta) | "© OpenStreetMap contributors". |
+
+## Menu fitur
+
+Ketuk **Menu** untuk membuka bottom sheet (sudut 32px, kartu di dalamnya 16px). Isinya tiga fitur LOKA:
+
+| Fitur | Teks di kartu | Status |
+| --- | --- | --- |
+| MDPL | "Mendaki Dengan Perasaan Lega" dan "Lega karena tahu, bukan karena dijamin aman." | Aktif. Halaman MDPL dibangun di tahap berikutnya, sementara memilihnya menutup menu dan menaruh `#mdpl` di alamat |
+| Kata Siapa | "Dengar kabar soal gunung? Cek data resminya." | Berlabel **Segera**, tidak bisa dibuka |
+| Pijak | "Cek lokasi sebelum kamu menetap." | Berlabel **Segera**, tidak bisa dibuka |
+
+Fitur yang belum jadi memakai `aria-disabled="true"` (bukan `disabled`), jadi tetap bisa difokuskan dan pembaca layar membacanya sebagai "Segera". Menu menutup kalau tombol Menu diketuk lagi, area gelap di luar sheet diketuk, atau tombol Esc ditekan. Setelah menutup, fokus kembali ke tombol Menu. Di layar lebar sheet melayang di kiri bawah.
 
 ## Level, warna, dan label
 
@@ -78,8 +94,8 @@ Tampilan awal peta (yang menyesuaikan diri ke semua gunung) juga menyisakan ruan
 
 | Layar | Ruang atas tampilan awal | Isi yang dilewati |
 | --- | --- | --- |
-| Sempit | 152px | Nama LOKA, jarak, dan legenda dua baris (sekitar 142px) |
-| Lebar | 112px | Nama LOKA dan legenda satu baris (sekitar 100px) |
+| Sempit | 152px | Nama LOKA (42px), jarak, dan legenda dua baris (sekitar 150px) |
+| Lebar | 112px | Nama LOKA (42px), jarak, dan legenda satu baris (sekitar 108px) |
 
 Aturannya dijaga tes: aturan CSS penyembunyian legenda hanya ada di blok layar sempit, dan `app.js` memasang kelas `popup-terbuka` saat popup dibuka atau ditutup.
 
@@ -99,45 +115,36 @@ Leaflet dan OpenStreetMap:
 | `public/style.css` | Tampilan (HP dulu), warna OKLCH, jarak kelipatan 8px |
 | `public/gunung.js` | Logika data tanpa DOM: validasi koordinat dan level, label, hitung per level, format waktu WIB, usia data |
 | `public/tampilan.js` | Pembangun elemen (penanda, popup, legenda, catatan) dengan `textContent` |
-| `public/app.js` | Perangkai: membuat peta Leaflet, mengambil `/api/gunung` tiap 60 detik, menggambar penanda |
+| `public/menu.js` | Menu fitur: daftar tiga fitur, pembangun kartu, dan pemasang buka/tutup sheet |
+| `public/app.js` | Perangkai: membuat peta Leaflet, memasang menu, mengambil `/api/gunung` tiap 60 detik, menggambar penanda |
+| `public/fonts/` | Berkas huruf (woff2) beserta teks lisensi SIL OFL |
 
-## Melihat dengan data contoh
+## Melihat di browser
 
-Tanpa `.env` dan tanpa MAGMA:
+Aplikasi memakai **data asli** dari MAGMA lewat server LOKA. Data contoh (semua nama berakhiran "(sample)") hanya dipakai tes otomatis dan tidak ada di aplikasi.
 
 ```
-npm run contoh
+npm start
 ```
 
-Lalu buka `http://localhost:3100`. Server MAGMA **tiruan** dinyalakan di komputer ini dan `server.js` dijalankan dari folder sementara tanpa `.env`, dengan kredensial palsu dan folder data terpisah. Data karangan, semua nama berakhiran "(sample)", dan sengaja memuat:
-
-- 13 gunung yang bisa ditampilkan, di semua level
-- satu gunung yang angkanya tertulis sebagai teks
-- 3 koordinat rusak dan 1 level tidak dikenal (harus muncul di catatan "tidak ditampilkan")
-- satu nama berisi HTML (harus tampil sebagai teks biasa)
-
-Opsi:
-
-| Perintah | Hasil |
-| --- | --- |
-| `npm run contoh` | Data contoh lengkap |
-| `npm run contoh -- kosong` | Data tidak pernah tersedia (uji tampilan "belum tersedia") |
-| `npm run contoh -- --port=3200` | Ganti port (bawaan 3100) |
-
-Setiap nama gunung contoh diakhiri tepat satu "(sample)" supaya tidak tertukar dengan data asli (dijaga tes). Tekan Ctrl+C untuk berhenti.
+Lalu buka `http://localhost:3000` (atau port dari `.env`). `.env` harus terisi seperti `.env.example`. Tanpa kredensial, peta tetap tampil tetapi tanpa gunung, dan bilah info menulis "Data gunung belum tersedia".
 
 ### Daftar centang untuk dilihat di browser
 
 - [ ] HP (lebar 360px) dan PC: peta memenuhi layar, bilah info di bawah tidak menutupi atribusi OpenStreetMap
-- [ ] Legenda: empat level, level 4 berjumlah sesuai data, dan angka terbaca di semua warna
+- [ ] Huruf termuat: tulisan LOKA berhuruf League Spartan, teks lain Plus Jakarta Sans (bukan huruf bawaan sistem)
+- [ ] Legenda: empat level, jumlah sesuai data, dan angka terbaca di semua warna
 - [ ] Ketuk penanda: nama, kabupaten, provinsi, elevasi (berakhiran "mdpl"), label level, sumber, waktu WIB, dan penafian muncul
 - [ ] HP (lebar 360px): saat popup terbuka legenda hilang, judul dan tombol tutup popup terlihat jelas, dan popup tidak mepet tepi. Setelah ditutup, legenda kembali
 - [ ] Ketuk penanda di dekat tepi atas, kiri, dan kanan layar: peta bergeser sehingga popup tidak menempel ke tepi atau tombol zoom
 - [ ] Layar lebar (768px ke atas): legenda tetap tampil saat popup terbuka dan tidak menutupi popup
-- [ ] Catatan "gunung tidak ditampilkan" muncul di bilah info dan bisa dibuka
-- [ ] Nama berisi `<img ...>` tampil sebagai teks, tidak ada gambar rusak atau jendela peringatan
-- [ ] Mode `kosong`: peta tetap tampil, pesan "Data gunung belum tersedia" muncul
-- [ ] Penanda bisa dijangkau dengan tombol Tab dan dibuka dengan Enter
+- [ ] Legenda di HP 360px: label level tidak terpotong dan tinggi dua barisnya tidak menutupi gunung di tampilan awal
+- [ ] Menu: ketuk "Menu", sheet naik dari bawah dengan tiga kartu. MDPL bisa diketuk (menu menutup), Kata Siapa dan Pijak berlabel "Segera" dan tidak berefek
+- [ ] Menu: ketuk area gelap di luar sheet atau tekan Esc menutup menu, dan fokus kembali ke tombol Menu
+- [ ] Tombol Menu dan tombol tutup popup mudah diketuk dengan jempol (area 48px)
+- [ ] Aktifkan "kurangi gerakan" di pengaturan perangkat: sheet muncul tanpa animasi
+- [ ] Catatan "gunung tidak ditampilkan" muncul di bilah info dan bisa dibuka (kalau ada data yang dilewati)
+- [ ] Penanda dan tombol Menu bisa dijangkau dengan tombol Tab dan dibuka dengan Enter
 
 ## Tes
 
@@ -149,7 +156,8 @@ npm test
 | --- | --- |
 | `test/gunung.test.js` | Validasi koordinat dan level, label persis, hitung per level (termasuk 0), format WIB, usia data, data rusak |
 | `test/tampilan.test.js` | Popup, legenda, penanda, dan catatan dengan DOM palsu yang melempar error kalau `innerHTML` disentuh. Data berisi HTML tetap jadi teks |
-| `test/halaman.test.js` | Tanpa `innerHTML` dan sejenisnya, skrip lokal tanpa CDN, tanpa skrip inline, kontras warna minimal 4,5:1, warna hanya OKLCH, jarak kelipatan 8px |
+| `test/halaman.test.js` | Tanpa `innerHTML` dan sejenisnya, skrip lokal tanpa CDN, tanpa skrip inline, warna hanya OKLCH, jarak kelipatan 8px. Desain: semua token sama dengan `tokens.json`, kontras pasangan warna desain (teks 4,5:1, batas kontrol 3:1), `@font-face` dan berkas font valid, teks lisensi font ada, League Spartan hanya untuk tulisan LOKA, elemen menu di HTML, reduced-motion |
+| `test/menu.test.js` | Tiga fitur berurutan dengan teks persis, hanya MDPL yang memanggil aksi, label "Segera" pada dua lainnya, teks menu tidak jadi HTML, buka/tutup menu (tombol, Esc, area luar) dan fokus |
 | `test/api.test.js` | `/api/gunung` hanya membaca cache, Leaflet disajikan dari server sendiri |
 
 Tampilan di browser sungguhan tidak dites otomatis (tidak menambah dependensi), jadi dicek lewat daftar centang di atas.
