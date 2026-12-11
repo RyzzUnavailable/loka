@@ -1,0 +1,97 @@
+/* LOKA - tampilan HP dulu, lalu tablet dan PC.
+   Jarak kelipatan 8px. Warna pakai OKLCH. */
+
+:root {
+  --latar: oklch(97% 0.01 80);
+  --kartu: oklch(100% 0 0);
+  --teks: oklch(25% 0.02 50);
+  --teks-redup: oklch(50% 0.02 50);
+  --garis: oklch(88% 0.01 80);
+  --aksen: oklch(55% 0.17 40);
+  --ok: oklch(55% 0.14 150);
+  --gagal: oklch(52% 0.2 25);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--latar);
+  color: var(--teks);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+.halaman {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 100vh;
+  padding: 24px 16px;
+}
+
+.kepala {
+  padding-top: 16px;
+}
+
+.judul {
+  margin: 0;
+  font-size: 40px;
+  letter-spacing: 4px;
+  color: var(--aksen);
+}
+
+.subjudul {
+  margin: 8px 0 0;
+  color: var(--teks-redup);
+}
+
+.kartu {
+  padding: 16px;
+  background: var(--kartu);
+  border: 1px solid var(--garis);
+  border-radius: 16px;
+}
+
+.kartu-label {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--teks-redup);
+}
+
+.status {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.status-cek { color: var(--teks-redup); }
+.status-ok { color: var(--ok); }
+.status-gagal { color: var(--gagal); }
+
+.catatan {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--garis);
+  font-size: 14px;
+  color: var(--teks-redup);
+}
+
+.catatan p {
+  margin: 0;
+}
+
+/* Tablet dan PC */
+@media (min-width: 768px) {
+  .halaman {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 48px 24px;
+  }
+
+  .judul {
+    font-size: 56px;
+  }
+}
