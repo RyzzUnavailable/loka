@@ -36,11 +36,21 @@
   ];
 
   // Isi sheet menu. pilih(id) dipanggil hanya untuk fitur yang aktif.
-  function buatMenu(dokumen, daftar, pilih) {
+  // tutup() dipanggil oleh tombol tutup 48px di pojok kanan atas sheet.
+  function buatMenu(dokumen, daftar, pilih, tutup) {
     const akar = el(dokumen, "div", "menu-isi");
+
+    // Kepala tidak ikut bergulir: judul di kiri, tombol tutup di kanan.
+    const kepala = el(dokumen, "div", "sheet-kepala");
     const judul = el(dokumen, "h2", "sheet-judul", "Menu");
     judul.setAttribute("id", "menu-judul");
-    akar.appendChild(judul);
+    kepala.appendChild(judul);
+    const tombolTutup = el(dokumen, "button", "sheet-tutup", "×");
+    tombolTutup.setAttribute("type", "button");
+    tombolTutup.setAttribute("aria-label", "Tutup menu");
+    if (tutup) tombolTutup.addEventListener("click", tutup);
+    kepala.appendChild(tombolTutup);
+    akar.appendChild(kepala);
 
     const ul = el(dokumen, "ul", "menu-daftar");
     for (const fitur of daftar) {
@@ -67,7 +77,9 @@
   }
 
   // Pasang menu ke halaman: tombol membuka, ketuk di luar atau Escape menutup.
-  function pasang({ dokumen, tombol, sheet, tirai, daftar, pilih }) {
+  // saatUbah(terbuka) dipanggil tiap menu membuka atau menutup (dipakai app.js untuk
+  // menyembunyikan legenda di layar sempit selama menu terbuka).
+  function pasang({ dokumen, tombol, sheet, tirai, daftar, pilih, saatUbah }) {
     function kosongkan() {
       while (sheet.firstChild) sheet.removeChild(sheet.firstChild);
     }
@@ -81,20 +93,27 @@
       sheet.hidden = true;
       tirai.hidden = true;
       tombol.setAttribute("aria-expanded", "false");
+      if (saatUbah) saatUbah(false);
       if (kembaliKeTombol) tombol.focus();
     }
 
     function buka() {
       kosongkan();
       sheet.appendChild(
-        buatMenu(dokumen, daftar, (id) => {
-          if (pilih) pilih(id);
-          tutup(true);
-        })
+        buatMenu(
+          dokumen,
+          daftar,
+          (id) => {
+            if (pilih) pilih(id);
+            tutup(true);
+          },
+          () => tutup(true)
+        )
       );
       sheet.hidden = false;
       tirai.hidden = false;
       tombol.setAttribute("aria-expanded", "true");
+      if (saatUbah) saatUbah(true);
       const pertama = sheet.querySelector(".menu-kartu");
       if (pertama) pertama.focus();
     }

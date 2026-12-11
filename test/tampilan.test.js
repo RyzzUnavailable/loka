@@ -91,9 +91,9 @@ test("paddingPopup: popup tidak mepet tepi, ruang atas menyesuaikan lebar layar,
   const sempit = Tampilan.paddingPopup(false);
 
   assert.deepEqual(lebar.autoPanPaddingTopLeft, [16, 128], "layar lebar: legenda tetap tampil di atas");
-  assert.deepEqual(sempit.autoPanPaddingTopLeft, [16, 56], "layar sempit: legenda disembunyikan, sisa nama LOKA");
-  assert.deepEqual(sempit.autoPanPaddingBottomRight, [64, 16], "kanan disisakan untuk tombol zoom");
-  assert.deepEqual(lebar.autoPanPaddingBottomRight, sempit.autoPanPaddingBottomRight);
+  assert.deepEqual(sempit.autoPanPaddingTopLeft, [8, 56], "layar sempit: margin 8, legenda disembunyikan, sisa nama LOKA");
+  assert.deepEqual(sempit.autoPanPaddingBottomRight, [64, 16], "kanan: 8 + zoom 48 + 8");
+  assert.deepEqual(lebar.autoPanPaddingBottomRight, [80, 16], "kanan: 16 + zoom 48 + 16");
   for (const angka of [...lebar.autoPanPaddingTopLeft, ...lebar.autoPanPaddingBottomRight, ...sempit.autoPanPaddingTopLeft]) {
     assert.equal(angka % 8, 0, `${angka} bukan kelipatan 8`);
   }

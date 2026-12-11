@@ -281,6 +281,12 @@ body {
   outline-offset: 2px;
 }
 
+/* Margin tepi layar seragam: 8px di HP, 16px di PC (lihat blok 768px). Tombol zoom
+   Leaflet bawaannya 10px, disamakan di sini. */
+.leaflet-top.leaflet-right .leaflet-control {
+  margin: 8px 8px 0 0;
+}
+
 /* Kontrol zoom Leaflet ikut gaya desain: tombol 48px, sudut 16, bayangan bayang-1.
    Selektor diulang dengan .leaflet-touch supaya menang atas leaflet.css. */
 .leaflet-bar,
@@ -483,10 +489,16 @@ body {
   transform: scale(0.96);
 }
 
-.chip:focus-visible,
-.menu-kartu:focus-visible {
+.chip:focus-visible {
   outline: 3px solid var(--utama);
   outline-offset: 2px;
+}
+
+/* Kartu menu ada di dalam daftar yang bisa digulir, jadi cincin fokus di sisi dalam
+   supaya tidak terpotong. */
+.menu-kartu:focus-visible {
+  outline: 3px solid var(--utama);
+  outline-offset: -3px;
 }
 
 .chip-menu {
@@ -524,6 +536,9 @@ body {
   border-radius: var(--sudut-32) var(--sudut-32) 0 0;
   box-shadow: var(--bayang-2);
   animation: sheet-naik 320ms ease-out;
+  /* Tidak boleh menutupi header: sisakan 96px di atas, isinya digulir di dalam. */
+  max-height: calc(100% - 96px);
+  overflow: hidden;
 }
 
 .sheet[hidden],
@@ -545,8 +560,19 @@ body {
 
 .menu-isi {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: var(--jarak-16);
+  gap: var(--jarak-8);
+  min-height: 0;
+}
+
+/* Kepala tetap di atas, hanya daftar yang bergulir. */
+.sheet-kepala {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--sentuh);
 }
 
 .sheet-judul {
@@ -558,12 +584,45 @@ body {
   text-wrap: balance;
 }
 
-.menu-daftar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jarak-8);
+/* Tombol tutup: area ketuk 48px di pojok kanan atas sheet. */
+.sheet-tutup {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--sentuh);
+  height: var(--sentuh);
   margin: 0;
   padding: 0;
+  background: none;
+  color: var(--teks-redup);
+  border: 0;
+  border-radius: var(--sudut-bulat);
+  font: 400 32px/1 var(--font-sans);
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.sheet-tutup:hover {
+  background: var(--latar);
+  color: var(--teks);
+}
+
+.sheet-tutup:focus-visible {
+  outline: 3px solid var(--utama);
+  outline-offset: -3px;
+}
+
+.menu-daftar {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--jarak-8);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
 }
 
@@ -645,6 +704,7 @@ body {
   .leaflet-zoom-anim .leaflet-zoom-animated,
   .leaflet-bar a,
   .chip,
+  .sheet-tutup,
   .menu-kartu {
     transition: none;
   }
@@ -665,6 +725,11 @@ body {
   .popup-terbuka #legenda {
     display: none;
   }
+
+  /* Menu terbuka: sheet mulai 96px dari atas dan akan memotong legenda, jadi disembunyikan. */
+  .menu-terbuka #legenda {
+    display: none;
+  }
 }
 
 /* Tablet dan PC */
@@ -679,12 +744,18 @@ body {
     bottom: 16px;
   }
 
-  /* Di layar lebar sheet melayang di kiri bawah, semua sudutnya bulat. */
+  .leaflet-top.leaflet-right .leaflet-control {
+    margin: 16px 16px 0 0;
+  }
+
+  /* Di layar lebar sheet melayang di kiri bawah, semua sudutnya bulat. Header PC
+     berakhir di y=120 (16 + 48 + 8 + 48), jadi sisakan 144 = 120 + 8 + 16 bawah. */
   .sheet {
     left: 16px;
     right: auto;
     bottom: 16px;
     width: 400px;
+    max-height: calc(100% - 144px);
     margin: 0;
     border-radius: var(--sudut-32);
   }

@@ -305,6 +305,43 @@ test("kontrol zoom: tombol 48px, sudut 16, bayangan bayang-1", () => {
   assert.match(tombol, /height:\s*var\(--sentuh\)/);
 });
 
+test("sheet menu: tinggi dibatasi supaya header tidak tertutup, isi bergulir di dalam, tombol tutup 48px", () => {
+  const sheet = aturan(".sheet");
+  assert.match(sheet, /max-height:\s*calc\(100% - 96px\)/, "HP: sisakan 96px di atas");
+  assert.match(sheet, /overflow:\s*hidden/);
+  assert.match(aturan(".menu-daftar"), /overflow-y:\s*auto/);
+  assert.match(aturan(".menu-daftar"), /min-height:\s*0/, "tanpa min-height 0 daftar tidak bisa menyusut dan bergulir");
+  assert.match(aturan(".sheet-tutup"), /width:\s*var\(--sentuh\)/);
+  assert.match(aturan(".sheet-tutup"), /height:\s*var\(--sentuh\)/);
+
+  // PC: sheet melayang 16px dari bawah, header berakhir di y=120, jadi sisakan 144.
+  const blokLebar = /@media\s*\(min-width:\s*768px\)\s*\{([\s\S]*)$/.exec(cssTanpaKomentar.replace(/\r/g, ""));
+  assert.ok(blokLebar, "harus ada blok 768px");
+  assert.match(blokLebar[1], /\.sheet\s*\{[^}]*max-height:\s*calc\(100% - 144px\)/);
+});
+
+test("margin tepi layar: zoom 8px di HP dan 16px di PC, sama dengan LOKA dan Menu", () => {
+  const dasar = aturan(".leaflet-top.leaflet-right .leaflet-control");
+  assert.match(dasar, /margin:\s*8px 8px 0 0/);
+  const css2 = cssTanpaKomentar.replace(/\r/g, "");
+  const blokLebar = /@media\s*\(min-width:\s*768px\)\s*\{([\s\S]*)$/.exec(css2)[1];
+  assert.match(blokLebar, /\.leaflet-top\.leaflet-right \.leaflet-control\s*\{\s*margin:\s*16px 16px 0 0/);
+  assert.match(aturan(".lapisan-atas"), /top:\s*8px;\s*left:\s*8px/);
+  assert.match(blokLebar, /\.lapisan-atas\s*\{\s*top:\s*16px;\s*left:\s*16px/);
+  assert.match(aturan(".chip-menu"), /left:\s*8px;\s*bottom:\s*8px/);
+  assert.match(blokLebar, /\.chip-menu\s*\{\s*left:\s*16px;\s*bottom:\s*16px/);
+});
+
+test("menu terbuka: legenda disembunyikan hanya di layar sempit, dan app.js mengatur kelasnya", () => {
+  const css2 = cssTanpaKomentar.replace(/\r/g, "");
+  const blokSempit = /@media\s*\(max-width:\s*767\.98px\)\s*\{([\s\S]*?\n\})/.exec(css2);
+  assert.match(blokSempit[1], /\.menu-terbuka\s+#legenda\s*\{\s*display:\s*none;\s*\}/);
+  assert.equal((css2.match(/\.menu-terbuka/g) || []).length, 1, "aturan hanya ada di blok layar sempit");
+
+  const app = tanpaKomentar(baca("app.js"));
+  assert.match(app, /saatUbah:\s*\(terbuka\)\s*=>\s*document\.body\.classList\.toggle\("menu-terbuka",\s*terbuka\)/);
+});
+
 test("gerak: reduced-motion mematikan transisi dan animasi sheet, area ketuk 48px", () => {
   const blok = /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?\n\})/.exec(cssTanpaKomentar);
   assert.ok(blok, "harus ada blok prefers-reduced-motion");

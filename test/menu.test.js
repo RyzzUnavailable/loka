@@ -49,6 +49,20 @@ test("buatMenu: judul berid menu-judul dan semua kartu bertipe button", () => {
   assert.ok(isi.cariTag("button").every((b) => b.atribut.type === "button"));
 });
 
+test("buatMenu: tombol tutup ada di kepala bersama judul, berlabel, dan memanggil tutup", () => {
+  let ditutup = 0;
+  const isi = Menu.buatMenu(buatDokumenPalsu(), Menu.DAFTAR_MENU, () => {}, () => ditutup++);
+  const kepala = isi.cariKelas("sheet-kepala")[0];
+  const tombol = kepala.cariKelas("sheet-tutup")[0];
+
+  assert.ok(kepala.cariTag("h2").length === 1, "judul dan tombol tutup satu baris");
+  assert.equal(tombol.atribut["aria-label"], "Tutup menu");
+  assert.equal(tombol.atribut.type, "button");
+  assert.equal(isi.cariKelas("menu-kartu").length, 3, "tombol tutup bukan kartu fitur");
+  tombol.picu("click");
+  assert.equal(ditutup, 1);
+});
+
 test("buatMenu: teks fitur ditulis sebagai teks biasa (tanpa innerHTML)", () => {
   const jahat = [{ id: "x", nama: "<img src=x onerror=alert(1)>", subjudul: "<b>tebal</b>", deskripsi: "a & b", aktif: false }];
   const isi = Menu.buatMenu(buatDokumenPalsu(), jahat, () => {});
@@ -111,6 +125,28 @@ test("pasang: Escape dan ketuk di luar menutup, tombol lain tidak", () => {
   tirai.picu("click");
   assert.equal(sheet.hidden, true);
   assert.equal(tirai.hidden, true);
+});
+
+test("pasang: tombol tutup di sheet menutup menu, dan saatUbah dikabari tiap buka dan tutup", () => {
+  const dokumen = buatDokumenPalsu();
+  const tombol = new ElemenPalsu("button");
+  const sheet = new ElemenPalsu("div");
+  const tirai = new ElemenPalsu("button");
+  sheet.hidden = true;
+  tirai.hidden = true;
+  const kabar = [];
+  Menu.pasang({ dokumen, tombol, sheet, tirai, daftar: Menu.DAFTAR_MENU, saatUbah: (t) => kabar.push(t) });
+
+  tombol.picu("click");
+  sheet.cariKelas("sheet-tutup")[0].picu("click");
+  assert.equal(sheet.hidden, true);
+  assert.equal(ElemenPalsu.fokus, tombol, "fokus kembali ke tombol Menu");
+
+  tombol.picu("click");
+  dokumen.picu("keydown", { key: "Escape" });
+  tombol.picu("click");
+  tirai.picu("click");
+  assert.deepEqual(kabar, [true, false, true, false, true, false]);
 });
 
 test("pasang: memilih MDPL memanggil pilih dan menutup menu, fitur Segera tidak berefek", () => {

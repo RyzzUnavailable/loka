@@ -25,6 +25,8 @@
     pilih: (id) => {
       if (id === "mdpl") window.location.hash = "#mdpl";
     },
+    // Di layar sempit legenda disembunyikan (lewat CSS) selama menu terbuka.
+    saatUbah: (terbuka) => document.body.classList.toggle("menu-terbuka", terbuka),
   });
 
   const JEDA_MUAT_MS = 60 * 1000; // ada data: perbarui tiap 60 detik

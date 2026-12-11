@@ -107,13 +107,15 @@
   }
 
   // Jarak aman popup dari tepi peta saat peta bergeser otomatis (px).
+  // Margin tepi layar seragam: 8px di HP, 16px di PC.
   // Layar lebar: legenda tetap tampil di atas, jadi ruang atas lebih besar.
   // Layar sempit: legenda disembunyikan selama popup terbuka, hanya tersisa nama LOKA.
-  // Sisi kanan disisakan untuk tombol zoom.
+  // Sisi kanan disisakan untuk tombol zoom: margin + 48 + margin (64 di HP, 80 di PC).
   function paddingPopup(layarLebar) {
+    const tepi = layarLebar ? 16 : 8;
     return {
-      autoPanPaddingTopLeft: [16, layarLebar ? 128 : 56],
-      autoPanPaddingBottomRight: [64, 16],
+      autoPanPaddingTopLeft: [tepi, layarLebar ? 128 : 56],
+      autoPanPaddingBottomRight: [tepi + 48 + tepi, 16],
     };
   }
 
