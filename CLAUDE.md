@@ -1,53 +1,120 @@
-# LOKA - aturan untuk Claude Code
+# LOKA - panduan untuk Claude Code
 
-Proyek: LOKA, PWA kesiapsiagaan bencana untuk MAGMA API Hackathon 2026 (tim Velography).
-Pemilik repo: Ryzz, ketua tim, belum fasih coding.
+Baca file ini sebelum mengerjakan apa pun di repo.
+
+## Proyek
+
+- **LOKA**: webapp (PWA) info bahaya geologi untuk masyarakat, memakai data MAGMA Indonesia.
+- Lomba: MAGMA API Hackathon 2026, tim **Velography**.
+- Batas kumpul: 13 Desember 2026, 23.59 WIB. Target selesai Minggu siang untuk rekam video.
+- Pemilik repo: Ryzz, satu-satunya yang ngoding dan masih belajar. Lionel membantu tes dan dokumentasi.
+- Yang dikumpulkan: source code beserta riwayat git, aplikasi online, dokumentasi, video demo, daftar komponen dan lisensi.
 
 ## Cara bekerja dengan Ryzz
-- Bahasa Indonesia santai dan sederhana
-- Sebelum menjalankan perintah atau mengubah file, jelaskan singkat apa yang akan dilakukan dan kenapa
-- Satu langkah satu waktu; tunggu persetujuan untuk perubahan besar
-- Jangan menebak: cek file atau data dulu, dan bilang kalau tidak tahu
 
-## Aturan Git (wajib, tanpa pengecualian)
-Commit
+- Bahasa Indonesia santai dan sederhana.
+- Sebelum menjalankan perintah atau mengubah file, jelaskan singkat apa dan kenapa.
+- Satu langkah satu waktu. Untuk perubahan besar, tulis rencana dulu dan tunggu persetujuan.
+- Jangan menebak. Cek file atau data dulu, dan bilang kalau tidak tahu.
+- Setelah selesai, jelaskan cara kerja kodenya dan cara mengetesnya. Ryzz harus bisa menjelaskan semua kode kalau lolos final.
+
+## Stack
+
+| Bagian | Pakai |
+| --- | --- |
+| Backend | Node.js + Express |
+| Tampilan | HTML, CSS, JavaScript tanpa framework |
+| Peta | Leaflet + OpenStreetMap |
+| Database | SQLite |
+| Notifikasi | web-push |
+
+- Jangan menambah framework atau dependensi tanpa persetujuan.
+- Semua komponen runtime wajib open source berlisensi jelas, dicatat di `docs/KOMPONEN.md` (nama, versi, lisensi).
+- Server sementara jalan di PC Ryzz, nanti pindah ke VPS. Alamat, port, dan rahasia diatur lewat `.env`, jangan ditulis di kode.
+
+## Urutan fitur
+
+| Versi | Isi |
+| --- | --- |
+| v0.1.0 | Kerangka server, login API dari server, cache |
+| v0.2.0 | Peta fullscreen dan layer bahaya |
+| v0.3.0 | Lokasi otomatis atau pin manual, jarak ke bahaya, hapus data saya |
+| v0.4.0 | Notifikasi |
+| v0.5.0 | Tur izin dan panduan pengguna |
+
+Kerjakan berurutan. Jangan menambah fitur di luar daftar tanpa diminta.
+
+## Tampilan
+
+- HP dulu, lalu tablet dan PC.
+- Jarak antar elemen kelipatan 8px. Warna pakai OKLCH.
+- Prompt izin lokasi dan notifikasi baru muncul setelah peta tampil dan user mengetuk tombol.
+- Izin bersifat opsional. Kalau ditolak, pin manual tetap bisa dipakai dan ada panduan mengaktifkannya (beda untuk iPhone, Android, PC).
+- Penanda wilayah user melayang di layar, bisa diketuk untuk ganti lokasi.
+- Tanpa login. Simpan di perangkat. Server hanya menyimpan koordinat dan alamat notifikasi, dengan persetujuan dan tombol hapus.
+- Jangan pakai em-dash di teks aplikasi dan dokumentasi.
+
+## Aturan data (wajib, syarat lomba)
+
+- Tiap tampilan info bahaya memuat sumber "MAGMA Indonesia, PVMBG", waktu update (WIB), dan "bukan kanal peringatan resmi PVMBG".
+- Status ditampilkan persis seperti MAGMA. Tidak ditafsirkan ulang dan tidak diprediksi.
+- Jarak diberi label sebagai jarak, bukan tingkat bahaya resmi.
+- Data dari cache diberi label waktu dan tidak ditampilkan seolah terkini.
+- Jangan memakai logo PVMBG, Badan Geologi, atau ESDM.
+- Pengembangan tampilan memakai data contoh yang berlabel sample.
+
+## Akses API MAGMA
+
+- Semua panggilan lewat server sendiri, pakai cache, dibungkus try-catch.
+- Login maksimal 1 kali per jam. Token disimpan di `data/` dan dipakai ulang, jangan login setiap server restart.
+- Respons 403 berarti token kedaluwarsa: login ulang satu kali. Kalau gagal, tampilkan data cache.
+- Respons 429: tunggu sesuai `Retry-After`.
+- Polling tidak kurang dari 3 detik. Server yang mengambil data untuk semua user.
+- Dilarang scanning, fuzzing, uji penetrasi, atau memanggil endpoint di luar dokumentasi resmi.
+
+## Rahasia
+
+- Jangan membaca, menampilkan, atau commit `.env`, App ID, Secret Key, token, dan respons asli API.
+- Hanya `.env.example` (tanpa nilai) yang masuk repo.
+- Folder `data/` dan file `*.db` tidak masuk repo.
+- Dokumentasi API MAGMA bersifat rahasia: jangan salin detailnya atau contoh respons asli ke dokumen.
+
+## Aturan git
+
+**Commit**
 - Format baris pertama: `tipe: ringkasan`
-- Tipe yang boleh: feat, fix, docs, style, refactor, test, chore
+- Tipe: feat, fix, docs, style, refactor, test, chore
 - Ringkasan bahasa Indonesia, huruf kecil di awal, maksimal 60 karakter, tanpa titik di akhir, tanpa emoji
-- Satu commit satu perubahan. Isi panjang hanya kalau benar-benar perlu
-- Jangan tambahkan Co-Authored-By atau baris atribusi apa pun
+- Satu commit satu perubahan
+- Jangan menambah Co-Authored-By atau baris atribusi
 - Benar: `fix: label sumber tertutup kartu di HP`
 - Salah: `Fixed bug`, `feat: Tambah peta.`, `update`
 
-Cabang
+**Cabang**
 - Dilarang commit langsung ke main
-- Nama cabang: feat/..., fix/..., docs/..., chore/... (satu fitur satu cabang)
-- Perubahan dokumen ikut di cabang yang sama dengan kodenya
+- Nama: `feat/...`, `fix/...`, `docs/...`, `chore/...` (satu fitur satu cabang)
 
-Dilarang keras
-- git push, merge ke main, force push, rebase cabang yang sudah di-push (Ryzz sendiri yang push dan merge lewat PR squash)
-- git commit --no-verify, atau mematikan hook dengan cara apa pun
-- Membuat tag versi (Ryzz sendiri yang memberi tag, mulai v0.1.0)
+**Push**
+- Sebelum push: tampilkan `git status` dan daftar commit, lalu tanya Ryzz
+- Push hanya cabang fitur, dan hanya setelah Ryzz setuju untuk push itu
+- Merge ke main (PR squash) dan tag versi dilakukan Ryzz sendiri
+- Judul PR mengikuti format commit
 
-Kalau commit ditolak hook
-1. Baca pesan penolakannya, ia menjelaskan apa yang salah
-2. Perbaiki kalimat commit sesuai contoh di pesan itu
-3. Ulangi commit. Jangan pernah bypass. Kalau tetap ditolak setelah dua kali, berhenti dan tanya Ryzz
+**Dilarang keras**
+- push ke main, force push, `reset --hard`, `clean -fd`, rebase cabang yang sudah di-push, hapus cabang atau tag
+- `git commit --no-verify` atau mematikan hook dengan cara apa pun
 
-## Rahasia dan data
-- Jangan baca, tampilkan, atau commit .env, App ID, Secret Key, token, dan rekaman respons asli API
-- Hanya .env.example (tanpa nilai) yang boleh masuk repo
-- Pengembangan tampilan memakai data contoh yang berlabel sample
-- Isi dokumentasi API MAGMA dan NDA bersifat rahasia: jangan tulis detail endpoint atau contoh respons asli ke repo atau dokumen publik tanpa izin Ryzz
+Untuk membatalkan perubahan yang sudah di-push, pakai `git revert`.
 
-## Aturan lomba yang harus selalu terpenuhi
-- Tiap tampilan info bencana memuat sumber "MAGMA Indonesia, PVMBG", waktu update (WIB), dan "bukan kanal peringatan resmi PVMBG"
-- Status sama persis dengan MAGMA, tidak ditafsirkan ulang. Data tersimpan berlabel waktu dan tidak ditampilkan sebagai terkini
-- Dilarang memakai logo PVMBG, Badan Geologi, ESDM
-- Komponen runtime wajib open source berlisensi jelas, dicatat di docs/KOMPONEN.md. Pemakaian AI dicatat di docs/PEMAKAIAN-AI.md
-- Login MAGMA hanya dari server (maksimal 1 kali per jam). Semua panggilan dibungkus try-catch. Respons 403 berarti token kedaluwarsa: login ulang satu kali. Polling tidak kurang dari 3 detik
-- Dilarang scanning atau uji penetrasi ke API MAGMA
+**Kalau commit ditolak hook**: baca pesannya, perbaiki kalimat commit, ulangi. Kalau dua kali tetap ditolak, berhenti dan tanya Ryzz.
+
+**Tag**: `v0.x.x` selama belum stabil, `v1.x.x` rilis stabil, angka tengah untuk fitur besar, angka akhir untuk perubahan kecil.
 
 ## Dokumentasi
-- Setiap fitur selesai wajib menyertakan pembaruan docs/ di cabang yang sama
-- Jangan memasang hook atau alat otomatis lain tanpa persetujuan Ryzz
+
+- Tiap fitur selesai, perbarui `docs/` di cabang yang sama.
+- Pemakaian AI dicatat di `docs/PEMAKAIAN-AI.md`.
+- README dan dokumentasi harus menarik: banner, badge, screenshot, tabel, diagram. Bukan teks polos.
+- Wajib ada panduan pengguna, di aplikasi (saat pertama buka dan di Settings) dan di `docs/`.
+- Lampirkan hasil `npm audit` sebelum kumpul.
+- Jangan memasang hook atau alat otomatis lain tanpa persetujuan Ryzz.
