@@ -41,6 +41,14 @@
     return LABEL_LEVEL[level] || null;
   }
 
+  // Nama di dalam kurung pada label ("Level II (Waspada)" jadi "Waspada"). Dipakai legenda
+  // ringkas. Tidak menulis nama baru: tetap satu sumber, yaitu LABEL_LEVEL.
+  function namaPendek(level) {
+    const label = LABEL_LEVEL[level];
+    const cocok = label && /\(([^)]+)\)$/.exec(label);
+    return cocok ? cocok[1] : null;
+  }
+
   // Koordinat valid: angka hingga, lintang -90..90, bujur -180..180.
   // Pasangan tepat (0, 0) dianggap tidak valid (biasanya pengisi kosong).
   function normalisasiKoordinat(lat, lon) {
@@ -162,6 +170,7 @@
     ubahAngka,
     normalisasiLevel,
     labelLevel,
+    namaPendek,
     normalisasiKoordinat,
     normalisasiGunung,
     prosesDaftar,

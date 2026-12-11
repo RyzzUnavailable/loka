@@ -203,12 +203,15 @@ body {
 }
 
 /* Legenda */
-/* HP: satu kolom dengan huruf 14px (gaya "label"). Dua kolom tidak muat: "(Waspada)" selebar
-   72px sedangkan label hanya punya sekitar 64px kalau jumlahnya dua digit, jadi daripada
-   mengecilkan huruf, legenda dibuat satu kolom. PC: satu baris (blok 768px). */
+/* HP: 2x2 (tinggi 2 x 48 + 8 = 104), huruf 14px (gaya "label") dan nama pendek (Normal,
+   Waspada, Siaga, Awas) supaya tidak pecah dua baris. Diukur di halaman uji pada 360px: Level I
+   tiga digit lebar legenda 278px, ruang tersedia 288px (360 - 8 kiri - 64 kanan). Padding pil
+   8 kiri dan kanan, bukan 16, karena dengan 16 tiga digit jadi 294px dan tidak muat. Di 320px
+   tidak muat (ruang 248px); huruf tidak dikecilkan.
+   768px: satu baris. 960px: label utuh (lihat blok di bawah). */
 .legenda {
   display: grid;
-  grid-template-columns: max-content;
+  grid-template-columns: repeat(2, max-content);
   justify-content: start;
   gap: 8px;
 }
@@ -218,7 +221,7 @@ body {
   align-items: center;
   gap: 8px;
   min-height: var(--sentuh);
-  padding: 0 16px 0 8px;
+  padding: 0 8px;
   background: var(--permukaan);
   border: 1px solid var(--garis);
   border-radius: var(--sudut-bulat);
@@ -230,8 +233,19 @@ body {
   pointer-events: auto;
 }
 
-.legenda-label {
+/* Nama pendek terlihat di layar sempit. Label utuh tersembunyi secara visual tapi tetap
+   dibaca pembaca layar (pola sama dengan .info-label), tampil dari 960px. */
+.legenda-pendek {
   flex: 1;
+  white-space: nowrap;
+}
+
+.legenda-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
@@ -816,9 +830,12 @@ body {
 
 /* Tablet dan PC */
 @media (min-width: 768px) {
+  /* Kanan disisakan 80 = 16 + 48 (tombol zoom) + 16, sama dengan paddingPopup, supaya legenda
+     tidak menyentuh tombol zoom. */
   .lapisan-atas {
     top: 16px;
     left: 16px;
+    right: 80px;
   }
 
   .chip-menu {
@@ -842,12 +859,9 @@ body {
     border-radius: var(--sudut-32);
   }
 
+  /* Satu baris (tinggi 48), jadi padding atas layar lebar 128 tetap cukup. */
   .legenda {
-    grid-template-columns: repeat(4, auto);
-  }
-
-  .legenda-item {
-    padding: 0 16px;
+    grid-template-columns: repeat(4, max-content);
   }
 
   /* Ada ruang: kata pengantar baris 1 tampil. */
@@ -857,5 +871,30 @@ body {
     height: auto;
     overflow: visible;
     clip-path: none;
+  }
+}
+
+/* Label utuh persis seperti MAGMA butuh sekitar 920px untuk empat pil dalam satu baris
+   (dengan margin kiri 16 dan kanan 80), jadi baru tampil dari 960px. Di bawahnya nama pendek. */
+@media (min-width: 960px) {
+  .legenda {
+    grid-template-columns: repeat(4, auto);
+  }
+
+  .legenda-item {
+    padding: 0 16px;
+  }
+
+  .legenda-pendek {
+    display: none;
+  }
+
+  .legenda-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    flex: 1;
   }
 }

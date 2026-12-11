@@ -12,7 +12,7 @@ Tampilannya mengikuti [desain LOKA](desain/DESAIN.md): token warna, jarak, sudut
 | --- | --- |
 | Peta | Memenuhi layar. Awalnya menyesuaikan diri ke semua gunung yang bisa ditampilkan. |
 | Tulisan LOKA (kiri atas) | Nama aplikasi berhuruf League Spartan dalam chip bulat. |
-| Legenda (atas) | Empat level dengan warna, angka, label, dan **jumlah gunung**, tiap level satu chip pil 48px. Di HP berupa satu kolom dengan huruf 14px, di layar lebar satu baris. Level yang tidak punya gunung tetap tampil dengan jumlah 0. |
+| Legenda (atas) | Empat level dengan penanda warna beserta angka level, nama, dan **jumlah gunung**, tiap level satu chip pil 48px dengan huruf 14px. Di HP berupa 2x2 (tinggi 104px) dengan nama pendek (Normal, Waspada, Siaga, Awas). Mulai 768px satu baris dengan nama pendek yang sama. Mulai 960px satu baris dengan label utuh persis seperti MAGMA ("Level II (Waspada)"). Di layar yang memakai nama pendek, label utuh tetap dibaca pembaca layar. Level yang tidak punya gunung tetap tampil dengan jumlah 0. |
 | Tombol Menu (kiri bawah) | Chip bulat dengan area ketuk 48px. Membuka menu tiga fitur. |
 | Penanda | Lingkaran berwarna dengan **angka level** di dalamnya. Area ketuk selalu 48px. Ukuran gambarnya 24px saat peta di-zoom jauh (di bawah zoom 8) supaya angka tidak saling tindih, dan 32px dari zoom 8. Warna level tidak berubah. |
 | Popup (ketuk penanda) | Lebar maksimal 288px, padding 16px. Nama dan tombol tutup 48px satu baris, lalu kabupaten, provinsi, elevasi (dalam mdpl), dan status. Di dasarnya, 8px di bawah tabel: sumber, waktu pengambilan data (WIB), dan penafian dalam huruf 12px. |
@@ -72,7 +72,7 @@ Elevasi ditampilkan dengan satuan **mdpl** (meter di atas permukaan laut), sesua
 
 ## Popup dan legenda di layar sempit
 
-Di layar lebih sempit dari 768px, legenda (satu kolom, tinggi 216px) menutupi judul dan tombol tutup popup. Karena itu:
+Di layar lebih sempit dari 768px, legenda (2x2, tinggi 104px) menutupi judul dan tombol tutup popup. Karena itu:
 
 | Keadaan | Yang terjadi |
 | --- | --- |
@@ -97,8 +97,10 @@ Tampilan awal peta (yang menyesuaikan diri ke semua gunung) juga menyisakan ruan
 
 | Layar | Ruang atas tampilan awal | Isi yang dilewati |
 | --- | --- | --- |
-| Sempit | 288px | Nama LOKA (8 + 48), jarak 8, legenda satu kolom (4 x 48 + 3 x 8 = 216), lalu 8 |
+| Sempit | 176px | Nama LOKA (8 + 48), jarak 8, legenda 2x2 (2 x 48 + 8 = 104), lalu 8 |
 | Lebar | 128px | Nama LOKA (16 + 48), jarak 8, legenda satu baris (48), lalu 8 |
+
+Lebar legenda diukur di halaman uji statis (huruf 14px, tidak dikecilkan). Di 360px ruang untuk legenda 288px (360 dikurangi 8 kiri dan 64 kanan untuk tombol zoom). Legenda 2x2 selebar 278px kalau Level I tiga digit, jadi muat dengan sisa 10px. Padding pil 8 kiri dan kanan, karena dengan padding kanan 16 tiga digit jadi 294px dan tidak muat. **Di 320px legenda tidak muat** (ruang 248px) dan melewati tombol zoom; versi satu baris juga tidak muat (282,8px). Dari 768px, sisi kanan area legenda 80px (16 + 48 + 16), jadi legenda tidak menyentuh tombol zoom.
 
 Aturannya dijaga tes: aturan CSS penyembunyian legenda hanya ada di blok layar sempit, dan `app.js` memasang kelas `popup-terbuka` saat popup dibuka atau ditutup.
 
@@ -153,7 +155,8 @@ Lalu buka `http://localhost:3000` (atau port dari `.env`). `.env` harus terisi s
 - [ ] HP (lebar 360px): saat popup terbuka legenda hilang, judul dan tombol tutup popup terlihat jelas, dan popup tidak mepet tepi. Setelah ditutup, legenda kembali
 - [ ] Ketuk penanda di dekat tepi atas, kiri, dan kanan layar: peta bergeser sehingga popup tidak menempel ke tepi atau tombol zoom
 - [ ] Layar lebar (768px ke atas): legenda tetap tampil saat popup terbuka dan tidak menutupi popup
-- [ ] Legenda di HP 360px: satu kolom, label level utuh dalam satu baris dengan huruf 14px, dan tidak menutupi gunung di tampilan awal
+- [ ] Legenda di HP 360px: 2x2, tiap pil berisi penanda, nama pendek dalam satu baris dengan huruf 14px, dan jumlah. Tidak menyentuh tombol zoom dan tidak menutupi gunung di tampilan awal
+- [ ] Legenda di lebar 768 sampai 959px: satu baris nama pendek, tidak menyentuh tombol zoom. Mulai 960px: label utuh "Level II (Waspada)"
 - [ ] Zoom keluar sampai jauh: penanda mengecil jadi 24px dan angka tetap terbaca. Zoom mendekat: 32px
 - [ ] Menu terbuka: sheet tidak menutupi header, daftar bisa digulir, dan tombol tutup (kanan atas sheet) menutup menu
 - [ ] Popup: judul dan tombol tutup sejajar satu baris, lebar tidak lebih dari 288px, catatan sumber terpisah 8px dari tabel

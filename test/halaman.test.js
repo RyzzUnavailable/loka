@@ -319,16 +319,24 @@ test("penanda: 24px di zoom jauh hanya untuk penanda peta, 32px bawaan, warna le
   assert.match(app, /classList\.toggle\("zoom-jauh",\s*Tampilan\.penandaKecil\(peta\.getZoom\(\)\)\)/);
 });
 
-test("font: legenda HP 14px satu kolom (tidak mengecilkan huruf), font ikut token, tombol tutup popup tidak jatuh ke font sistem", () => {
+test("font: legenda HP 2x2 huruf 14px (tidak mengecilkan huruf), font ikut token, tombol tutup popup tidak jatuh ke font sistem", () => {
   const legenda = aturan(".legenda");
-  assert.match(legenda, /grid-template-columns:\s*max-content;/, "HP: satu kolom");
+  assert.match(legenda, /grid-template-columns:\s*repeat\(2,\s*max-content\);/, "HP: 2x2");
   const item = aturan(".legenda-item");
   assert.match(item, /font-size:\s*14px/, "label legenda 14px, gaya label");
   assert.match(item, /font-weight:\s*500/);
-  assert.match(aturan(".legenda-label"), /white-space:\s*nowrap/, "label tidak pecah jadi dua baris");
+  assert.match(item, /padding:\s*0 8px;/, "padding 8 kiri dan kanan supaya Level I tiga digit muat di 360px");
+  assert.match(aturan(".legenda-pendek"), /white-space:\s*nowrap/, "nama pendek tidak pecah jadi dua baris");
+  const label = aturan(".legenda-label");
+  assert.match(label, /clip-path:\s*inset\(50%\)/, "label utuh hanya untuk pembaca layar di layar sempit");
+  assert.doesNotMatch(label, /display:\s*none/, "display:none menyembunyikan dari pembaca layar juga");
   const blokLebar = /@media\s*\(min-width:\s*768px\)\s*\{([\s\S]*)$/.exec(cssTanpaKomentar.replace(/\r/g, ""))[1];
-  assert.match(blokLebar, /\.legenda\s*\{\s*grid-template-columns:\s*repeat\(4,\s*auto\)/, "PC: satu baris, empat kolom");
+  assert.match(blokLebar, /\.legenda\s*\{\s*grid-template-columns:\s*repeat\(4,\s*max-content\)/, "768px: satu baris, empat kolom");
   assert.doesNotMatch(blokLebar, /\.legenda-item\s*\{[^}]*font-size/, "ukuran huruf legenda sama di semua layar");
+  const blok960 = /@media\s*\(min-width:\s*960px\)\s*\{([\s\S]*)$/.exec(cssTanpaKomentar.replace(/\r/g, ""));
+  assert.ok(blok960, "harus ada @media (min-width: 960px)");
+  assert.match(blok960[1], /\.legenda-pendek\s*\{\s*display:\s*none;\s*\}/, "960px: label utuh menggantikan nama pendek");
+  assert.match(blok960[1], /\.legenda-label\s*\{[^}]*position:\s*static/, "960px: label utuh terlihat");
 
   const tutup = aturan(".leaflet-container a.leaflet-popup-close-button");
   assert.match(tutup, /font-family:\s*var\(--font-sans\)/, "tanpa ini jatuh ke Tahoma");
@@ -434,6 +442,9 @@ test("margin tepi layar: zoom 8px di HP dan 16px di PC, sama dengan LOKA dan Men
   assert.match(blokLebar, /\.leaflet-top\.leaflet-right \.leaflet-control\s*\{\s*margin:\s*16px 16px 0 0/);
   assert.match(aturan(".lapisan-atas"), /top:\s*8px;\s*left:\s*8px/);
   assert.match(blokLebar, /\.lapisan-atas\s*\{\s*top:\s*16px;\s*left:\s*16px/);
+  // Legenda tidak menyentuh tombol zoom: sisa kanan = margin + 48 + margin (64 di HP, 80 di 768px ke atas).
+  assert.match(aturan(".lapisan-atas"), /right:\s*64px/);
+  assert.match(blokLebar, /\.lapisan-atas\s*\{[^}]*right:\s*80px/, "768px ke atas: 16 + 48 + 16, sama dengan paddingPopup");
   assert.match(aturan(".chip-menu"), /left:\s*8px;\s*bottom:\s*8px/);
   assert.match(blokLebar, /\.chip-menu\s*\{\s*left:\s*16px;\s*bottom:\s*16px/);
 });

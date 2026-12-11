@@ -71,15 +71,15 @@ test("popup: elevasi tidak ada tampil 'Tidak tersedia' tanpa satuan, waktu tidak
   assert.ok(popup.textContent.includes("Diambil: tidak diketahui"));
 });
 
-test("paddingTampilanAwal: layar sempit memberi ruang atas 288px untuk nama LOKA dan legenda satu kolom", () => {
+test("paddingTampilanAwal: layar sempit memberi ruang atas 176px untuk nama LOKA dan legenda 2x2", () => {
   const sempit = Tampilan.paddingTampilanAwal(false);
   const lebar = Tampilan.paddingTampilanAwal(true);
 
-  assert.deepEqual(sempit.paddingTopLeft, [16, 288]);
+  assert.deepEqual(sempit.paddingTopLeft, [16, 176]);
   assert.deepEqual(lebar.paddingTopLeft, [16, 128]);
   assert.deepEqual(sempit.paddingBottomRight, [16, 16]);
   assert.deepEqual(lebar.paddingBottomRight, [16, 16]);
-  assert.ok(sempit.paddingTopLeft[1] >= 8 + 48 + 8 + (4 * 48 + 3 * 8), "harus cukup untuk nama LOKA (8+48), jarak 8, dan legenda 4 baris (216)");
+  assert.ok(sempit.paddingTopLeft[1] >= 8 + 48 + 8 + 104 + 8, "harus cukup untuk nama LOKA (8+48), jarak 8, legenda 2x2 (2 x 48 + 8 = 104), dan 8");
   assert.ok(lebar.paddingTopLeft[1] >= 16 + 48 + 8 + 48, "harus cukup untuk nama LOKA (16+48), jarak 8, dan legenda 1 baris (48)");
   for (const angka of [...sempit.paddingTopLeft, ...lebar.paddingTopLeft, ...sempit.paddingBottomRight]) {
     assert.equal(angka % 8, 0, `${angka} bukan kelipatan 8`);
@@ -149,6 +149,16 @@ test("legenda: empat level lengkap, level tanpa gunung tampil dengan jumlah 0", 
   assert.deepEqual(item.map((i) => i.cariKelas("legenda-jumlah")[0].textContent), ["3", "0", "1", "0"]);
   assert.deepEqual(item.map((i) => i.cariKelas("penanda")[0].textContent), ["1", "2", "3", "4"]);
   assert.deepEqual(item.map((i) => i.className.includes("legenda-kosong")), [false, true, false, true]);
+});
+
+test("legenda: nama pendek terlihat, label utuh MAGMA tetap ada untuk pembaca layar", () => {
+  const legenda = Tampilan.buatLegenda(dokumen, { 1: 3, 2: 0, 3: 1, 4: 0 });
+  const item = legenda.cariKelas("legenda-item");
+
+  const pendek = item.map((i) => i.cariKelas("legenda-pendek")[0]);
+  assert.deepEqual(pendek.map((p) => p.textContent), ["Normal", "Waspada", "Siaga", "Awas"]);
+  assert.ok(pendek.every((p) => p.atribut["aria-hidden"] === "true"), "nama pendek disembunyikan dari pembaca layar supaya tidak terbaca dobel");
+  assert.ok(item.every((i) => i.cariKelas("legenda-label")[0].atribut["aria-hidden"] === undefined), "label utuh tidak disembunyikan dari pembaca layar");
 });
 
 test("legenda: tanpa data hitung semuanya 0", () => {

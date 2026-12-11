@@ -17,6 +17,12 @@ test("label level persis seperti MAGMA", () => {
   assert.deepEqual(Gunung.DAFTAR_LEVEL, [1, 2, 3, 4]);
 });
 
+test("nama pendek level diambil dari label MAGMA, tidak ditulis ulang", () => {
+  assert.deepEqual(Gunung.DAFTAR_LEVEL.map(Gunung.namaPendek), ["Normal", "Waspada", "Siaga", "Awas"]);
+  assert.equal(Gunung.namaPendek(0), null);
+  assert.equal(Gunung.namaPendek(5), null);
+});
+
 test("ubahAngka: angka dan teks angka diterima, selain itu null", () => {
   assert.equal(Gunung.ubahAngka(5), 5);
   assert.equal(Gunung.ubahAngka(-7.54), -7.54);
