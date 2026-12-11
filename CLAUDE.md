@@ -5,6 +5,8 @@ Baca file ini sebelum mengerjakan apa pun di repo.
 ## Proyek
 
 - **LOKA**: webapp (PWA) info bahaya geologi untuk masyarakat, memakai data MAGMA Indonesia.
+- LOKA punya menu tiga fitur: **MDPL** (Mendaki Dengan Perasaan Lega, tagline "Lega karena tahu, bukan karena dijamin aman."), **Kata Siapa** ("Dengar kabar soal gunung? Cek data resminya."), dan **Pijak** ("Cek lokasi sebelum kamu menetap."). Yang dibangun sekarang MDPL. Dua lainnya tampil di menu dengan label "Segera".
+- Aplikasi memakai data asli. Data contoh hanya untuk tes otomatis.
 - Lomba: MAGMA API Hackathon 2026, tim **Velography**.
 - Batas kumpul: 13 Desember 2026, 23.59 WIB. Target selesai Minggu siang untuk rekam video.
 - Pemilik repo: Ryzz, satu-satunya yang ngoding dan masih belajar. Lionel membantu tes dan dokumentasi.
@@ -25,6 +27,8 @@ Baca file ini sebelum mengerjakan apa pun di repo.
 | Backend | Node.js + Express |
 | Tampilan | HTML, CSS, JavaScript tanpa framework |
 | Peta | Leaflet + OpenStreetMap |
+| Jalur pendakian | OpenStreetMap lewat Overpass API, diambil server dan disimpan per gunung |
+| Font | Plus Jakarta Sans dan League Spartan (SIL OFL 1.1), disajikan dari server sendiri |
 | Database | SQLite |
 | Notifikasi | web-push |
 
@@ -44,10 +48,13 @@ Baca file ini sebelum mengerjakan apa pun di repo.
 
 Kerjakan berurutan. Jangan menambah fitur di luar daftar tanpa diminta.
 
+Sisipan sebelum v0.3.0: rombak tampilan sesuai `docs/desain/` (cabang `feat/desain`), lalu fitur MDPL (cabang `feat/mdpl`). Nomor tag untuk keduanya ditentukan Ryzz.
+
 ## Tampilan
 
 - HP dulu, lalu tablet dan PC.
 - Jarak antar elemen kelipatan 8px. Warna pakai OKLCH.
+- Token warna, jarak, sudut, dan komponen mengikuti `docs/desain/`. Font disajikan dari `public/fonts/`.
 - Prompt izin lokasi dan notifikasi baru muncul setelah peta tampil dan user mengetuk tombol.
 - Izin bersifat opsional. Kalau ditolak, pin manual tetap bisa dipakai dan ada panduan mengaktifkannya (beda untuk iPhone, Android, PC).
 - Penanda wilayah user melayang di layar, bisa diketuk untuk ganti lokasi.
@@ -61,7 +68,11 @@ Kerjakan berurutan. Jangan menambah fitur di luar daftar tanpa diminta.
 - Jarak diberi label sebagai jarak, bukan tingkat bahaya resmi.
 - Data dari cache diberi label waktu dan tidak ditampilkan seolah terkini.
 - Jangan memakai logo PVMBG, Badan Geologi, atau ESDM.
-- Pengembangan tampilan memakai data contoh yang berlabel sample.
+- Aplikasi memakai data asli. Data contoh (berlabel sample) hanya dipakai di tes otomatis.
+- Rekomendasi resmi ditampilkan apa adanya, lengkap dengan tanggal dan nomor laporannya.
+- Tidak ada klaim "rute aman" dan tidak ada klaim jalur pendakian buka atau tutup. Tampilan tidak memakai kata "aman", "dibuka", atau "ditutup", kecuali tagline MDPL di atas.
+- Jalur pendakian berasal dari OpenStreetMap. Selalu tampil atribusi "© OpenStreetMap contributors" dan catatan bahwa datanya bisa tidak lengkap atau usang. Kalau jalur belum ada, tampil "jalur belum tersedia".
+- Gunung yang tidak ada di data MAGMA tidak diberi status apa pun.
 
 ## Akses API MAGMA
 
@@ -71,6 +82,15 @@ Kerjakan berurutan. Jangan menambah fitur di luar daftar tanpa diminta.
 - Respons 429: tunggu sesuai `Retry-After`.
 - Polling tidak kurang dari 3 detik. Server yang mengambil data untuk semua user.
 - Dilarang scanning, fuzzing, uji penetrasi, atau memanggil endpoint di luar dokumentasi resmi.
+- Satu pengecualian: layer KRB lewat WMS publik MAGMA boleh dipanggil browser langsung dari Leaflet (diizinkan panitia). Alamatnya di `.env`, bukan di kode.
+- Data per gunung (misalnya rekomendasi resmi) tetap lewat server, di-cache per gunung, dan tunduk pada aturan jeda yang sama.
+
+## Data OpenStreetMap
+
+- Jalur pendakian diambil dari Overpass API lewat server, bukan dari browser. Alamat Overpass ada di `.env`.
+- Hasil disimpan per gunung di `data/` dan tidak diambil berulang. Beri jeda antar panggilan, tunggu 10 menit setelah gagal, dan patuhi `Retry-After`.
+- Hanya gunung yang ada di data MAGMA yang boleh memicu pengambilan jalur.
+- Jangan kirim data pengguna ke Overpass. Pakai nama klien yang umum, bukan nama atau email pribadi.
 
 ## Rahasia
 
