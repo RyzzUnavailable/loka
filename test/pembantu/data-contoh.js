@@ -23,7 +23,7 @@ const DAFTAR_CONTOH = [
   gunung("CT4", "Gunung Contoh D", 1.2, 124.8, 1784, 3),
 ];
 
-// Daftar untuk dilihat di browser lewat "npm run contoh". Memuat semua level,
+// Daftar lengkap untuk tes (bukan untuk aplikasi). Memuat semua level,
 // serta beberapa data rusak untuk menguji penanganan kondisi khusus.
 const DAFTAR_DEMO = [
   gunung("DM01", "Gunung Contoh Satu", 3.2, 98.5, 2460, 1),

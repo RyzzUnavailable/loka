@@ -1,4 +1,4 @@
-// Server MAGMA tiruan lokal, dipakai tes dan "npm run contoh".
+// Server MAGMA tiruan lokal, hanya dipakai tes otomatis.
 // Semua data karangan. Tidak ada kredensial atau respons asli di sini.
 
 const http = require("node:http");
