@@ -6,6 +6,7 @@ require("dotenv").config();
 const path = require("path");
 const { buatMagma } = require("./src/magma");
 const { buatCache } = require("./src/cache");
+const { buatPenjadwal } = require("./src/penjadwal");
 const { buatApp } = require("./src/app");
 
 const PORT = process.env.PORT || 3000;
@@ -20,11 +21,26 @@ const magma = buatMagma({
   secretKey: SECRET_KEY,
   dataDir: DATA_DIR,
 });
-const cache = buatCache({ dataDir: DATA_DIR, magma });
-const app = buatApp({ cache });
+
+// Satu cache per jenis data. Urutan di daftar = urutan pengambilan.
+const cacheGunung = buatCache({
+  dataDir: DATA_DIR,
+  namaFile: "cache-gunung.json",
+  ambilData: magma.ambilDaftarGunung,
+  label: "cache gunung",
+});
+const cacheStatus = buatCache({
+  dataDir: DATA_DIR,
+  namaFile: "cache-status.json",
+  ambilData: magma.ambilStatus,
+  label: "cache status",
+});
+
+const penjadwal = buatPenjadwal({ daftarCache: [cacheGunung, cacheStatus] });
+const app = buatApp({ cacheStatus, cacheGunung });
 
 if (APP_ID && SECRET_KEY) {
-  cache.mulai();
+  penjadwal.mulai();
 } else {
   console.log("[LOKA] kredensial belum diisi, pengambilan data MAGMA tidak dijalankan");
 }

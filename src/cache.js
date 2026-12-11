@@ -1,26 +1,23 @@
-// LOKA - cache status gunung.
-// Server yang mengambil data dari MAGMA tiap 5 menit, disimpan di data/.
+// LOKA - cache data dari MAGMA, satu instance per jenis data
+// (misalnya status gunung dan daftar gunung). Disimpan di data/.
 // Permintaan user hanya membaca cache dan tidak memicu panggilan ke MAGMA.
 
 const { baca, tulis } = require("./simpan");
 
 const SUMBER = "MAGMA Indonesia, PVMBG";
-const INTERVAL_BAWAAN = 5 * 60 * 1000; // 5 menit
-const INTERVAL_MINIMAL = 3000; // aturan: polling tidak kurang dari 3 detik
 
 function logBawaan(pesan) {
   console.log("[LOKA] " + pesan);
 }
 
-function buatCache({ dataDir, magma, now = Date.now, intervalMs = INTERVAL_BAWAAN, log = logBawaan }) {
-  const interval = Math.max(intervalMs, INTERVAL_MINIMAL);
+// ambilData: fungsi async yang mengembalikan { ok: true, body } atau { ok: false }.
+function buatCache({ dataDir, namaFile, ambilData, label = "cache", now = Date.now, log = logBawaan }) {
   let cache = muat();
   let sedangBerjalan = null;
-  let timer = null;
 
   // Muat cache dari file. File yang rusak atau tidak lengkap diabaikan.
   function muat() {
-    const c = baca(dataDir, "cache-status.json");
+    const c = baca(dataDir, namaFile);
     const waktuValid = c && typeof c.diambil_pada === "string" && !Number.isNaN(Date.parse(c.diambil_pada));
     if (waktuValid && c.data !== undefined && c.data !== null) {
       return { sumber: SUMBER, diambil_pada: c.diambil_pada, data: c.data };
@@ -32,23 +29,29 @@ function buatCache({ dataDir, magma, now = Date.now, intervalMs = INTERVAL_BAWAA
     return cache;
   }
 
+  // Umur cache dalam milidetik. Infinity kalau belum ada cache.
+  function umurMs() {
+    if (!cache) return Infinity;
+    return Math.max(0, now() - Date.parse(cache.diambil_pada));
+  }
+
   // Ambil data baru. Cache lama tidak ditimpa kalau pengambilan gagal.
   function perbarui() {
     if (sedangBerjalan) return sedangBerjalan;
     sedangBerjalan = (async () => {
       try {
-        const hasil = await magma.ambilStatus();
+        const hasil = await ambilData();
         if (!hasil.ok) {
-          log("cache: tidak diperbarui");
+          log(label + ": tidak diperbarui");
           return false;
         }
         const baru = { sumber: SUMBER, diambil_pada: new Date(now()).toISOString(), data: hasil.body };
-        tulis(dataDir, "cache-status.json", baru);
+        tulis(dataDir, namaFile, baru);
         cache = baru;
-        log("cache: diperbarui");
+        log(label + ": diperbarui");
         return true;
       } catch {
-        log("cache: kesalahan saat memperbarui");
+        log(label + ": kesalahan saat memperbarui");
         return false;
       } finally {
         sedangBerjalan = null;
@@ -57,25 +60,7 @@ function buatCache({ dataDir, magma, now = Date.now, intervalMs = INTERVAL_BAWAA
     return sedangBerjalan;
   }
 
-  // Mulai penjadwal. Kalau cache masih segar, tunggu sisa waktunya dulu,
-  // supaya restart berulang tidak membebani MAGMA.
-  function mulai() {
-    if (timer) return;
-    const umur = cache ? Math.max(0, now() - Date.parse(cache.diambil_pada)) : Infinity;
-    const tunda = umur >= interval ? 0 : interval - umur;
-    timer = setTimeout(() => {
-      perbarui();
-      timer = setInterval(perbarui, interval);
-    }, tunda);
-  }
-
-  function berhenti() {
-    clearTimeout(timer);
-    clearInterval(timer);
-    timer = null;
-  }
-
-  return { ambil, perbarui, mulai, berhenti, intervalEfektif: interval };
+  return { ambil, perbarui, umurMs };
 }
 
 module.exports = { buatCache, SUMBER };
