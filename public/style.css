@@ -1,17 +1,85 @@
 /* LOKA - tampilan HP dulu, lalu tablet dan PC.
    Jarak kelipatan 8px. Warna pakai OKLCH. */
 
+/* Font disajikan dari server sendiri (lisensi SIL OFL 1.1, lihat public/fonts/).
+   League Spartan hanya untuk tulisan LOKA. Plus Jakarta Sans untuk yang lain. */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("fonts/plus-jakarta-sans-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("fonts/plus-jakarta-sans-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("fonts/plus-jakarta-sans-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "League Spartan";
+  src: url("fonts/league-spartan-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Token desain LOKA (docs/desain/tokens.json). Satu-satunya tempat nilai warna ditulis.
+   Komponen memakai token peran (teks, garis, utama), bukan skala langsung. */
 :root {
-  --latar: oklch(97% 0.01 80);
-  --panel: oklch(100% 0 0);
-  --teks: oklch(25% 0.02 50);
-  --teks-redup: oklch(45% 0.02 50);
-  --garis: oklch(88% 0.01 80);
-  --aksen: oklch(55% 0.17 40);
-  --peringatan: oklch(45% 0.18 27);
+  /* Skala netral */
+  --netral-50: oklch(98% 0.005 120);
+  --netral-100: oklch(96% 0.008 120);
+  --netral-200: oklch(92% 0.012 120);
+  --netral-300: oklch(86% 0.015 120);
+  --netral-400: oklch(72% 0.02 120);
+  --netral-500: oklch(58% 0.022 120);
+  --netral-600: oklch(48% 0.022 120);
+  --netral-700: oklch(39% 0.022 120);
+  --netral-800: oklch(30% 0.022 120);
+  --netral-900: oklch(22% 0.022 120);
+
+  /* Skala zaitun (warna utama) */
+  --zaitun-50: oklch(97% 0.015 115);
+  --zaitun-100: oklch(93.4% 0.047 112.5);
+  --zaitun-200: oklch(87% 0.045 115);
+  --zaitun-300: oklch(79% 0.045 118);
+  --zaitun-400: oklch(69% 0.042 120);
+  --zaitun-500: oklch(58% 0.04 122);
+  --zaitun-600: oklch(48% 0.038 123);
+  --zaitun-700: oklch(38.9% 0.035 123);
+  --zaitun-800: oklch(32% 0.032 123);
+  --zaitun-900: oklch(24% 0.025 123);
+
+  /* Peran */
+  --latar: oklch(93.4% 0.047 112.5);
+  --permukaan: oklch(99% 0.01 112);
+  --teks: var(--zaitun-900);
+  --teks-redup: var(--zaitun-600);
+  --garis: var(--zaitun-200);
+  --garis-tegas: var(--zaitun-500);
+  --utama: oklch(38.9% 0.035 123);
+  --utama-tekan: var(--zaitun-800);
+  --di-utama: oklch(100% 0 0);
+  --aksen: oklch(60.9% 0.13 57.3);
+  --aksen-tombol: oklch(57.5% 0.13 57.3);
+  --di-aksen: oklch(100% 0 0);
+  --galat: oklch(45% 0.18 27);
 
   /* Warna level: 1 hijau, 2 kuning, 3 oranye, 4 merah.
-     Angka di dalamnya selalu tertulis. Kontras tiap pasangan dites (minimal 4,5:1). */
+     Hanya untuk status gunung dari data resmi. Angka di dalamnya selalu tertulis.
+     Kontras tiap pasangan dites (minimal 4,5:1). */
   --level-1: oklch(50% 0.13 150);
   --level-1-teks: oklch(100% 0 0);
   --level-2: oklch(88% 0.17 95);
@@ -20,6 +88,39 @@
   --level-3-teks: oklch(22% 0.03 50);
   --level-4: oklch(50% 0.2 27);
   --level-4-teks: oklch(100% 0 0);
+
+  /* Huruf */
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-logo: "League Spartan", system-ui, sans-serif;
+
+  /* Jarak (kelipatan 8) */
+  --jarak-8: 8px;
+  --jarak-16: 16px;
+  --jarak-24: 24px;
+  --jarak-32: 32px;
+  --jarak-48: 48px;
+  --jarak-64: 64px;
+
+  /* Sudut. Sudut dalam = sudut luar - padding. */
+  --sudut-8: 8px;
+  --sudut-16: 16px;
+  --sudut-24: 24px;
+  --sudut-32: 32px;
+  --sudut-bulat: 999px;
+
+  /* Bayangan (hanya untuk yang melayang) */
+  --bayang-1: 0 2px 8px oklch(24% 0.025 123 / 0.12);
+  --bayang-2: 0 8px 24px oklch(24% 0.025 123 / 0.2);
+
+  /* Ukuran */
+  --sentuh: 48px;
+  --ikon: 24px;
+  --penanda: 32px;
+
+  /* Lapisan */
+  --z-atas: 1100;
+  --z-sheet: 1200;
+  --z-dialog: 1300;
 }
 
 * {
@@ -36,8 +137,10 @@ body {
   overflow: hidden;
   background: var(--latar);
   color: var(--teks);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  line-height: 1.5;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-kerning: normal;
+  line-height: 24px;
 }
 
 /* Peta memenuhi layar, bilah info tetap di bawah dan tidak bisa ditutup. */
@@ -78,13 +181,14 @@ body {
 .merek {
   margin: 0;
   padding: 0 16px;
-  background: var(--panel);
+  background: var(--permukaan);
   border: 1px solid var(--garis);
   border-radius: 16px;
+  font-family: var(--font-logo);
   font-size: 16px;
   line-height: 32px;
   letter-spacing: 4px;
-  color: var(--aksen);
+  color: var(--utama);
 }
 
 /* Legenda */
@@ -101,7 +205,7 @@ body {
   align-items: center;
   gap: 8px;
   padding: 8px;
-  background: var(--panel);
+  background: var(--permukaan);
   border: 1px solid var(--garis);
   border-radius: 16px;
   font-size: 12px;
@@ -164,7 +268,7 @@ body {
 }
 
 .wadah-penanda:focus-visible .penanda {
-  outline: 3px solid var(--aksen);
+  outline: 3px solid var(--utama);
   outline-offset: 2px;
 }
 
@@ -215,7 +319,7 @@ body {
 .info {
   padding: 8px 16px;
   padding-bottom: max(8px, env(safe-area-inset-bottom));
-  background: var(--panel);
+  background: var(--permukaan);
   border-top: 1px solid var(--garis);
   font-size: 14px;
 }
@@ -230,7 +334,7 @@ body {
 }
 
 .info-pesan {
-  color: var(--peringatan);
+  color: var(--galat);
 }
 
 .info-pesan:empty {
