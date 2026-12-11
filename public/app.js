@@ -153,9 +153,14 @@
       return;
     }
 
-    elWaktu.textContent = waktuWib
-      ? "Diambil dari MAGMA: " + waktuWib
-      : "Waktu pengambilan data tidak diketahui";
+    if (waktuWib) {
+      // Kata pengantar dipisah supaya CSS bisa menyembunyikannya di HP (tetap terbaca pembaca layar).
+      Tampilan.kosongkan(elWaktu);
+      elWaktu.appendChild(Tampilan.el(document, "span", "info-label", "Diambil dari MAGMA: "));
+      elWaktu.appendChild(document.createTextNode(waktuWib));
+    } else {
+      elWaktu.textContent = "Waktu pengambilan data tidak diketahui";
+    }
 
     const pesan = [];
     if (keadaan !== "ok") {

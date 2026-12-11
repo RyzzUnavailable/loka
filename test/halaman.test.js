@@ -319,6 +319,27 @@ test("penanda: 24px di zoom jauh hanya untuk penanda peta, 32px bawaan, warna le
   assert.match(app, /classList\.toggle\("zoom-jauh",\s*Tampilan\.penandaKecil\(peta\.getZoom\(\)\)\)/);
 });
 
+test("bilah info: dua baris (sumber dan waktu, lalu penafian), padding 8/16, bagian tidak terpotong", () => {
+  const html = baca("index.html");
+  assert.match(
+    html,
+    /<div class="info-satu">[\s\S]*MAGMA Indonesia, PVMBG[\s\S]*id="info-waktu"[\s\S]*?<\/div>\s*<p class="info-resmi">Bukan kanal peringatan resmi PVMBG<\/p>/
+  );
+  assert.match(aturan(".info"), /padding:\s*8px 16px/);
+  assert.match(aturan(".info-satu"), /flex-wrap:\s*wrap/);
+  assert.match(aturan(".info-satu"), /font-size:\s*12px[\s\S]*line-height:\s*16px/, "baris 1 memakai gaya catatan 12/16");
+  assert.match(aturan(".info-sumber"), /white-space:\s*nowrap/, "sumber tidak dipotong di tengah");
+
+  // Kata pengantar tersembunyi secara visual di HP (tetap di DOM untuk pembaca layar), tampil dari 768px.
+  assert.match(aturan(".info-label"), /position:\s*absolute/);
+  const blokLebar = /@media\s*\(min-width:\s*768px\)\s*\{([\s\S]*)$/.exec(cssTanpaKomentar.replace(/\r/g, ""))[1];
+  assert.match(blokLebar, /\.info-label\s*\{[^}]*position:\s*static/);
+  assert.doesNotMatch(blokLebar, /\.info\s*\{/, "padding bilah info sama di semua ukuran");
+
+  const app = tanpaKomentar(baca("app.js"));
+  assert.match(app, /Tampilan\.el\(document,\s*"span",\s*"info-label",\s*"Diambil dari MAGMA: "\)/);
+});
+
 test("sheet menu: tinggi dibatasi supaya header tidak tertutup, isi bergulir di dalam, tombol tutup 48px", () => {
   const sheet = aturan(".sheet");
   assert.match(sheet, /max-height:\s*calc\(100% - 96px\)/, "HP: sisakan 96px di atas");

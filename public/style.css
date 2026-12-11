@@ -441,16 +441,52 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.info-baris,
+/* Dua baris rapi. Baris 1: sumber dan waktu (gaya "catatan" 12/16). Baris 2: penafian.
+   Tiap bagian baris 1 tidak dipotong di tengah: kalau layar terlalu sempit, bagian
+   waktu pindah utuh ke baris bawah. */
+.info-satu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 16px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.info-sumber {
+  white-space: nowrap;
+}
+
+.info-waktu {
+  min-width: 0;
+}
+
+/* Kata pengantar ("Sumber:", "Diambil dari MAGMA:") tersembunyi secara visual di HP supaya
+   baris 1 muat satu baris di 360px, tetapi tetap dibaca pembaca layar. Tampil dari 768px. */
+.info-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.info-resmi,
 .info-pesan {
   margin: 0;
 }
 
 .info-resmi {
-  color: var(--teks-redup);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 24px;
+  color: var(--teks);
 }
 
 .info-pesan {
+  font-size: 14px;
+  line-height: 24px;
   color: var(--galat);
 }
 
@@ -779,15 +815,12 @@ body {
     font-size: 14px;
   }
 
-  .info {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 24px;
-    padding: 8px 24px;
-  }
-
-  #info-dilewati {
-    flex-basis: 100%;
+  /* Ada ruang: kata pengantar baris 1 tampil. */
+  .info-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
   }
 }
