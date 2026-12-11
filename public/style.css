@@ -203,12 +203,14 @@ body {
 }
 
 /* Legenda */
+/* HP: satu kolom dengan huruf 14px (gaya "label"). Dua kolom tidak muat: "(Waspada)" selebar
+   72px sedangkan label hanya punya sekitar 64px kalau jumlahnya dua digit, jadi daripada
+   mengecilkan huruf, legenda dibuat satu kolom. PC: satu baris (blok 768px). */
 .legenda {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: max-content;
+  justify-content: start;
   gap: 8px;
-  width: 100%;
-  max-width: 400px;
 }
 
 .legenda-item {
@@ -216,12 +218,12 @@ body {
   align-items: center;
   gap: 8px;
   min-height: var(--sentuh);
-  padding: 0 8px;
+  padding: 0 16px 0 8px;
   background: var(--permukaan);
   border: 1px solid var(--garis);
   border-radius: var(--sudut-bulat);
   box-shadow: var(--bayang-1);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 16px;
   font-variant-numeric: tabular-nums;
@@ -230,6 +232,7 @@ body {
 
 .legenda-label {
   flex: 1;
+  white-space: nowrap;
 }
 
 .legenda-jumlah {
@@ -387,9 +390,17 @@ body {
   right: 8px;
   width: var(--sentuh);
   height: var(--sentuh);
+  font-family: var(--font-sans);
   font-size: 24px;
+  font-weight: 500;
   line-height: var(--sentuh);
   color: var(--teks-redup);
+}
+
+/* Atribusi Leaflet: tinggi baris 16px (gaya "catatan" 12/16), bukan 1.4 bawaan Leaflet. */
+.leaflet-control-attribution {
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .leaflet-container a.leaflet-popup-close-button:hover,
@@ -833,13 +844,10 @@ body {
 
   .legenda {
     grid-template-columns: repeat(4, auto);
-    max-width: none;
-    width: auto;
   }
 
   .legenda-item {
     padding: 0 16px;
-    font-size: 14px;
   }
 
   /* Ada ruang: kata pengantar baris 1 tampil. */

@@ -71,15 +71,15 @@ test("popup: elevasi tidak ada tampil 'Tidak tersedia' tanpa satuan, waktu tidak
   assert.ok(popup.textContent.includes("Diambil: tidak diketahui"));
 });
 
-test("paddingTampilanAwal: layar sempit memberi ruang atas 168px untuk nama LOKA dan legenda 2x2", () => {
+test("paddingTampilanAwal: layar sempit memberi ruang atas 288px untuk nama LOKA dan legenda satu kolom", () => {
   const sempit = Tampilan.paddingTampilanAwal(false);
   const lebar = Tampilan.paddingTampilanAwal(true);
 
-  assert.deepEqual(sempit.paddingTopLeft, [16, 168]);
+  assert.deepEqual(sempit.paddingTopLeft, [16, 288]);
   assert.deepEqual(lebar.paddingTopLeft, [16, 128]);
   assert.deepEqual(sempit.paddingBottomRight, [16, 16]);
   assert.deepEqual(lebar.paddingBottomRight, [16, 16]);
-  assert.ok(sempit.paddingTopLeft[1] >= 8 + 48 + 8 + (48 + 8 + 48), "harus cukup untuk nama LOKA (8+48), jarak 8, dan legenda 2 baris (104)");
+  assert.ok(sempit.paddingTopLeft[1] >= 8 + 48 + 8 + (4 * 48 + 3 * 8), "harus cukup untuk nama LOKA (8+48), jarak 8, dan legenda 4 baris (216)");
   assert.ok(lebar.paddingTopLeft[1] >= 16 + 48 + 8 + 48, "harus cukup untuk nama LOKA (16+48), jarak 8, dan legenda 1 baris (48)");
   for (const angka of [...sempit.paddingTopLeft, ...lebar.paddingTopLeft, ...sempit.paddingBottomRight]) {
     assert.equal(angka % 8, 0, `${angka} bukan kelipatan 8`);

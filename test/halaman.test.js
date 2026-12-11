@@ -319,6 +319,22 @@ test("penanda: 24px di zoom jauh hanya untuk penanda peta, 32px bawaan, warna le
   assert.match(app, /classList\.toggle\("zoom-jauh",\s*Tampilan\.penandaKecil\(peta\.getZoom\(\)\)\)/);
 });
 
+test("font: legenda HP 14px satu kolom (tidak mengecilkan huruf), font ikut token, tombol tutup popup tidak jatuh ke font sistem", () => {
+  const legenda = aturan(".legenda");
+  assert.match(legenda, /grid-template-columns:\s*max-content;/, "HP: satu kolom");
+  const item = aturan(".legenda-item");
+  assert.match(item, /font-size:\s*14px/, "label legenda 14px, gaya label");
+  assert.match(item, /font-weight:\s*500/);
+  assert.match(aturan(".legenda-label"), /white-space:\s*nowrap/, "label tidak pecah jadi dua baris");
+  const blokLebar = /@media\s*\(min-width:\s*768px\)\s*\{([\s\S]*)$/.exec(cssTanpaKomentar.replace(/\r/g, ""))[1];
+  assert.match(blokLebar, /\.legenda\s*\{\s*grid-template-columns:\s*repeat\(4,\s*auto\)/, "PC: satu baris, empat kolom");
+  assert.doesNotMatch(blokLebar, /\.legenda-item\s*\{[^}]*font-size/, "ukuran huruf legenda sama di semua layar");
+
+  const tutup = aturan(".leaflet-container a.leaflet-popup-close-button");
+  assert.match(tutup, /font-family:\s*var\(--font-sans\)/, "tanpa ini jatuh ke Tahoma");
+  assert.match(aturan(".leaflet-control-attribution"), /line-height:\s*16px/);
+});
+
 test("gerak: satu set (tekan 120ms, popup 200ms, sheet 320ms) lewat token, tanpa durasi mentah", () => {
   assert.equal(nilaiCss("gerak-tekan"), "120ms");
   assert.equal(nilaiCss("gerak-popup"), "200ms");

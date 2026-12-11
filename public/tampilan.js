@@ -122,11 +122,11 @@
   // Jarak aman untuk tampilan awal peta (fitBounds), supaya gunung paling utara
   // tidak tertutup nama LOKA dan legenda. Legenda belum tersembunyi di sini
   // (tidak ada popup yang terbuka), jadi di layar sempit ruang atasnya lebih besar:
-  // nama LOKA (8 + 48) + jarak 8 + legenda 2 baris (48 + 8 + 48) = 168.
+  // nama LOKA (8 + 48) + jarak 8 + legenda 1 kolom (4 x 48 + 3 x 8 = 216) = 280, ditambah 8 = 288.
   // Layar lebar: 16 + 48 + jarak 8 + legenda 1 baris (48) = 120, dibulatkan 128.
   function paddingTampilanAwal(layarLebar) {
     return {
-      paddingTopLeft: [16, layarLebar ? 128 : 168],
+      paddingTopLeft: [16, layarLebar ? 128 : 288],
       paddingBottomRight: [16, 16],
     };
   }
