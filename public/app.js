@@ -56,7 +56,9 @@
   // Popup tidak boleh mepet tepi atau tertutup legenda. Jarak aman bergantung lebar layar.
   const layarLebar = window.matchMedia("(min-width: 768px)");
   function opsiPopup() {
-    return Object.assign({ maxWidth: 288, minWidth: 192 }, Tampilan.paddingPopup(layarLebar.matches));
+    // maxWidth adalah lebar ISI, dan Leaflet menambah 1px. Ditambah padding kartu 16px kiri dan
+    // kanan, popup selebar 288px (255 + 1 + 32).
+    return Object.assign({ maxWidth: 255, minWidth: 192 }, Tampilan.paddingPopup(layarLebar.matches));
   }
   if (layarLebar.addEventListener) {
     layarLebar.addEventListener("change", () => {

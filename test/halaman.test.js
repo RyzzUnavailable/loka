@@ -319,6 +319,29 @@ test("penanda: 24px di zoom jauh hanya untuk penanda peta, 32px bawaan, warna le
   assert.match(app, /classList\.toggle\("zoom-jauh",\s*Tampilan\.penandaKecil\(peta\.getZoom\(\)\)\)/);
 });
 
+test("popup: padding 16 di wrapper (bukan margin isi), tombol tutup sejajar judul, catatan sumber 12px jarak 8, lebar 288", () => {
+  // Margin isi menyatu keluar lewat wrapper tanpa padding, sehingga teks menempel ke tepi kartu.
+  assert.match(aturan(".leaflet-popup-content-wrapper"), /padding:\s*16px/);
+  assert.match(aturan(".leaflet-popup-content"), /margin:\s*0;/);
+
+  const tutup = aturan(".leaflet-container a.leaflet-popup-close-button");
+  assert.match(tutup, /top:\s*8px/);
+  assert.match(tutup, /right:\s*8px/);
+  assert.match(tutup, /width:\s*var\(--sentuh\)/);
+  assert.match(tutup, /height:\s*var\(--sentuh\)/);
+  // Pusat tombol 8 + 24 = 32 = padding 16 + setengah baris judul (32 / 2).
+  assert.match(aturan(".popup-nama"), /line-height:\s*32px/);
+  assert.match(aturan(".popup-nama"), /padding-right:\s*40px/, "judul tidak tertimpa tombol (8 + 48 - 16)");
+
+  const sumber = aturan(".popup .popup-sumber");
+  assert.ok(sumber, "dua kelas supaya menang atas .leaflet-popup-content p");
+  assert.match(sumber, /margin:\s*8px 0 0/);
+  assert.match(sumber, /font-size:\s*12px/);
+
+  const app = tanpaKomentar(baca("app.js"));
+  assert.match(app, /maxWidth:\s*255/, "255 + 1 (tambahan Leaflet) + padding 32 = 288");
+});
+
 test("bilah info: dua baris (sumber dan waktu, lalu penafian), padding 8/16, bagian tidak terpotong", () => {
   const html = baca("index.html");
   assert.match(

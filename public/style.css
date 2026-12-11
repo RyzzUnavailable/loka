@@ -352,8 +352,10 @@ body {
 }
 
 /* Popup: kartu melayang. Sudut luar 24, padding 16, jadi sudut kotak di dalamnya 8. */
+/* Padding 16 ada di wrapper, bukan sebagai margin isi: margin isi menyatu keluar lewat wrapper
+   tanpa padding (margin collapse) sehingga teks menempel ke tepi atas dan bawah kartu. */
 .leaflet-popup-content-wrapper {
-  padding: 0;
+  padding: 16px;
   border-radius: var(--sudut-24);
   background: var(--permukaan);
   color: var(--teks);
@@ -366,16 +368,17 @@ body {
 }
 
 .leaflet-popup-content {
-  margin: 16px;
+  margin: 0;
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 24px;
 }
 
-/* Tombol tutup: area ketuk 48px. Judul diberi ruang supaya tidak tertimpa. */
+/* Tombol tutup: area ketuk 48px. Pusatnya (8 + 24 = 32) sejajar dengan pusat baris
+   pertama judul (padding 16 + setengah 32). Judul diberi ruang 40px supaya tidak tertimpa. */
 .leaflet-container a.leaflet-popup-close-button {
-  top: 0;
-  right: 0;
+  top: 8px;
+  right: 8px;
   width: var(--sentuh);
   height: var(--sentuh);
   font-size: 24px;
@@ -390,7 +393,7 @@ body {
 
 .popup-nama {
   margin: 0 0 8px;
-  padding-right: var(--jarak-32);
+  padding-right: 40px;
   font-size: 20px;
   font-weight: 700;
   line-height: 32px;
@@ -421,8 +424,11 @@ body {
   gap: 8px;
 }
 
-.popup-sumber {
-  margin: 16px 0 0;
+/* Dua kelas supaya menang atas aturan Leaflet ".leaflet-popup-content p" (margin 1.3em).
+   Jarak 8px dari tabel, lalu garis, lalu 8px sebelum teks. Tidak ada margin bawah:
+   jarak ke tepi kartu murni dari margin isi 16px. */
+.popup .popup-sumber {
+  margin: 8px 0 0;
   padding-top: 8px;
   border-top: 1px solid var(--garis);
   font-size: 12px;
