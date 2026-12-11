@@ -51,8 +51,21 @@ test("data peta tidak diambil dari MAGMA oleh halaman", () => {
   assert.doesNotMatch(app, /vsi\.esdm|magma\.esdm|\/api\/v2\//i);
 });
 
-test("tidak ada em-dash di berkas halaman", () => {
-  for (const nama of fs.readdirSync(PUBLIC)) {
+// Semua berkas teks di public/ (termasuk subfolder). Font biner (.woff2) dilewati.
+function berkasTeks(folder = "") {
+  const hasil = [];
+  for (const entri of fs.readdirSync(path.join(PUBLIC, folder), { withFileTypes: true })) {
+    const rel = path.posix.join(folder, entri.name);
+    if (entri.isDirectory()) hasil.push(...berkasTeks(rel));
+    else if (/\.(html|css|js|svg|txt|json)$/.test(entri.name)) hasil.push(rel);
+  }
+  return hasil;
+}
+
+test("tidak ada em-dash di berkas teks halaman", () => {
+  const daftar = berkasTeks();
+  assert.ok(daftar.includes("index.html") && daftar.some((n) => n.startsWith("fonts/")), "pemindai harus menjangkau subfolder");
+  for (const nama of daftar) {
     assert.ok(!baca(nama).includes(String.fromCharCode(0x2014)), `${nama} memuat em-dash`);
   }
 });
