@@ -37,7 +37,10 @@ const tombolAksi = (akar, nama) => akar.semua().find((e) => e.getAttribute("data
 test("ringkas: judul, wilayah dan ketinggian, papan status, langkah, Lihat detail, Bagikan (urutan 8.8)", () => {
   const dokumen = buatDokumenPalsu();
   const { akar, judul } = Sheet.buatIsiRingkas(dokumen, gunungUji(), { waktuWib: WAKTU }, aksiKosong);
-  const [kepala, papan, langkah, aksi] = akar.children;
+  // Bagian atas dibungkus .sheet-gunung__atas (digulir di layar pendek, 20.2 L5); aksi tetap di luar.
+  const [atas, aksi] = akar.children;
+  assert.ok(punyaKelas(atas, "sheet-gunung__atas"));
+  const [kepala, papan, langkah] = atas.children;
 
   assert.equal(judul.tag, "h2");
   assert.equal(judul.textContent, "Gunung Uji (sample)");

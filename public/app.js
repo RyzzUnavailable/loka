@@ -198,6 +198,8 @@
   // Geser peta per tier (10.3, 19.3): Hemat langsung pindah, Normal dan Penuh 320ms.
   const opsiPan = hemat ? { animate: false } : { duration: 0.32, easeLinearity: 0.25 };
   const GESER_MINIMUM = 48; // 10.1: kalau geser kurang dari 48, pan dilewati
+  const layarL3 = window.matchMedia("(max-height: 607px)"); // sama dengan L3 di style.css (20.2)
+  const elPlakat = document.querySelector(".plakat");
   // Pusat visual marker terpilih (40x32) ada 16 di atas titik jangkar (alas puncak).
   const PUSAT_VISUAL_TERPILIH = 16;
 
@@ -216,7 +218,11 @@
     }
     if (!terpilih) return sekali();
     const kotakPeta = peta.getContainer().getBoundingClientRect();
-    const atas = (elLegenda.hidden ? kotakPeta.top : elLegenda.getBoundingClientRect().bottom) - kotakPeta.top;
+    // L3 (20.2): legenda dan zoom disembunyikan selama sheet terbuka, batas atas jadi bawah plakat (y 64).
+    let batasAtas = kotakPeta.top;
+    if (layarL3.matches) batasAtas = elPlakat.getBoundingClientRect().bottom;
+    else if (!elLegenda.hidden) batasAtas = elLegenda.getBoundingClientRect().bottom;
+    const atas = batasAtas - kotakPeta.top;
     const bawah = lapis.getBoundingClientRect().top - kotakPeta.top;
     const tujuan = L.point(kotakPeta.width / 2, (atas + bawah) / 2);
     const titik = peta.latLngToContainerPoint([terpilih.gunung.lat, terpilih.gunung.lon]).subtract([0, PUSAT_VISUAL_TERPILIH]);
@@ -230,6 +236,45 @@
     peta.panBy(geser, opsiPan);
   }
 
+  // ---- Pita offline dan data lama (8.19) ----
+  // Pita di atas bar fitur. Kondisi dihitung dari data simpanan di halaman ini dan
+  // navigator.onLine. Di layar pendek (20.2, L4) pita disembunyikan selama sheet terbuka dan
+  // isinya pindah ke papan status sheet (konteks.pita).
+  let kondisiPitaSekarang = null;
+  const pita = window.Sheet.buatPita(document, () => muat());
+  const elBar = document.querySelector(".bar-fitur");
+  elBar.parentNode.insertBefore(pita.akar, elBar);
+
+  // Konteks yang dibaca sheet: waktu data dan kondisi pita.
+  const konteksSheet = () => ({ waktuWib, pita: kondisiPitaSekarang });
+
+  function perbaruiPita() {
+    const baru = payload
+      ? window.Sheet.kondisiPita({
+          online: navigator.onLine,
+          ada: true,
+          diambilPada: payload.diambil_pada,
+          sekarangMs: Date.now(),
+        })
+      : null;
+    pita.tampilkan(baru, waktuWib);
+    document.body.classList.toggle("ada-pita", baru !== null);
+    if (baru === kondisiPitaSekarang) return;
+    kondisiPitaSekarang = baru;
+    if (terpilih && kendaliSheet.terbuka() && kendaliSheet.gunungAktif()) {
+      kendaliSheet.perbarui(terpilih.gunung, konteksSheet(), asalMarker(terpilih));
+    }
+  }
+  // Teks pita bisa 3 baris di lebar 320 (tinggi 64). Sheet duduk di atas tinggi sebenarnya.
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(() => {
+      const tinggi = pita.akar.offsetHeight;
+      if (tinggi > 0) document.documentElement.style.setProperty("--tinggi-pita", tinggi + "px");
+    }).observe(pita.akar);
+  }
+  window.addEventListener("online", perbaruiPita);
+  window.addEventListener("offline", perbaruiPita);
+
   const toast = window.Sheet.pasangToast({ elemen: document.getElementById("toast") });
   kendaliSheet = window.Sheet.pasang({
     dokumen: document,
@@ -240,13 +285,16 @@
       legenda.tutup(false);
     },
     saatTutup: () => pilihMarker(null),
+    // Layar pendek (20.2): bar, legenda, zoom, dan pita disembunyikan lewat CSS selama kelas ini ada.
+    saatUbahBuka: (terbuka) => document.body.classList.toggle("gunung-terbuka", terbuka),
     geserPeta: geserKeGunung,
     bagikan: (g, konteks) => window.Sheet.bagikanStatus(navigator, g, konteks.waktuWib, toast.tampilkan),
+    muatUlang: () => muat(),
   });
 
   function bukaGunung(t) {
     pilihMarker(t);
-    kendaliSheet.buka(t.gunung, { waktuWib }, asalMarker(t));
+    kendaliSheet.buka(t.gunung, konteksSheet(), asalMarker(t));
   }
 
   // Ketuk peta di luar sheet menutup sheet (cadangan satu tangan, 5.5). Ketuk marker tidak
@@ -331,7 +379,7 @@
       return;
     }
     pilihMarker(t);
-    kendaliSheet.perbarui(t.gunung, { waktuWib }, asalMarker(t));
+    kendaliSheet.perbarui(t.gunung, konteksSheet(), asalMarker(t));
   }
 
   function sesuaikanTampilan(hasil) {
@@ -376,6 +424,7 @@
   // Waktu di strip sumber. Data dari cache selalu diberi waktu dan tidak ditampilkan seolah terkini.
   // Pesan lain (galat, data tertinggal) ditaruh di #info-pesan di atas strip, supaya tinggi strip tetap.
   function perbaruiBilahInfo() {
+    perbaruiPita();
     if (!payload) {
       if (keadaan === "kosong") {
         elWaktu.textContent = "tidak tersedia";

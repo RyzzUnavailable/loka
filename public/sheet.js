@@ -22,19 +22,23 @@
   // Swipe ke bawah minimal 48px (satu target sentuh) dan lebih tegak daripada mendatar.
   const AMBANG_GESER = 48;
   const LAMA_TOAST_MS = 4000; // 8.15: tampil 4 detik
+  const BATAS_LAMA_MS = 6 * 60 * 60 * 1000; // 8.19: data lama kalau lebih dari 6 jam
 
   // Ikon 24, stroke 2, ujung bulat (sama dengan ikon plakat dan zoom).
   const IKON = {
     tutup: ["M6 6l12 12M18 6L6 18"],
     ciutkan: ["M6 9l6 6 6-6"],
     bagikan: ["M12 15V3", "M7 8l5-5 5 5", "M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"],
+    muat: ["M20 12a8 8 0 1 1-2.34-5.66", "M20 4v5h-5"],
+    jam: ["M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0", "M12 7v5l3 2"],
   };
 
-  function buatIkon(dokumen, nama) {
+  // ukuran 24 (tombol) atau 16 (ikon jam di pita dan papan status, 8.19).
+  function buatIkon(dokumen, nama, ukuran = 24) {
     const svg = dokumen.createElementNS(NS_SVG, "svg");
-    svg.setAttribute("class", "sheet-gunung__svg");
-    svg.setAttribute("width", "24");
-    svg.setAttribute("height", "24");
+    svg.setAttribute("class", "sheet-gunung__svg" + (ukuran === 16 ? " sheet-gunung__svg--kecil" : ""));
+    svg.setAttribute("width", String(ukuran));
+    svg.setAttribute("height", String(ukuran));
     svg.setAttribute("viewBox", "0 0 24 24");
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("focusable", "false");
@@ -62,6 +66,40 @@
 
   function teksWaktu(waktuWib) {
     return waktuWib ? "Data " + waktuWib : "Waktu data tidak diketahui";
+  }
+
+  // ---- Pita offline dan data lama (8.19) ----
+  // Kondisi: null | "offline" | "lama" | "offline-lama". Offline hanya kalau ada data simpanan
+  // (payload), lama kalau waktu data lebih dari 6 jam dari sekarang. Tidak menafsirkan status.
+  function kondisiPita({ online, ada, diambilPada, sekarangMs }) {
+    if (!ada) return null;
+    const offline = online === false;
+    const ms = typeof diambilPada === "string" ? Date.parse(diambilPada) : NaN;
+    const lama = !Number.isNaN(ms) && sekarangMs - ms > BATAS_LAMA_MS;
+    if (offline && lama) return "offline-lama";
+    if (offline) return "offline";
+    return lama ? "lama" : null;
+  }
+
+  // Teks persis tabel 8.19. Tanpa waktu data, kalimat waktunya dilewati, bukan ditebak.
+  function teksPita(kondisi, waktuWib) {
+    if (kondisi === "offline") {
+      return waktuWib ? "Kamu sedang offline. Ini data simpanan " + waktuWib + "." : "Kamu sedang offline. Ini data simpanan.";
+    }
+    if (kondisi === "lama") {
+      return "Data " + waktuWib + ", lebih dari 6 jam lalu. Muat ulang sebelum berangkat.";
+    }
+    if (kondisi === "offline-lama") {
+      return "Kamu sedang offline. Data simpanan dari " + waktuWib + ", lebih dari 6 jam lalu.";
+    }
+    return "";
+  }
+
+  // Baris 3 papan status Padat saat pita dipindah ke sheet (20.2, L4).
+  function teksBaris3Pita(kondisi) {
+    if (kondisi === "offline" || kondisi === "offline-lama") return "Offline, data simpanan.";
+    if (kondisi === "lama") return "Lebih dari 6 jam lalu.";
+    return "";
   }
 
   // Isi yang dibagikan: nama, label persis MAGMA, waktu data, sumber, penafian. Tanpa tautan.
@@ -104,14 +142,28 @@
 
   // Papan status (8.14): tile 48 warna level + romawi, label level persis MAGMA, waktu data.
   // Latar zaitun-100 (bukan warna level). Bukan tombol.
-  function buatPapanStatus(dokumen, g, waktuWib) {
-    const papan = el(dokumen, "div", "papan-status");
+  // opsi.padat (sheet ringkas): menambah baris 3 untuk varian Padat 72 di layar pendek (20.2, L1).
+  // Baris 3 ada di DOM tapi tersembunyi lewat CSS di luar layar pendek, jadi tidak terbaca dua kali
+  // bersama kalimat langkah di bawah papan. opsi.pita: kondisi pita, untuk baris 3 saat L4.
+  function buatPapanStatus(dokumen, g, waktuWib, opsi) {
+    const padat = !!(opsi && opsi.padat);
+    const papan = el(dokumen, "div", "papan-status" + (padat ? " papan-status--padat" : ""));
     const tile = el(dokumen, "span", "papan-status__tile papan-status__tile--" + g.level + " t-angka-besar", Tampilan.romawiLevel(g.level));
     tile.setAttribute("aria-hidden", "true");
     papan.appendChild(tile);
     const teks = el(dokumen, "div", "papan-status__teks");
     teks.appendChild(el(dokumen, "p", "papan-status__level t-subjudul", Gunung.labelLevel(g.level)));
     teks.appendChild(el(dokumen, "p", "papan-status__waktu t-catatan", teksWaktu(waktuWib)));
+    if (padat) {
+      teks.appendChild(el(dokumen, "p", "papan-status__baris3 papan-status__langkah t-catatan", LANGKAH));
+      const kondisi = opsi.pita || null;
+      if (kondisi) {
+        const baris = el(dokumen, "p", "papan-status__baris3 papan-status__pita t-catatan");
+        baris.appendChild(buatIkon(dokumen, "jam", 16));
+        baris.appendChild(el(dokumen, "span", "", teksBaris3Pita(kondisi)));
+        teks.appendChild(baris);
+      }
+    }
     papan.appendChild(teks);
     return papan;
   }
@@ -120,6 +172,9 @@
   // Judul 2 baris menambah 32 (296). aksi: { tutup, detail, bagikan }.
   function buatIsiRingkas(dokumen, g, konteks, aksi) {
     const akar = el(dokumen, "div", "sheet-gunung__isi");
+    // Bagian atas (kepala, papan, langkah) dibungkus supaya di layar pendek (20.2, L5) bagian ini
+    // yang digulir dan baris aksi tetap di bawah.
+    const atas = el(dokumen, "div", "sheet-gunung__atas");
 
     const kepala = el(dokumen, "div", "sheet-gunung__kepala");
     const teks = el(dokumen, "div", "sheet-gunung__kepala-teks");
@@ -130,10 +185,11 @@
     const tutup = tombolIkon(dokumen, "tutup", "Tutup detail " + g.nama);
     tutup.addEventListener("click", aksi.tutup);
     kepala.appendChild(tutup);
-    akar.appendChild(kepala);
+    atas.appendChild(kepala);
 
-    akar.appendChild(buatPapanStatus(dokumen, g, konteks.waktuWib));
-    akar.appendChild(el(dokumen, "p", "sheet-gunung__langkah t-kecil", LANGKAH));
+    atas.appendChild(buatPapanStatus(dokumen, g, konteks.waktuWib, { padat: true, pita: konteks.pita }));
+    atas.appendChild(el(dokumen, "p", "sheet-gunung__langkah t-kecil", LANGKAH));
+    akar.appendChild(atas);
 
     const baris = el(dokumen, "div", "sheet-gunung__aksi");
     const detail = el(dokumen, "button", "tombol-tegas dapat-ditekan dapat-ditekan--gelap t-isi-tebal", "Lihat detail");
@@ -141,12 +197,54 @@
     detail.setAttribute("data-aksi", "detail");
     detail.addEventListener("click", aksi.detail);
     baris.appendChild(detail);
+    // Tombol "Muat ulang" pindah ke sini saat pita disembunyikan di layar pendek (20.2, L4).
+    // Di luar L4 tersembunyi lewat CSS (tidak terbaca dua kali bersama pita).
+    if (konteks.pita) {
+      const muat = tombolIkon(dokumen, "muat", "Muat ulang data", true);
+      muat.className += " sheet-gunung__muat-ulang";
+      if (aksi.muatUlang) muat.addEventListener("click", aksi.muatUlang);
+      baris.appendChild(muat);
+    }
     const bagikan = tombolIkon(dokumen, "bagikan", "Bagikan status " + g.nama, true);
     bagikan.addEventListener("click", aksi.bagikan);
     baris.appendChild(bagikan);
     akar.appendChild(baris);
 
     return { akar, judul };
+  }
+
+  // Keadaan memuat (8.8): judul skeleton 160x24 dan papan status skeleton, latar zaitun-100,
+  // aria-busy. Tidak ada teks gunung atau status. Judul tetap h2 ber-id supaya aria-labelledby
+  // dialog menunjuk ke sesuatu (teks tersembunyi visual).
+  function buatIsiMemuat(dokumen, aksi) {
+    const akar = el(dokumen, "div", "sheet-gunung__isi sheet-gunung__isi--memuat");
+    akar.setAttribute("aria-busy", "true");
+    const atas = el(dokumen, "div", "sheet-gunung__atas");
+
+    const kepala = el(dokumen, "div", "sheet-gunung__kepala");
+    const teks = el(dokumen, "div", "sheet-gunung__kepala-teks");
+    const judul = el(dokumen, "h2", "sheet-gunung__judul sheet-gunung__skeleton-judul");
+    judul.setAttribute("id", ID_JUDUL);
+    judul.setAttribute("tabindex", "-1");
+    judul.appendChild(el(dokumen, "span", "info-label", "Memuat data gunung"));
+    teks.appendChild(judul);
+    kepala.appendChild(teks);
+    const tutup = tombolIkon(dokumen, "tutup", "Tutup detail");
+    if (aksi && aksi.tutup) tutup.addEventListener("click", aksi.tutup);
+    kepala.appendChild(tutup);
+    atas.appendChild(kepala);
+
+    const papan = el(dokumen, "div", "papan-status papan-status--memuat");
+    papan.setAttribute("aria-hidden", "true");
+    papan.appendChild(el(dokumen, "span", "papan-status__tile papan-status__skeleton"));
+    const garis = el(dokumen, "div", "papan-status__teks");
+    garis.appendChild(el(dokumen, "span", "papan-status__skeleton papan-status__skeleton-garis"));
+    garis.appendChild(el(dokumen, "span", "papan-status__skeleton papan-status__skeleton-garis papan-status__skeleton-garis--pendek"));
+    papan.appendChild(garis);
+    atas.appendChild(papan);
+    akar.appendChild(atas);
+
+    return { akar, judul, memuat: true };
   }
 
   // Satu baris data (8.12) di dalam <dl>: label kiri, nilai kanan.
@@ -250,6 +348,39 @@
     return { tampilkan };
   }
 
+  // ---- Pita offline dan data lama (8.19) ----
+  // Elemen dibuat di sini, dipasang oleh app.js. role="status": diumumkan sekali saat muncul
+  // (teks hanya ditulis ulang kalau berubah). Ikon jam, bukan segitiga peringatan.
+  // tampilkan(kondisi, waktuWib) menampilkan, tampilkan(null) menyembunyikan. muatUlang: klik tombol kanan.
+  function buatPita(dokumen, muatUlang) {
+    const akar = el(dokumen, "div", "pita-data");
+    akar.setAttribute("role", "status");
+    akar.hidden = true;
+    akar.appendChild(buatIkon(dokumen, "jam", 16));
+    const teks = el(dokumen, "p", "pita-data__teks t-catatan");
+    akar.appendChild(teks);
+    const tombol = el(dokumen, "button", "pita-data__muat t-catatan-tebal dapat-ditekan dapat-ditekan--gelap", "Muat ulang");
+    tombol.setAttribute("type", "button");
+    tombol.setAttribute("aria-label", "Muat ulang data");
+    if (muatUlang) tombol.addEventListener("click", muatUlang);
+    akar.appendChild(tombol);
+
+    let kondisiSekarang = null;
+    function tampilkan(kondisi, waktuWib) {
+      if (!kondisi) {
+        kondisiSekarang = null;
+        akar.hidden = true;
+        teks.textContent = "";
+        return;
+      }
+      const isi = teksPita(kondisi, waktuWib);
+      if (teks.textContent !== isi) teks.textContent = isi;
+      kondisiSekarang = kondisi;
+      akar.hidden = false;
+    }
+    return { akar, teks, tombol, tampilkan, kondisi: () => kondisiSekarang };
+  }
+
   // ---- Pengendali ----
   // akar       <div id="sheet-gunung" role="dialog" aria-modal="false" aria-labelledby="sheet-judul">
   // sebelumBuka dipanggil sebelum sheet dibuka dari keadaan tertutup (menutup menu, legenda, sheet lain)
@@ -257,8 +388,11 @@
   // geserPeta(lapis, lanjut) menggeser peta supaya gunung di tengah area terlihat, lalu memanggil
   //             lanjut() (boleh null saat ganti gunung). Tanpa ini sheet langsung tampil.
   // bagikan(g, konteks) dipanggil tombol Bagikan.
+  // muatUlang   dipanggil tombol "Muat ulang" di baris aksi (pita dipindah ke sheet, 20.2 L4).
+  // saatUbahBuka(terbuka) dipanggil saat sheet terbuka dan tertutup (app.js memasang kelas di <body>
+  //             untuk menyembunyikan bar, legenda, dan zoom di layar pendek).
   // jadwal      setTimeout (diganti di tes).
-  function pasang({ dokumen, akar, sebelumBuka, saatTutup, geserPeta, bagikan, jadwal = setTimeout }) {
+  function pasang({ dokumen, akar, sebelumBuka, saatTutup, saatUbahBuka, geserPeta, bagikan, muatUlang, jadwal = setTimeout }) {
     const ringkas = el(dokumen, "div", "sheet-gunung__lapis sheet-gunung__lapis--ringkas");
     const penuh = el(dokumen, "div", "sheet-gunung__lapis sheet-gunung__lapis--penuh");
     ringkas.hidden = true;
@@ -284,7 +418,10 @@
       detail: () => bukaPenuh(),
       ciutkan: () => ciutkan(),
       bagikan: () => {
-        if (aktif && bagikan) bagikan(aktif.gunung, aktif.konteks);
+        if (aktif && aktif.gunung && bagikan) bagikan(aktif.gunung, aktif.konteks);
+      },
+      muatUlang: () => {
+        if (muatUlang) muatUlang();
       },
     };
 
@@ -349,6 +486,7 @@
     }
 
     function bangun(lapis, ganti) {
+      if (!aktif.gunung) return; // keadaan memuat: isinya dibangun memuat()
       const pembangun = lapis === penuh ? buatIsiPenuh : buatIsiRingkas;
       isiLapis(lapis, pembangun(dokumen, aktif.gunung, aktif.konteks, aksi), ganti);
     }
@@ -367,6 +505,7 @@
       const dariTertutup = !terbuka();
       if (dariTertutup && sebelumBuka) sebelumBuka();
       aktif = { gunung, konteks: konteks || {}, asal };
+      if (dariTertutup && saatUbahBuka) saatUbahBuka(true);
 
       if (!dariTertutup) {
         const lapis = mode === "penuh" ? penuh : ringkas;
@@ -397,10 +536,26 @@
       else tampil();
     }
 
+    // Keadaan memuat (8.8): sheet ringkas berisi skeleton sampai buka(gunung, ...) dipanggil, yang
+    // menggantikan isinya dengan fade tanpa menaik-turunkan sheet. Hanya dari keadaan tertutup.
+    function memuat(asal) {
+      if (terbuka()) return;
+      if (sebelumBuka) sebelumBuka();
+      aktif = { gunung: null, konteks: {}, asal };
+      mode = "ringkas";
+      akar.hidden = false;
+      if (saatUbahBuka) saatUbahBuka(true);
+      sembunyikanLapis(penuh, "sheet-gunung__lapis--keluar");
+      const isi = buatIsiMemuat(dokumen, aksi);
+      isiLapis(ringkas, isi, false);
+      tampilkanLapis(ringkas, "sheet-gunung__lapis--masuk");
+      fokusJudul();
+    }
+
     // Data baru dari server saat sheet terbuka: isi diganti tanpa memindah fokus, kecuali fokus
     // sedang di dalam sheet (elemennya hilang, jadi fokus dipindah ke judul baru).
     function perbarui(gunung, konteks, asal) {
-      if (!terbuka()) return;
+      if (!terbuka() || !aktif.gunung) return;
       const lapis = mode === "penuh" ? penuh : ringkas;
       const fokusDiDalam = lapis.contains(dokumen.activeElement);
       aktif = { gunung, konteks: konteks || {}, asal: asal || aktif.asal };
@@ -410,7 +565,7 @@
 
     // "Lihat detail": lapisan penuh naik dengan transform, ringkas memudar (tinggi tidak dianimasikan).
     function bukaPenuh() {
-      if (!terbuka() || mode !== "ringkas") return;
+      if (!terbuka() || !aktif.gunung || mode !== "ringkas") return;
       mode = "penuh";
       urutanBuka += 1; // geser peta yang belum selesai tidak boleh memunculkan ringkas lagi
       // Hanya satu id="sheet-judul" di halaman: judul ringkas melepasnya.
@@ -447,6 +602,7 @@
       };
       sembunyikanLapis(ringkas, ringkas.className.includes("--pudar") ? "sheet-gunung__lapis--pudar" : "sheet-gunung__lapis--keluar", habis);
       sembunyikanLapis(penuh, "sheet-gunung__lapis--keluar", habis);
+      if (saatUbahBuka) saatUbahBuka(false);
       if (saatTutup) saatTutup(gunung);
       if (kembaliKeAsal) {
         const e = asalElemen(asal);
@@ -460,6 +616,12 @@
       lapis.addEventListener("pointerdown", (e) => {
         const t = e.target;
         if (lapis === penuh && t && typeof t.closest === "function" && t.closest(".sheet-gunung__gulir")) return;
+        // Ringkas di layar pendek (L5): bagian atas bisa digulir. Kalau memang meluap, geser
+        // vertikal di dalamnya menggulir, bukan menutup.
+        if (lapis === ringkas && t && typeof t.closest === "function") {
+          const atas = t.closest(".sheet-gunung__atas");
+          if (atas && atas.scrollHeight > atas.clientHeight) return;
+        }
         awal = { x: e.clientX, y: e.clientY };
       });
       lapis.addEventListener("pointerup", (e) => {
@@ -482,6 +644,7 @@
 
     return {
       buka,
+      memuat,
       perbarui,
       bukaPenuh,
       ciutkan,
@@ -505,7 +668,13 @@
     teksSubjudul,
     teksWaktu,
     teksBagikan,
+    BATAS_LAMA_MS,
+    kondisiPita,
+    teksPita,
+    teksBaris3Pita,
+    buatPita,
     buatPapanStatus,
+    buatIsiMemuat,
     buatIsiRingkas,
     buatIsiPenuh,
     bagikanStatus,

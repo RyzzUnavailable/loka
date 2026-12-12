@@ -1776,3 +1776,252 @@ body {
     display: none;
   }
 }
+
+/* ===== Layar pendek dan keadaan sheet (DESIGN v1.1, 8.8, 8.14, 8.19, 20.2) ===== */
+
+/* Keadaan memuat (8.8): judul skeleton 160 x 24 dan papan status skeleton, latar zaitun-100
+   (papan status memang zaitun-100). Statis, tanpa animasi. Tinggi isi 232 = isi sheet ringkas 264
+   dikurangi padding, supaya sheet tidak berubah tinggi saat data masuk. */
+.sheet-gunung__isi--memuat {
+  min-height: 232px;
+}
+
+.sheet-gunung__skeleton-judul {
+  flex: none;
+  width: 160px;
+  max-width: 100%;
+  height: var(--jarak-24);
+  background: var(--warna-permukaan-latar);
+  border-radius: var(--radius-8);
+}
+
+.papan-status--memuat .papan-status__teks {
+  gap: var(--jarak-8);
+}
+
+.papan-status__skeleton {
+  background: var(--warna-garis-halus);
+}
+
+.papan-status__skeleton-garis {
+  display: block;
+  width: 160px;
+  max-width: 100%;
+  height: var(--jarak-16);
+  border-radius: var(--radius-8);
+}
+
+.papan-status__skeleton-garis--pendek {
+  width: 96px;
+}
+
+/* Baris 3 papan status Padat dan tombol Muat ulang di baris aksi: ada di DOM, tersembunyi
+   kecuali aturan layar pendek di bawah menampilkannya (tidak terbaca dua kali). */
+.papan-status__baris3,
+.sheet-gunung__muat-ulang {
+  display: none;
+}
+
+.sheet-gunung__svg--kecil {
+  width: var(--jarak-16);
+  height: var(--jarak-16);
+}
+
+/* Bagian atas sheet ringkas (kepala, papan, langkah). Biasanya tidak meluap; di L5 digulir. */
+.sheet-gunung__atas {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Pita offline dan data lama (8.19): di atas bar fitur (x tepi, 8 di atas bar), tinggi 48,
+   sudut 16, zaitun-800 (netral gelap, bukan oranye dan bukan warna level). Teks .t-catatan (12/16) zaitun-50,
+   ikon jam 16, tombol ghost terbalik 48 di kanan. Tinggi bisa 64 kalau teks 3 baris di lebar 320;
+   app.js mengisi --tinggi-pita supaya sheet tetap duduk di atas pita. */
+.pita-data {
+  position: absolute;
+  left: var(--jarak-tepi);
+  right: var(--jarak-tepi);
+  bottom: calc(var(--jarak-tepi) + var(--jarak-64) + var(--jarak-8));
+  z-index: var(--z-bar);
+  display: flex;
+  align-items: center;
+  gap: var(--jarak-8);
+  min-height: var(--jarak-48);
+  max-width: var(--lebar-panel);
+  margin: 0 auto;
+  padding: var(--jarak-8) 0 var(--jarak-8) var(--jarak-16);
+  background: var(--warna-zaitun-800);
+  color: var(--warna-teks-terbalik);
+  border-radius: var(--radius-16);
+  box-shadow: var(--bayang-1);
+}
+
+.pita-data[hidden] {
+  display: none;
+}
+
+.pita-data__teks {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.pita-data__muat {
+  position: relative;
+  flex: none;
+  width: var(--jarak-48);
+  height: var(--jarak-48);
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--warna-teks-terbalik);
+  border: 0;
+  border-radius: var(--radius-16);
+  font-family: var(--font-teks);
+  cursor: pointer;
+}
+
+.pita-data__muat:focus-visible {
+  outline: 2px solid var(--warna-fokus-cincin-terbalik);
+  outline-offset: -2px;
+}
+
+/* Pita aktif: sheet naik di atas pita (pita 48 + 8). */
+.ada-pita .sheet-gunung__lapis {
+  bottom: calc(var(--jarak-tepi) + var(--jarak-64) + var(--jarak-8) + var(--tinggi-pita, 48px) + var(--jarak-8));
+}
+
+/* Bar, legenda, zoom, dan pita yang disembunyikan di layar pendek: transform + opacity, lalu
+   visibility hidden setelah animasi selesai (tidak bisa difokus). Kembali saat sheet ditutup. */
+.bar-fitur,
+.legenda,
+.kontrol-zoom,
+.pita-data {
+  transition:
+    transform var(--gerak-popup) var(--kurva-keluar),
+    opacity var(--gerak-popup) var(--kurva-keluar),
+    visibility var(--gerak-popup) linear;
+}
+
+/* Sheet penuh: area DATA tidak boleh terjepit habis. Tinggi minimum 120 (judul DATA 24 + dua baris
+   48). Kalau layar terlalu pendek untuk itu (landscape), seluruh lapisan penuh yang menggulir. */
+.sheet-gunung__lapis--penuh {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sheet-gunung__gulir {
+  min-height: 120px;
+}
+
+/* L1 (20.2): papan status Padat 72, kalimat langkah pindah ke baris 3 papan. Sheet 264 jadi 232. */
+@media (max-height: 711px) {
+  .sheet-gunung__langkah {
+    display: none;
+  }
+
+  /* Teks catatan 12/16 dari .t-catatan: 8 + 24 + 16 + 16 + 8 = 72. Di 768 ke atas .t-catatan
+     jadi 14/24 (4.4), papan tumbuh sendiri (min-height, bukan height). */
+  .papan-status--padat {
+    min-height: 72px;
+  }
+
+  .sheet-gunung__isi--memuat {
+    min-height: 200px;
+  }
+
+  .papan-status--padat .papan-status__langkah {
+    display: block;
+    color: var(--warna-teks-redup);
+  }
+}
+
+/* L2 (20.2): bar fitur disembunyikan selama sheet terbuka. Sheet duduk 16 di atas strip. */
+@media (max-height: 679px) {
+  .gunung-terbuka .bar-fitur {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(24px);
+    pointer-events: none;
+  }
+
+  .sheet-gunung__lapis,
+  .ada-pita .sheet-gunung__lapis {
+    bottom: var(--jarak-tepi);
+  }
+}
+
+/* L3 (20.2): legenda dan zoom disembunyikan selama sheet terbuka. Batas atas sheet jadi y 64
+   (bawah plakat). Sheet penuh dipadatkan: wilayah (sudah ada di DATA) disembunyikan dan jarak 16. */
+@media (max-height: 607px) {
+  .gunung-terbuka .legenda,
+  .gunung-terbuka .kontrol-zoom {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-24px);
+    pointer-events: none;
+  }
+
+  .sheet-gunung__lapis--penuh {
+    top: calc(var(--jarak-tepi) + var(--jarak-48));
+  }
+
+  .sheet-gunung__lapis--penuh .sheet-gunung__wilayah {
+    display: none;
+  }
+
+  .sheet-gunung__lapis--penuh .papan-status {
+    margin-top: var(--jarak-8);
+  }
+
+  .sheet-gunung__lapis--penuh .sheet-gunung__gulir {
+    margin-top: var(--jarak-16);
+  }
+}
+
+/* L4 (20.2): pita disembunyikan selama sheet terbuka. Isinya pindah ke baris 3 papan status
+   (ikon jam 16) dan tombol Muat ulang ke baris aksi (ikon garis 48). */
+@media (max-height: 679px) {
+  .gunung-terbuka .pita-data {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(24px);
+    pointer-events: none;
+  }
+
+  .papan-status--padat:has(.papan-status__pita) .papan-status__langkah {
+    display: none;
+  }
+
+  .papan-status--padat .papan-status__pita {
+    display: flex;
+    align-items: center;
+    gap: var(--jarak-8);
+    color: var(--warna-teks-redup);
+  }
+
+  .sheet-gunung__muat-ulang {
+    display: inline-flex;
+  }
+}
+
+/* L5 (20.2): sheet ringkas diberi max-height (sampai y 64 di atas, 16 di atas strip) dan bagian
+   atasnya digulir. Baris aksi tetap di bawah. Hanya potret: landscape punya aturan sendiri. */
+@media (max-height: 551px) and (orientation: portrait) {
+  .sheet-gunung__lapis--ringkas {
+    max-height: calc(100% - var(--jarak-64) - var(--jarak-16));
+    touch-action: auto;
+  }
+
+  .sheet-gunung__lapis--ringkas .sheet-gunung__atas {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .sheet-gunung__lapis--ringkas .sheet-gunung__kepala {
+    touch-action: none;
+  }
+}
