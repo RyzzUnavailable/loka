@@ -323,7 +323,7 @@ test("menu utilitas: nav berlabel tertutup di awal, scrim dan sheet di dalam <ma
   assert.match(html, /<nav id="menu-utilitas" class="menu-utilitas" aria-label="Menu utilitas" hidden><\/nav>/);
   assert.match(html, /<button id="menu-scrim"[^>]*\bhidden\b/);
   assert.match(html, /<button id="sheet-scrim"[^>]*\bhidden\b/);
-  assert.match(html, /<div id="sheet-lisensi" class="sheet" role="dialog" aria-modal="true" aria-labelledby="lisensi-judul" hidden><\/div>/);
+  assert.match(html, /<div id="sheet-lisensi" class="sheet sheet-lisensi" role="dialog" aria-modal="true" aria-labelledby="lisensi-judul" hidden><\/div>/);
   assert.match(css, /\.sheet\[hidden\]/, "aturan [hidden] harus menang atas display flex");
   assert.match(css, /\.menu-utilitas\[hidden\]/);
 
@@ -375,7 +375,8 @@ test("plakat: 144 x 48 (hamburger 48, pembatas 4, LOKA sisanya), sudut 16, bayan
 test("menu utilitas: lebar 280 di bawah plakat, sudut 24, padding 8, bayang-1 (Penuh bayang-2), item 48 sudut 16", () => {
   const m = aturan(".menu-utilitas");
   assert.match(m, /top:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-56\)\);\s*left:\s*var\(--jarak-tepi\)/, "y 72 (HP) atau 80, x sama dengan plakat");
-  assert.match(m, /width:\s*280px/);
+  assert.match(m, /width:\s*var\(--lebar-menu\)/);
+  assert.match(aturan(".area-peta"), /--lebar-menu:\s*280px/);
   assert.match(m, /max-height:\s*calc\(100% - var\(--jarak-tepi\) - var\(--jarak-56\) - var\(--jarak-16\)\)/, "berhenti 16 di atas strip");
   assert.match(m, /overflow-y:\s*auto/);
   assert.match(m, /padding:\s*var\(--jarak-8\)/);

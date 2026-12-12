@@ -39,14 +39,30 @@
     return Math.max(min, Math.min(nilai, Math.max(min, maks)));
   }
 
+  // Semua hitungan memakai piksel perangkat (dpr = devicePixelRatio, 0,8 saat zoom browser 80%).
+  // Browser memaku tepi kotak ke piksel perangkat satu per satu. Kalau lebar tooltip pecahan atau
+  // ganjil di piksel perangkat, tepi kiri dan kanan dipaku ke arah berbeda dan pusat meleset.
+  // Jadi ukuran dibulatkan ke atas sampai kelipatan 2 piksel perangkat (setengahnya bulat), dan
+  // posisi dibulatkan ke piksel perangkat, bukan ke piksel CSS. Pusat meleset paling jauh 0,5
+  // piksel perangkat, yaitu batas fisik layar.
+  function genapPerangkat(nilai, dpr) {
+    return (Math.ceil((nilai * dpr) / 2 - 1e-6) * 2) / dpr;
+  }
+  function kePerangkat(nilai, dpr) {
+    return Math.round(nilai * dpr) / dpr;
+  }
+
   // kotakTombol {left, top, width, height}, ukuranTooltip {width, height}, ukuranViewport {width, height}.
   // Urutan sisi: utama, seberangnya, lalu dua sisi lain. Yang pertama muat (dengan margin) dipakai.
   // Kalau tidak ada yang muat, sisi utama dipakai. Hasil digeser (clamp) supaya tidak keluar viewport.
-  function hitungPosisi(kotakTombol, ukuranTooltip, ukuranViewport, sisiUtama) {
+  // dpr (opsional, 1) = devicePixelRatio. Hasil {x, y, width, height, sisi}: width dan height adalah
+  // ukuran yang harus dipasang ke elemen supaya pusatnya tepat (genap di piksel perangkat).
+  function hitungPosisi(kotakTombol, ukuranTooltip, ukuranViewport, sisiUtama, dpr) {
+    const d = dpr > 0 ? dpr : 1;
     const utama = SISI.includes(sisiUtama) ? sisiUtama : "atas";
     const k = kotakTombol;
-    const w = ukuranTooltip.width;
-    const h = ukuranTooltip.height;
+    const w = genapPerangkat(ukuranTooltip.width, d);
+    const h = genapPerangkat(ukuranTooltip.height, d);
     const vw = ukuranViewport.width;
     const vh = ukuranViewport.height;
     const kanan = k.left + k.width;
@@ -70,9 +86,15 @@
     const urutan = [utama, SEBERANG[utama], ...lain];
     const sisi = urutan.find(muat) || utama;
     const t = titik(sisi);
+    // Batas margin juga di piksel perangkat supaya hasil clamp tidak keluar dari margin.
+    const batasMin = Math.ceil(MARGIN * d - 1e-9) / d;
+    const batasX = Math.floor((vw - MARGIN - w) * d + 1e-9) / d;
+    const batasY = Math.floor((vh - MARGIN - h) * d + 1e-9) / d;
     return {
-      x: Math.round(jepit(t.x, MARGIN, vw - MARGIN - w)),
-      y: Math.round(jepit(t.y, MARGIN, vh - MARGIN - h)),
+      x: jepit(kePerangkat(t.x, d), batasMin, batasX),
+      y: jepit(kePerangkat(t.y, d), batasMin, batasY),
+      width: w,
+      height: h,
       sisi,
     };
   }
@@ -123,6 +145,9 @@
       const teks = teksTombol(tombol);
       if (!teks || !tombol.isConnected || tombol.closest("[hidden]")) return;
       const el = pastikanElemen();
+      // Ukuran lama dilepas dulu supaya yang diukur adalah ukuran alami teks yang baru.
+      el.style.width = "";
+      el.style.height = "";
       el.textContent = teks;
       const kotak = tombol.getBoundingClientRect();
       const ukuran = el.getBoundingClientRect();
@@ -131,7 +156,10 @@
         { width: ukuran.width, height: ukuran.height },
         { width: jendela.innerWidth, height: jendela.innerHeight },
         tombol.getAttribute("data-tip-sisi") || "atas",
+        jendela.devicePixelRatio || 1,
       );
+      el.style.width = pos.width + "px";
+      el.style.height = pos.height + "px";
       el.style.left = pos.x + "px";
       el.style.top = pos.y + "px";
       el.setAttribute("data-sisi", pos.sisi);

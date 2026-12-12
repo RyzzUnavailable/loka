@@ -73,6 +73,8 @@
     // Bar fitur (8.6): ketuk Kata Siapa atau Pijak membuka sheet Segera.
     sheetSegera: document.getElementById("sheet-segera"),
     segmenFitur: Array.from(document.querySelectorAll(".bar-fitur__segmen")),
+    // PC: jendela lisensi menempel di samping menu dan menu tetap terbuka (menu.js).
+    diPc: () => layarPc.matches,
     // Di layar sempit legenda disembunyikan (lewat CSS) selama menu terbuka.
     saatUbah: (terbuka) => {
       document.body.classList.toggle("menu-terbuka", terbuka);

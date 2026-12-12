@@ -157,6 +157,7 @@ body {
 }
 
 .area-peta {
+  --lebar-menu: 280px; /* menu utilitas; jendela lisensi di PC menempel 16 di kanannya */
   position: relative;
   flex: 1;
   min-height: 0;
@@ -380,7 +381,7 @@ body {
   top: calc(var(--jarak-tepi) + var(--jarak-56));
   left: var(--jarak-tepi);
   z-index: var(--z-popover);
-  width: 280px;
+  width: var(--lebar-menu);
   max-height: calc(100% - var(--jarak-tepi) - var(--jarak-56) - var(--jarak-16));
   padding: var(--jarak-8);
   overflow-y: auto;
@@ -444,6 +445,18 @@ body {
 .menu-utilitas-item:focus-visible {
   outline: 2px solid var(--warna-fokus-cincin);
   outline-offset: -2px;
+}
+
+/* Item yang jendelanya sedang terbuka (PC): latar zaitun-100, teks tebal (kelas t-isi-tebal dari menu.js), dan blok 4 x 16 di tepi
+   kiri item (latar berlapis, bukan ::before: itu sudah dipakai lapisan tekan .dapat-ditekan) (sejajar padding menu). Blok zaitun-700 di atas zaitun-100 kontrasnya jauh di atas 3:1. */
+.menu-utilitas-item {
+  position: relative;
+}
+
+.menu-utilitas-item[aria-current="true"] {
+  background:
+    linear-gradient(var(--warna-zaitun-700), var(--warna-zaitun-700)) left center / 4px var(--jarak-16) no-repeat,
+    var(--warna-zaitun-100);
 }
 
 .menu-utilitas-ikon {
@@ -2898,6 +2911,27 @@ body {
     width: auto;
     max-width: var(--lebar-panel);
     margin: 0 auto;
+  }
+
+  /* Jendela "Sumber data dan lisensi" (8.2): popover di kanan menu. Sisi atas sejajar menu, 16 dari
+     tepi kanan menu, di atas kartu panel kiri. Tinggi dibatasi sampai 16 di atas strip (strip ada di
+     luar area peta), isinya digulir di dalam. Radius 24, padding 16, jadi radius dalam 8. */
+  .sheet-lisensi {
+    top: calc(var(--jarak-tepi) + var(--jarak-56));
+    right: auto;
+    bottom: auto;
+    left: calc(var(--jarak-tepi) + var(--lebar-menu) + var(--jarak-16));
+    z-index: var(--z-popover);
+    width: var(--lebar-panel);
+    max-width: none;
+    max-height: calc(100% - var(--jarak-tepi) - var(--jarak-56) - var(--jarak-16));
+    margin: 0;
+    transform-origin: top left;
+    animation: popover-muncul var(--gerak-popup) var(--kurva-standar);
+  }
+
+  [data-tier="hemat"] .sheet-lisensi {
+    animation: muncul var(--gerak-isi) var(--kurva-standar);
   }
 }
 

@@ -113,6 +113,8 @@ const PASANGAN = [
   ["Tooltip", "--warna-zaitun-50", "--warna-zaitun-900", TEKS],
   ["Toast", "--warna-teks-terbalik", "--warna-permukaan-terbalik", TEKS],
   ["Baris panel terpilih", "--warna-zaitun-50", "--warna-zaitun-700", TEKS],
+  ["Penanda item menu aktif di zaitun-100", "--warna-zaitun-700", "--warna-zaitun-100", UI],
+  ["Penanda item menu aktif di permukaan menu", "--warna-zaitun-700", "--warna-permukaan-dasar", UI],
   ["Level 1 (teks di level)", "--warna-teks-di-level-1", "--warna-level-1-latar", TEKS],
   ["Level 2 (teks di level)", "--warna-teks-di-level-2", "--warna-level-2-latar", TEKS],
   ["Level 3 (teks di level)", "--warna-teks-di-level-3", "--warna-level-3-latar", TEKS],

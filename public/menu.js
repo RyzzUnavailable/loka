@@ -177,6 +177,24 @@
     }
   }
 
+  // Penanda item menu yang jendelanya sedang terbuka (hanya di PC): aria-current dan kelas untuk CSS.
+  // Item yang bukan jendela (misalnya "Hapus data saya") tidak pernah ditandai.
+  const KELAS_AKTIF = "menu-utilitas-item--aktif";
+  function aturAktif(tombol, aktif) {
+    const kelas = String(tombol.className).split(" ").filter((k) => k && k !== KELAS_AKTIF);
+    if (aktif) kelas.push(KELAS_AKTIF);
+    tombol.className = kelas.join(" ");
+    if (aktif) tombol.setAttribute("aria-current", "true");
+    else tombol.removeAttribute("aria-current");
+    // Teks tebal lewat kelas tipografi (bobot tidak diatur di CSS komponen).
+    for (const anak of tombol.children) {
+      if (!String(anak.className).includes("menu-utilitas-label")) continue;
+      const k = String(anak.className).split(" ").filter((n) => n && n !== "t-isi" && n !== "t-isi-tebal");
+      k.push(aktif ? "t-isi-tebal" : "t-isi");
+      anak.className = k.join(" ");
+    }
+  }
+
   // Pasang perilaku ke halaman.
   //   tombol     hamburger di plakat
   //   menu       <nav id="menu-utilitas">
@@ -185,13 +203,17 @@
   //   scrimSheet  scrim di bawah sheet (dipakai bersama semua sheet)
   //   sheetSegera <div class="sheet sheet-segera"> untuk fitur yang belum ada (opsional)
   //   segmenFitur tombol segmen bar fitur, masing-masing ber-data-fitur = id di DAFTAR_FITUR
+  //   diPc        fungsi: true kalau layar PC. Di PC jendela lisensi menempel di samping menu dan
+  //               menu tetap terbuka; selain PC menu menutup dan jendela naik seperti sheet biasa.
   // saatUbah(terbuka) dikabari tiap menu membuka atau menutup.
   // saatBukaSheet() dikabari sebelum sheet lisensi atau Segera dibuka (menutup sheet gunung).
   // saatHapusData() dipanggil saat "Hapus data saya" dipilih (menu sudah tertutup).
-  function pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, sheetSegera, segmenFitur = [], daftar = ITEM_UTILITAS, saatUbah, saatBukaSheet, saatHapusData }) {
+  function pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, sheetSegera, segmenFitur = [], daftar = ITEM_UTILITAS, diPc = () => false, saatUbah, saatBukaSheet, saatHapusData }) {
     let fokusMenu = [];
-    // Sheet yang sedang terbuka: { wadah, fokusan, asal }. asal = tombol yang membukanya,
-    // tempat fokus kembali saat sheet ditutup. Hanya satu sheet yang boleh terbuka.
+    let tombolItem = []; // tombol item menu yang sedang tampil, untuk penanda aktif
+    // Sheet yang sedang terbuka: { wadah, fokusan, asal, melekat }. asal = tombol yang membukanya,
+    // tempat fokus kembali saat sheet ditutup. melekat = jendela di samping menu (PC), menu tetap
+    // terbuka. Hanya satu sheet yang boleh terbuka.
     let sheetAktif = null;
 
     const menuTerbuka = () => !menu.hidden;
@@ -203,6 +225,8 @@
 
     function tutupMenu(kembaliKeTombol) {
       if (!menuTerbuka()) return;
+      // Jendela yang menempel pada menu ikut tertutup, penandanya hilang bersama menu.
+      if (sheetAktif && sheetAktif.melekat) tutupSheet(false);
       menu.hidden = true;
       scrimMenu.hidden = true;
       tombol.setAttribute("aria-expanded", "false");
@@ -212,29 +236,42 @@
 
     function tutupSheet(kembaliKeAsal) {
       if (!sheetAktif) return;
-      const { wadah, asal } = sheetAktif;
+      const { wadah, asal, melekat } = sheetAktif;
       sheetAktif = null;
       wadah.hidden = true;
       scrimSheet.hidden = true;
       kosongkan(wadah);
+      if (melekat) {
+        wadah.setAttribute("aria-modal", "true");
+        for (const b of tombolItem) aturAktif(b, false);
+      }
       if (kembaliKeAsal) asal.focus();
     }
 
     // Satu jalan untuk semua sheet: tutup lapisan lain dulu, isi, tampilkan, fokus ke tombol tutup.
-    function bukaSheet(wadah, isi, asal) {
+    // melekat: menu dibiarkan terbuka, tanpa scrim sheet (scrim menu yang menangkap ketuk di luar),
+    // dan jendela tidak modal karena menu di sampingnya tetap bisa dipakai.
+    function bukaSheet(wadah, isi, asal, melekat = false) {
       if (saatBukaSheet) saatBukaSheet();
-      tutupMenu(false);
+      if (!melekat) tutupMenu(false);
       tutupSheet(false);
       kosongkan(wadah);
       wadah.appendChild(isi.akar);
-      sheetAktif = { wadah, fokusan: isi.fokusan, asal };
+      sheetAktif = { wadah, fokusan: isi.fokusan, asal, melekat };
       wadah.hidden = false;
-      scrimSheet.hidden = false;
+      if (melekat) wadah.setAttribute("aria-modal", "false");
+      else scrimSheet.hidden = false;
       isi.fokusan[0].focus();
     }
 
+    // Di PC dengan menu terbuka: jendela menempel di samping menu, item "lisensi" ditandai, dan X
+    // atau Esc mengembalikan fokus ke item itu. Selain itu: sheet biasa, fokus kembali ke hamburger.
     function bukaSheetLisensi() {
-      bukaSheet(sheet, buatIsiLisensi(dokumen, DAFTAR_LISENSI, () => tutupSheet(true)), tombol);
+      const melekat = diPc() && menuTerbuka();
+      const item = melekat ? tombolItem.find((b) => b.getAttribute("data-item") === "lisensi") : null;
+      const isi = buatIsiLisensi(dokumen, DAFTAR_LISENSI, () => tutupSheet(true));
+      bukaSheet(sheet, isi, item || tombol, !!item);
+      if (item) for (const b of tombolItem) aturAktif(b, b === item);
     }
 
     function bukaSheetSegera(id, asal) {
@@ -245,6 +282,8 @@
 
     // Memilih item selalu menutup menu dulu, lalu membuka isinya.
     function pilih(id) {
+      // Di PC jendela lisensi membuka tanpa menutup menu (bukaSheetLisensi memutuskan sendiri).
+      if (id === "lisensi" && diPc()) return bukaSheetLisensi();
       tutupMenu(false);
       if (id === "lisensi") bukaSheetLisensi();
       else if (id === "hapus-data") {
@@ -258,6 +297,7 @@
       kosongkan(menu);
       const isi = buatDaftarUtilitas(dokumen, daftar, pilih);
       menu.appendChild(isi.akar);
+      tombolItem = isi.tombol;
       // Tombol hamburger (sekarang X) ikut dalam trap supaya menu bisa ditutup dari papan ketik.
       fokusMenu = [tombol, ...isi.tombol];
       menu.hidden = false;
@@ -282,7 +322,9 @@
         if (sheetTerbuka()) tutupSheet(true);
         else tutupMenu(true);
       } else if (sheetTerbuka()) {
-        jebakFokus(dokumen, e, sheetAktif.fokusan);
+        // Jendela yang menempel pada menu tidak modal: Tab berputar di menu dan jendela sekaligus.
+        const jebak = sheetAktif.melekat ? [...fokusMenu, ...sheetAktif.fokusan] : sheetAktif.fokusan;
+        jebakFokus(dokumen, e, jebak);
       } else if (menuTerbuka()) {
         jebakFokus(dokumen, e, fokusMenu);
       }
