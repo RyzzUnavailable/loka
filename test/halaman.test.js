@@ -513,7 +513,7 @@ test("gerak: satu set (tekan 120ms, popup 200ms, sheet 320ms) lewat token, tanpa
   assert.match(app, /animate:\s*!kurangiGerak/, "fitBounds tanpa animasi");
 });
 
-test("sheet gunung CSS (8.8): ringkas 8 di atas bar, penuh dari bawah legenda, sudut 32, padding 16", () => {
+test("sheet gunung CSS (8.8): ringkas 8 di atas bar, penuh dari bawah legenda, sudut 24, padding 16", () => {
   const wadah = aturan(".sheet-gunung");
   assert.match(wadah, /position:\s*absolute;\s*inset:\s*0/);
   assert.match(wadah, /pointer-events:\s*none/, "peta tetap bisa diketuk di luar sheet");
@@ -526,7 +526,7 @@ test("sheet gunung CSS (8.8): ringkas 8 di atas bar, penuh dari bawah legenda, s
   assert.match(lapis, /left:\s*var\(--jarak-tepi\);\s*right:\s*var\(--jarak-tepi\)/);
   assert.match(lapis, /max-width:\s*var\(--lebar-panel\)/, "768+: 400 di tengah, sejajar bar (9.9)");
   assert.match(lapis, /padding:\s*var\(--jarak-16\)/);
-  assert.match(lapis, /border-radius:\s*var\(--radius-32\)/);
+  assert.match(lapis, /border-radius:\s*var\(--radius-24\)/);
   assert.match(lapis, /background:\s*var\(--warna-permukaan-dasar\)/);
   assert.match(lapis, /pointer-events:\s*auto/);
   assert.match(aturan(".sheet-gunung__lapis--penuh"), /top:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-56\) \+ var\(--jarak-56\)\)/, "y 128: 8 di bawah chip legenda");
@@ -538,9 +538,9 @@ test("sheet gunung CSS (8.8): ringkas 8 di atas bar, penuh dari bawah legenda, s
   assert.match(papan, /padding:\s*var\(--jarak-8\)/);
   assert.match(papan, /gap:\s*var\(--jarak-16\)/);
   assert.match(papan, /background:\s*var\(--warna-permukaan-latar\)/, "latar zaitun-100, bukan warna level");
-  assert.match(papan, /border-radius:\s*var\(--radius-16\)/);
+  assert.match(papan, /border-radius:\s*var\(--radius-8\)/, "24 - 16");
   assert.match(aturan(".papan-status__tile"), /width:\s*var\(--jarak-48\);\s*height:\s*var\(--jarak-48\)/);
-  assert.match(aturan(".papan-status__tile"), /border-radius:\s*var\(--radius-8\)/);
+  assert.match(aturan(".papan-status__tile"), /border-radius:\s*0;/, "8 - padding 8");
   assert.match(aturan(".sheet-gunung__ikon"), /width:\s*var\(--jarak-48\);\s*height:\s*var\(--jarak-48\)/);
   assert.match(aturan(".sheet-gunung__ikon--garis"), /border:\s*1px solid var\(--warna-garis-kuat\)/);
   assert.match(aturan(".tombol-sekunder"), /height:\s*var\(--jarak-48\)/);

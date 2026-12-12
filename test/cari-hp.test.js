@@ -294,10 +294,10 @@ test("CSS: tombol pembuka di baris plakat (tepi + 144 + 8), hanya di bawah kondi
   assert.ok(!aturan(luarPc).some((a) => a.selektor === ".cari-buka, .cari-hp"), "display none hanya di blok PC");
 });
 
-test("CSS: dialog margin 16, radius 32, lapis dialog, tinggi dvh dengan cadangan vh", () => {
+test("CSS: dialog margin 16, radius 24, lapis dialog, tinggi dvh dengan cadangan vh", () => {
   const d = isiLuar(".cari-hp");
   assert.match(d, /inset: var\(--jarak-16\)/);
-  assert.match(d, /border-radius: var\(--radius-32\)/);
+  assert.match(d, /border-radius: var\(--radius-24\)/);
   assert.match(d, /background: var\(--warna-permukaan-dasar\)/);
   assert.match(d, /box-shadow: var\(--bayang-1\)/);
   assert.match(d, /z-index: var\(--z-dialog\)/);

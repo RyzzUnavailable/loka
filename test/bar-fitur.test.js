@@ -128,13 +128,13 @@ test("pola tekan gelap (15.4): overlay 0.24 hover dan 0.40 tekan, hover hanya di
   assert.match(tokens, /--lapis-tekan-gelap:\s*0\.40/);
 });
 
-test("sheet Segera CSS: selebar bar, 8 di atas bar, sudut 32, bayangan per tier, Hemat 200ms", () => {
+test("sheet Segera CSS: selebar bar, 8 di atas bar, sudut 24, bayangan per tier, Hemat 200ms", () => {
   const s = aturan(".sheet-segera");
   assert.match(s, /left:\s*var\(--jarak-tepi\)/);
   assert.match(s, /right:\s*var\(--jarak-tepi\)/);
   assert.match(s, /bottom:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-64\) \+ var\(--jarak-8\)\)/, "16 + 64 + 8");
   assert.match(s, /max-width:\s*var\(--lebar-panel\)/);
-  assert.match(s, /border-radius:\s*var\(--radius-32\)/);
+  assert.match(s, /border-radius:\s*var\(--radius-24\)/);
   assert.match(aturan('[data-tier="penuh"] .sheet-segera'), /var\(--bayang-2\)/);
   // Hemat 200ms datang dari token (tokens.css), bukan override per komponen (P0 langkah 12).
   assert.doesNotMatch(aturan('[data-tier="hemat"] .sheet-segera'), /animation/);
@@ -143,7 +143,7 @@ test("sheet Segera CSS: selebar bar, 8 di atas bar, sudut 32, bayangan per tier,
   const t = aturan(".tombol-tegas");
   assert.match(t, /height:\s*var\(--jarak-48\)/);
   assert.match(t, /width:\s*100%/);
-  assert.match(t, /border-radius:\s*var\(--radius-16\)/);
+  assert.match(t, /border-radius:\s*var\(--radius-8\)/, "24 - padding sheet 16 = 8");
   assert.match(t, /background:\s*var\(--warna-aksi-tegas\)/);
   assert.match(t, /color:\s*var\(--warna-teks-terbalik\)/);
 });

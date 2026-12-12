@@ -1159,7 +1159,7 @@ body {
   margin: 0 auto;
   padding: var(--jarak-16);
   background: var(--warna-permukaan-dasar);
-  border-radius: var(--sudut-32) var(--sudut-32) 0 0;
+  border-radius: var(--radius-24) var(--radius-24) 0 0;
   box-shadow: var(--bayang-1);
   animation: sheet-naik var(--gerak-sheet) var(--kurva-standar);
   /* Tidak boleh menutupi header: sisakan 96px di atas, isinya digulir di dalam. */
@@ -1228,7 +1228,7 @@ body {
   background: none;
   color: var(--teks-redup);
   border: 0;
-  border-radius: var(--sudut-bulat);
+  border-radius: var(--radius-8);
   font: 400 32px/1 var(--font-sans);
   cursor: pointer;
 }
@@ -1356,13 +1356,13 @@ body {
 }
 
 /* Sheet Segera (8.9). HP: selebar bar, duduk 8 di atas bar (16 + 64 + 8 = 88 dari bawah),
-   semua sudut 32. Bayangan mengikuti tier (15.4). Di 768+ ikut sheet lisensi (blok 768). */
+   semua sudut 24. Bayangan mengikuti tier (15.4). Di 768+ ikut sheet lisensi (blok 768). */
 .sheet-segera {
   left: var(--jarak-tepi);
   right: var(--jarak-tepi);
   bottom: calc(var(--jarak-tepi) + var(--jarak-64) + var(--jarak-8));
   max-width: var(--lebar-panel);
-  border-radius: var(--radius-32);
+  border-radius: var(--radius-24);
   box-shadow: var(--bayang-1);
 }
 
@@ -1418,7 +1418,7 @@ body {
   background: var(--warna-aksi-tegas);
   color: var(--warna-teks-terbalik);
   border: 0;
-  border-radius: var(--radius-16);
+  border-radius: var(--radius-8);
   font-family: var(--font-teks);
   cursor: pointer;
 }
@@ -1462,7 +1462,7 @@ body {
   padding: var(--jarak-16);
   background: var(--warna-permukaan-dasar);
   color: var(--warna-teks-utama);
-  border-radius: var(--radius-32);
+  border-radius: var(--radius-24);
   box-shadow: var(--bayang-1);
   pointer-events: auto;
 }
@@ -1597,8 +1597,8 @@ body {
   white-space: nowrap;
 }
 
-/* Papan status (8.14): 64 tinggi, padding 8, sudut 16 (32 - 16), latar zaitun-100 (bukan
-   warna level). Tile 48 sudut 8 (16 - 8) warna level + romawi 24/32. Jarak tile ke teks 16. */
+/* Papan status (8.14): 64 tinggi, padding 8, sudut 8 (24 - 16), latar zaitun-100 (bukan
+   warna level). Tile 48 sudut 0 (8 - 8) warna level + romawi 24/32. Jarak tile ke teks 16. */
 .papan-status {
   display: flex;
   flex: none;
@@ -1608,7 +1608,7 @@ body {
   margin-top: var(--jarak-16);
   padding: var(--jarak-8);
   background: var(--warna-permukaan-latar);
-  border-radius: var(--radius-16);
+  border-radius: var(--radius-8);
 }
 
 .papan-status__tile {
@@ -1618,7 +1618,7 @@ body {
   justify-content: center;
   width: var(--jarak-48);
   height: var(--jarak-48);
-  border-radius: var(--radius-8);
+  border-radius: 0;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1676,7 +1676,7 @@ body {
   background: transparent;
   color: var(--warna-teks-utama);
   border: 0;
-  border-radius: var(--radius-16);
+  border-radius: var(--radius-8);
   cursor: pointer;
 }
 
@@ -1708,7 +1708,7 @@ body {
   background: transparent;
   color: var(--warna-teks-utama);
   border: 1px solid var(--warna-garis-kuat);
-  border-radius: var(--radius-16);
+  border-radius: var(--radius-8);
   font-family: var(--font-teks);
   cursor: pointer;
 }
@@ -1951,7 +1951,7 @@ body {
     width: 400px;
     max-height: calc(100% - 144px);
     margin: 0;
-    border-radius: var(--sudut-32);
+    border-radius: var(--radius-24);
   }
 
   /* Sheet Segera mengikuti tempat sheet lisensi (kiri bawah, 16 dari tepi). */
@@ -2015,7 +2015,7 @@ body {
   width: 160px;
   max-width: 100%;
   height: var(--jarak-16);
-  border-radius: var(--radius-8);
+  border-radius: 0;
 }
 
 .papan-status__skeleton-garis--pendek {
@@ -2262,8 +2262,9 @@ body {
   color: var(--warna-teks-redup);
 }
 
-/* Cari (21.3): 328 x 48 di kepala (kartu 400 - padding 16 - jarak 8 - tombol ciutkan 48), sudut 8
-   (kolom isian, satu tingkat di bawah sudut 16 kontrol melayang: 16 - 8 padding),
+/* Cari (21.3): 328 x 48 di kepala (kartu 400 - padding 16 - jarak 8 - tombol ciutkan 48). Sudut = sudut
+   wadah - padding wadah: di kartu PC 24 - 8 = 16 (aturan dasar), di layar cari HP 24 - 16 = 8 (aturan
+   .cari-hp .panel-cari di bawah). Tombol hapus dan tombol buka memakai sudut yang sama (inherit),
    garis 1px digambar ::after supaya isi tetap 48 penuh (tombol hapus 48). Hover: garis zaitun-500.
    Fokus: cincin 2px zaitun-900 offset 2px. */
 .panel-cari {
@@ -2276,6 +2277,10 @@ body {
   height: var(--jarak-48);
   padding-left: var(--jarak-16);
   background: var(--warna-permukaan-dasar);
+  border-radius: var(--radius-16);
+}
+
+.cari-hp .panel-cari {
   border-radius: var(--radius-8);
 }
 
@@ -2345,7 +2350,7 @@ body {
   background: transparent;
   color: var(--warna-teks-utama);
   border: 0;
-  border-radius: var(--radius-8);
+  border-radius: inherit;
   cursor: pointer;
 }
 
@@ -2392,7 +2397,7 @@ body {
   height: var(--jarak-56);
   padding: var(--jarak-8);
   color: var(--warna-teks-utama);
-  border-radius: var(--radius-16);
+  border-radius: var(--radius-8);
   cursor: pointer;
 }
 
@@ -2423,7 +2428,7 @@ body {
   justify-content: center;
   width: var(--jarak-32);
   height: var(--jarak-32);
-  border-radius: var(--radius-8);
+  border-radius: 0;
 }
 
 .panel-tile--1 { background: var(--warna-level-1-latar); color: var(--warna-level-1-teks); }
@@ -2498,7 +2503,7 @@ body {
 }
 
 /* Layar pencarian: panel mengambang, margin 16 dari semua tepi area peta (strip sumber tetap terlihat),
-   radius 32, di atas sheet gunung dan scrim. Tinggi dibatasi dvh (cadangan vh) supaya keyboard virtual
+   radius 24 (padding 16, isi 8), di atas sheet gunung dan scrim. Tinggi dibatasi dvh (cadangan vh) supaya keyboard virtual
    tidak memotong daftar. Tertutup: bergeser ke bawah dan visibility hidden SETELAH transisi tutup.
    Hanya transform yang dianimasikan (tanpa fade). Hemat dan reduced motion: tanpa animasi. */
 .cari-hp {
@@ -2513,7 +2518,7 @@ body {
   padding: var(--jarak-16);
   background: var(--warna-permukaan-dasar);
   color: var(--warna-teks-utama);
-  border-radius: var(--radius-32);
+  border-radius: var(--radius-24);
   box-shadow: var(--bayang-1);
   visibility: hidden;
   transform: translateY(calc(100% + var(--jarak-16)));
@@ -2572,7 +2577,7 @@ body {
   background: transparent;
   color: var(--warna-zaitun-900);
   border: 0;
-  border-radius: var(--radius-16);
+  border-radius: var(--radius-8);
   cursor: pointer;
 }
 
@@ -2633,7 +2638,7 @@ body {
     overflow: hidden;
     background: var(--warna-permukaan-dasar);
     color: var(--warna-teks-utama);
-    border-radius: var(--radius-32);
+    border-radius: var(--radius-24);
     box-shadow: var(--bayang-1);
     transition: height var(--gerak-panel) var(--kurva-standar);
   }
@@ -2734,7 +2739,7 @@ body {
     background: transparent;
     color: var(--warna-teks-redup);
     border: 0;
-    border-radius: var(--radius-8);
+    border-radius: inherit;
     font-family: var(--font-teks);
     text-align: left;
     cursor: pointer;
@@ -2790,7 +2795,7 @@ body {
     background: transparent;
     color: var(--warna-teks-utama);
     border: 0;
-    border-radius: var(--radius-16);
+    border-radius: var(--radius-8);
     font-family: var(--font-teks);
     cursor: pointer;
   }
@@ -3042,6 +3047,10 @@ body {
 .lokasi-tips__teks {
   margin: 0;
   padding: 0 var(--jarak-8);
+}
+
+.lokasi-tips__isi .tombol-sekunder {
+  border-radius: var(--radius-16);
 }
 
 .lokasi-tips__tombol {

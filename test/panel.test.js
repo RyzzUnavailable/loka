@@ -371,7 +371,7 @@ test("CSS: kartu PC hanya di media query PC; di luar itu display none dan bagian
   }
 });
 
-test("CSS: kartu 400, x 24, y 88, ciut 64 (padding 8 + 48 + 8), terbuka 16 di atas strip, radius 32, lapis sheet", () => {
+test("CSS: kartu 400, x 24, y 88, ciut 64 (padding 8 + 48 + 8), terbuka 16 di atas strip, radius 24, lapis sheet", () => {
   const p = isiAturan(".panel-gunung");
   assert.match(p, /top: calc\(var\(--jarak-tepi\) \+ var\(--jarak-48\) \+ var\(--jarak-16\)\)/); // 24 + 48 + 16 = 88
   assert.match(p, /height: calc\(var\(--jarak-48\) \+ var\(--jarak-16\)\)/, "ciut: 48 + 16 = 64");
@@ -379,7 +379,7 @@ test("CSS: kartu 400, x 24, y 88, ciut 64 (padding 8 + 48 + 8), terbuka 16 di at
   assert.match(p, /left: var\(--jarak-tepi\)/);
   assert.match(p, /width: var\(--lebar-panel\)/);
   assert.match(p, /padding: var\(--jarak-8\)/);
-  assert.match(p, /border-radius: var\(--radius-32\)/);
+  assert.match(p, /border-radius: var\(--radius-24\)/);
   assert.match(p, /z-index: var\(--z-sheet\)/);
   assert.match(p, /background: var\(--warna-permukaan-dasar\)/);
   assert.match(p, /gap: var\(--jarak-8\)/);
@@ -395,12 +395,12 @@ test("CSS: bayangan panel per tier (normal bayang-1, penuh bayang-2, hemat garis
   assert.match(isiAturan('[data-tier="hemat"] .panel-gunung'), /inset 0 0 0 1px var\(--warna-garis-kuat\), var\(--bayang-hemat\)/);
 });
 
-test("CSS: header 48, Cari 48 sudut 16 border zaitun-300, hover zaitun-500, fokus 2px zaitun-900 offset 2px", () => {
+test("CSS: header 48, Cari 48 sudut 16 (24 - 8) border zaitun-300, hover zaitun-500, fokus 2px zaitun-900 offset 2px", () => {
   assert.match(isiAturan(".panel-gunung__kepala"), /height: var\(--jarak-48\)/);
   assert.match(isiAturan(".panel-gunung__jumlah"), /color: var\(--warna-teks-redup\)/);
   const cari = isiAturan(".panel-cari");
   assert.match(cari, /height: var\(--jarak-48\)/);
-  assert.match(cari, /border-radius: var\(--radius-8\)/);
+  assert.match(cari, /border-radius: var\(--radius-16\)/);
   assert.match(cari, /padding-left: var\(--jarak-16\)/);
   assert.match(cari, /gap: var\(--jarak-8\)/);
   assert.match(isiAturan(".panel-cari::after"), /border: 1px solid var\(--warna-garis-kuat\)/);
@@ -415,7 +415,7 @@ test("CSS: header 48, Cari 48 sudut 16 border zaitun-300, hover zaitun-500, foku
   assert.match(isiAturan(".panel-cari__input::placeholder"), /color: var\(--warna-teks-redup\)/);
 });
 
-test("CSS: judul kelompok sticky 32, baris 56 radius 16 padding 8, tile 32 radius 8", () => {
+test("CSS: judul kelompok sticky 32, baris 56 radius 8 padding 8, tile 32 radius 0", () => {
   const j = isiAturan(".panel-kelompok__judul");
   assert.match(j, /position: sticky/);
   assert.match(j, /top: 0/);
@@ -424,11 +424,11 @@ test("CSS: judul kelompok sticky 32, baris 56 radius 16 padding 8, tile 32 radiu
   assert.match(b, /height: var\(--jarak-56\)/);
   assert.match(b, /padding: var\(--jarak-8\)/);
   assert.match(b, /gap: var\(--jarak-16\)/);
-  assert.match(b, /border-radius: var\(--radius-16\)/);
+  assert.match(b, /border-radius: var\(--radius-8\)/);
   const t = isiAturan(".panel-tile");
   assert.match(t, /width: var\(--jarak-32\)/);
   assert.match(t, /height: var\(--jarak-32\)/);
-  assert.match(t, /border-radius: var\(--radius-8\)/);
+  assert.match(t, /border-radius: 0;/);
   for (const n of [1, 2, 3, 4]) {
     assert.match(isiAturan(`.panel-tile--${n}`), new RegExp(`var\\(--warna-level-${n}-latar\\).*var\\(--warna-level-${n}-teks\\)`));
   }
