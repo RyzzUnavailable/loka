@@ -5,7 +5,7 @@
    League Spartan hanya untuk tulisan LOKA. Plus Jakarta Sans untuk yang lain. */
 @font-face {
   font-family: "Plus Jakarta Sans";
-  src: url("fonts/plus-jakarta-sans-latin-400-normal.woff2") format("woff2");
+  src: url("fonts/pjs-400-latin.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -13,20 +13,21 @@
 
 @font-face {
   font-family: "Plus Jakarta Sans";
-  src: url("fonts/plus-jakarta-sans-latin-500-normal.woff2") format("woff2");
-  font-weight: 500;
+  src: url("fonts/pjs-600-latin.woff2") format("woff2");
+  font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
   font-family: "Plus Jakarta Sans";
-  src: url("fonts/plus-jakarta-sans-latin-700-normal.woff2") format("woff2");
-  font-weight: 700;
+  src: url("fonts/pjs-800-latin.woff2") format("woff2");
+  font-weight: 800;
   font-style: normal;
   font-display: swap;
 }
 
+/* League Spartan: dihapus saat wordmark SVG dibuat (DESIGN 4.1, P1 nomor 17) */
 @font-face {
   font-family: "League Spartan";
   src: url("fonts/league-spartan-latin-700-normal.woff2") format("woff2");
@@ -227,7 +228,7 @@ body {
   border-radius: var(--sudut-bulat);
   box-shadow: var(--bayang-1);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 16px;
   font-variant-numeric: tabular-nums;
   pointer-events: auto;
@@ -250,7 +251,7 @@ body {
 }
 
 .legenda-jumlah {
-  font-weight: 700;
+  font-weight: 800;
   font-size: 14px;
 }
 
@@ -271,7 +272,7 @@ body {
   border-radius: var(--sudut-bulat);
   box-shadow: var(--bayang-1);
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1;
 }
 
@@ -406,7 +407,7 @@ body {
   height: var(--sentuh);
   font-family: var(--font-sans);
   font-size: 24px;
-  font-weight: 500;
+  font-weight: 400;
   line-height: var(--sentuh);
   color: var(--teks-redup);
 }
@@ -426,7 +427,7 @@ body {
   margin: 0 0 8px;
   padding-right: 40px;
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 32px;
   text-wrap: balance;
 }
@@ -516,7 +517,7 @@ body {
 
 .info-resmi {
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 24px;
   color: var(--teks);
 }
@@ -659,7 +660,7 @@ body {
 .sheet-judul {
   margin: 0;
   font-size: 24px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 32px;
   letter-spacing: -0.01em;
   text-wrap: balance;
@@ -746,12 +747,12 @@ body {
 
 .menu-nama {
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 32px;
 }
 
 .menu-sub {
-  font-weight: 500;
+  font-weight: 400;
   color: var(--utama);
 }
 
@@ -770,7 +771,7 @@ body {
   border: 1px solid var(--garis);
   border-radius: var(--sudut-bulat);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 16px;
 }
 

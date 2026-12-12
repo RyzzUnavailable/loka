@@ -245,10 +245,20 @@ test("kontras desain: batas kontrol dan fokus minimal 3:1", () => {
   }
 });
 
-test("font: @font-face cocok dengan tokens.json, berkas ada, valid woff2, dan font-display swap", () => {
+// Daftar font mengikuti DESIGN v1.1 bagian 4.1 dan 4.6: Plus Jakarta Sans 400, 600, 800.
+// League Spartan masih dimuat sementara untuk tulisan LOKA sampai wordmark SVG dibuat.
+// (docs/desain/tokens.json masih mencatat daftar font v1.0, jadi tidak dipakai di sini.)
+const FONT_V11 = [
+  { family: "Plus Jakarta Sans", file: "fonts/pjs-400-latin.woff2", weight: "400" },
+  { family: "Plus Jakarta Sans", file: "fonts/pjs-600-latin.woff2", weight: "600" },
+  { family: "Plus Jakarta Sans", file: "fonts/pjs-800-latin.woff2", weight: "800" },
+  { family: "League Spartan", file: "fonts/league-spartan-latin-700-normal.woff2", weight: "700" },
+];
+
+test("font: @font-face sesuai DESIGN v1.1, berkas ada, valid woff2, dan font-display swap", () => {
   const blok = [...cssTanpaKomentar.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) => m[1]);
-  assert.equal(blok.length, token.type.fonts.length);
-  for (const f of token.type.fonts) {
+  assert.equal(blok.length, FONT_V11.length);
+  for (const f of FONT_V11) {
     const ada = blok.find((b) => b.includes(`url("${f.file}")`));
     assert.ok(ada, `${f.file} belum dideklarasikan`);
     assert.match(ada, new RegExp(`font-family:\\s*"${f.family}"`));
@@ -257,7 +267,25 @@ test("font: @font-face cocok dengan tokens.json, berkas ada, valid woff2, dan fo
 
     const berkas = fs.readFileSync(path.join(PUBLIC, f.file));
     assert.equal(berkas.subarray(0, 4).toString("latin1"), "wOF2", `${f.file} bukan woff2`);
-    assert.deepEqual(berkas, fs.readFileSync(path.join(DESAIN, f.file)), `${f.file} beda dari docs/desain`);
+  }
+});
+
+test("font: total Plus Jakarta Sans maksimal 60 KB dan berkas lama sudah tidak ada", () => {
+  const total = FONT_V11.filter((f) => f.family === "Plus Jakarta Sans")
+    .reduce((n, f) => n + fs.statSync(path.join(PUBLIC, f.file)).size, 0);
+  assert.ok(total <= 60 * 1024, `total font ${total} B lewat 60 KB`);
+  const isi = fs.readdirSync(path.join(PUBLIC, "fonts"));
+  assert.deepEqual(isi.filter((n) => n.startsWith("plus-jakarta-sans-")), [], "berkas font lama masih ada");
+  assert.doesNotMatch(css, /plus-jakarta-sans-latin/, "style.css masih menyebut berkas lama");
+});
+
+test("font: hanya bobot 400, 600, 800 untuk Plus Jakarta Sans (700 hanya untuk tulisan LOKA)", () => {
+  const bobot = [...cssTanpaKomentar.matchAll(/([^{}]+)\{[^}]*font-weight:\s*(\d+)/g)]
+    .map((m) => ({ selector: m[1].trim(), bobot: m[2] }))
+    .filter((b) => b.selector !== "@font-face");
+  for (const b of bobot) {
+    if (b.selector === ".merek") assert.equal(b.bobot, "700");
+    else assert.ok(["400", "600", "800"].includes(b.bobot), `${b.selector} memakai ${b.bobot}`);
   }
 });
 
@@ -328,7 +356,7 @@ test("font: legenda HP 2x2 huruf 14px (tidak mengecilkan huruf), font ikut token
   assert.match(legenda, /grid-template-columns:\s*repeat\(2,\s*max-content\);/, "HP: 2x2");
   const item = aturan(".legenda-item");
   assert.match(item, /font-size:\s*14px/, "label legenda 14px, gaya label");
-  assert.match(item, /font-weight:\s*500/);
+  assert.match(item, /font-weight:\s*400/);
   assert.match(item, /padding:\s*0 8px;/, "padding 8 kiri dan kanan supaya Level I tiga digit muat di 360px");
   assert.match(aturan(".legenda-pendek"), /white-space:\s*nowrap/, "nama pendek tidak pecah jadi dua baris");
   const label = aturan(".legenda-label");

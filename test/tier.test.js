@@ -41,10 +41,15 @@ function jalankanTier({
     },
   };
   const window = { matchMedia };
+  const preload = [];
   const document = {
     documentElement: { setAttribute: (k, v) => { atribut[k] = v; } },
+    createElement: (tag) => ({ tag }),
+    head: { appendChild: (el) => { preload.push(el); } },
   };
   vm.runInNewContext(KODE, { window, matchMedia, navigator, localStorage, document });
+  // preload: elemen yang disisipkan skrip ke <head>, dicatat untuk tes preload font.
+  Object.defineProperty(atribut, "preload", { value: preload, enumerable: false });
   return atribut;
 }
 
@@ -97,6 +102,35 @@ test("tier: pilihan manual di localStorage menang atas semua aturan", () => {
   const hasil = jalankanTier({ mem: 1, cpu: 2, jaringan: "2g", simpanan: "penuh" });
   assert.equal(hasil["data-tier"], "penuh");
   assert.equal(hasil["data-tampilan"], "penuh");
+});
+
+test("tier: preload font 400 hanya di Normal dan Penuh, tidak di Hemat", () => {
+  const harap = {
+    tag: "link",
+    rel: "preload",
+    as: "font",
+    type: "font/woff2",
+    crossOrigin: "",
+    href: "/fonts/pjs-400-latin.woff2",
+  };
+  const normal = jalankanTier({ mem: 8, cpu: 8 });
+  assert.equal(normal["data-tier"], "normal");
+  assert.deepEqual(normal.preload, [harap]);
+
+  const penuh = jalankanTier({ mem: 8, cpu: 16, lebar: 1280, pointerHalus: true });
+  assert.equal(penuh["data-tier"], "penuh");
+  assert.deepEqual(penuh.preload, [harap]);
+
+  const hemat = jalankanTier({ mem: 2, cpu: 8 });
+  assert.equal(hemat["data-tier"], "hemat");
+  assert.deepEqual(hemat.preload, []);
+});
+
+test("tier: berkas yang di-preload memang ada dan sama dengan @font-face 400", () => {
+  const css = fs.readFileSync(path.join(__dirname, "../public/style.css"), "utf8");
+  assert.ok(fs.existsSync(path.join(__dirname, "../public/fonts/pjs-400-latin.woff2")));
+  // style.css ada di akar public/, jadi url relatif fonts/... sama dengan /fonts/... di preload.
+  assert.match(css, /url\("fonts\/pjs-400-latin\.woff2"\)/);
 });
 
 test("tier: localStorage yang melempar error tidak merusak halaman", () => {

@@ -88,11 +88,12 @@ Berkas ada di `public/fonts/` dan dimuat lewat `@font-face` di `public/style.css
 
 | Nama | Dipakai untuk | Berkas | Lisensi | Hak cipta |
 | --- | --- | --- | --- | --- |
-| Plus Jakarta Sans | Semua teks: judul, isi, tombol, angka | woff2 subset latin, tebal 400, 500, 700 | SIL Open Font License 1.1 | The Plus Jakarta Sans Project Authors, <https://github.com/tokotype/PlusJakartaSans> |
-| League Spartan | Khusus tulisan LOKA | woff2 subset latin, tebal 700 | SIL Open Font License 1.1 | The League Spartan Project Authors, <https://github.com/theleagueof/league-spartan> |
+| Plus Jakarta Sans | Semua teks: judul, isi, tombol, angka | `pjs-400-latin.woff2`, `pjs-600-latin.woff2`, `pjs-800-latin.woff2` (woff2 subset latin, tebal 400, 600, 800, total 35.900 B) | SIL Open Font License 1.1 | The Plus Jakarta Sans Project Authors, <https://github.com/tokotype/PlusJakartaSans> |
+| League Spartan (sementara) | Khusus tulisan LOKA, sampai diganti wordmark SVG (DESIGN v1.1 bagian 4.1) | `league-spartan-latin-700-normal.woff2` (woff2 subset latin, tebal 700) | SIL Open Font License 1.1 | The League Spartan Project Authors, <https://github.com/theleagueof/league-spartan> |
 
 - Teks lisensi lengkap ada di `public/fonts/OFL-PlusJakartaSans.txt` dan `public/fonts/OFL-LeagueSpartan.txt`. Keduanya diambil dari repo sumber masing-masing, bukan ditulis ulang. Pernyataan hak cipta di berkas itu tidak memuat "Reserved Font Name".
-- Berkas woff2 diterima apa adanya dari `docs/desain/fonts/`. Kecocokan isinya dengan rilis resmi (subset latin) belum dicek terhadap sumbernya, hanya dijaga tes agar sama persis dengan folder desain.
+- Berkas Plus Jakarta Sans diambil dari paket npm `@fontsource/plus-jakarta-sans` versi 5.3.1 (OFL-1.1), berkas `plus-jakarta-sans-latin-{400,600,800}-normal.woff2`, lalu diganti nama. Paket hanya diunduh dengan `npm pack` untuk diambil berkasnya, tidak dipasang sebagai dependensi. Isinya sudah dicek dengan fontTools: fitur `kern` dan `tnum` ada, dan glyph "·", "©", "−", "€" ada.
+- Berkas League Spartan diterima apa adanya dari `docs/desain/fonts/` dan belum dicek terhadap rilis resminya.
 - OFL mengizinkan font dipakai, disalin, dan disajikan dengan syarat teks lisensi dan hak ciptanya ikut disertakan, dan font tidak dijual berdiri sendiri.
 
 ## Lingkungan
