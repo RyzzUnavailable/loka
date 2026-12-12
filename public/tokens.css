@@ -1,0 +1,81 @@
+:root {
+  /* Primitif */
+  --warna-zaitun-50: #FCFDF5;   /* oklch(0.991 0.011 112.4) */
+  --warna-zaitun-100: #E9EDC9;  /* oklch(0.934 0.047 112.5) */
+  --warna-zaitun-200: #D3D8B7;  /* oklch(0.870 0.044 114.3) */
+  --warna-zaitun-300: #B4BA9C;  /* oklch(0.776 0.042 116.6) */
+  --warna-zaitun-400: #949B7F;  /* oklch(0.676 0.041 118.9) */
+  --warna-zaitun-500: #757D63;  /* oklch(0.576 0.040 121.5) */
+  --warna-zaitun-600: #59614A;  /* oklch(0.479 0.037 123.4) */
+  --warna-zaitun-700: #414833;  /* oklch(0.389 0.035 123.0) */
+  --warna-zaitun-800: #2E3322;  /* oklch(0.311 0.030 121.5) */
+  --warna-zaitun-900: #1D2114;  /* oklch(0.239 0.024 122.1) */
+  --warna-aksen-dekor: #BC6C25;
+  --warna-aksen-tombol: #B16217;
+  --warna-dasar-putih: #FFFFFF;
+
+  --warna-level-1-latar: #137738;  --warna-level-1-teks: #FFFFFF;
+  --warna-level-2-latar: #FBD530;  --warna-level-2-teks: #272110;
+  --warna-level-3-latar: #EC7C0E;  --warna-level-3-teks: #26160E;
+  --warna-level-4-latar: #BB0916;  --warna-level-4-teks: #FFFFFF;
+
+  /* Semantik */
+  --warna-permukaan-dasar: var(--warna-zaitun-50);
+  --warna-permukaan-latar: var(--warna-zaitun-100);
+  --warna-permukaan-gelap: var(--warna-zaitun-700);
+  --warna-permukaan-gelap-tekan: var(--warna-zaitun-800);
+  --warna-permukaan-terbalik: var(--warna-zaitun-900);
+  --warna-teks-utama: var(--warna-zaitun-900);
+  --warna-teks-redup: var(--warna-zaitun-600);
+  --warna-teks-terbalik: var(--warna-zaitun-50);
+  --warna-teks-terbalik-redup: var(--warna-zaitun-200);
+  --warna-teks-di-aksi: var(--warna-dasar-putih);
+  --warna-garis-halus: var(--warna-zaitun-200);
+  --warna-garis-kuat: var(--warna-zaitun-300);
+  --warna-garis-marker: var(--warna-zaitun-900);
+  --warna-aksi-utama: var(--warna-aksen-tombol);
+  --warna-aksi-tegas: var(--warna-zaitun-700);
+  --warna-fokus-cincin: var(--warna-zaitun-900);
+  --warna-fokus-cincin-terbalik: var(--warna-zaitun-50);
+  --warna-dekor-aksen: var(--warna-aksen-dekor);
+  --warna-scrim: rgb(29 33 20 / 0.24);
+  --warna-tekan-overlay: rgb(29 33 20 / 0.16);
+  --warna-lapis: #1D2114;            /* warna overlay hover/tekan, opacity diatur terpisah */
+  --lapis-hover-terang: 0.08;  --lapis-tekan-terang: 0.16;
+  --lapis-hover-gelap: 0.24;   --lapis-tekan-gelap: 0.40;
+
+  /* Jarak */
+  --jarak-8: 8px;   --jarak-16: 16px;  --jarak-24: 24px;  --jarak-32: 32px;
+  --jarak-40: 40px; --jarak-48: 48px;  --jarak-56: 56px;  --jarak-64: 64px;
+  --jarak-tepi: var(--jarak-16);  /* 24px di >= 768 */
+
+  /* Radius */
+  --radius-8: 8px;  --radius-16: 16px;  --radius-24: 24px;  --radius-32: 32px;  --radius-pil: 999px;
+
+  /* Bayangan */
+  --bayang-1: 0 2px 8px rgb(29 33 20 / 0.12);
+  --bayang-2: 0 8px 24px rgb(29 33 20 / 0.20);
+  --bayang-hemat: 0 1px 4px rgb(29 33 20 / 0.16);
+
+  /* Layer */
+  --lapis-kontrol: 100; --lapis-bar: 200; --lapis-sheet: 300; --lapis-scrim: 400;
+  --lapis-strip: 500; --lapis-popover: 600; --lapis-toast: 700; --lapis-dialog: 800;
+
+  /* Gerak */
+  --gerak-tekan: 120ms;  --gerak-isi: 120ms;  --gerak-popup: 200ms;
+  --gerak-sheet: 320ms;  --gerak-sheet-tutup: 200ms;  --gerak-khas: 480ms;
+  --gerak-khas-pan: 320ms;
+  --kurva-standar: cubic-bezier(0.2, 0, 0, 1);
+  --kurva-keluar: cubic-bezier(0.3, 0, 1, 1);
+  --kurva-tekan: cubic-bezier(0.3, 0, 0.3, 1);
+
+  /* Ukuran panel */
+  --lebar-panel: 400px;  --lebar-panel-2-kolom: 800px;  --lebar-panel-landscape: 320px;
+
+  /* Tipografi */
+  --font-teks: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bobot-biasa: 400;  --bobot-tebal: 600;  --bobot-pekat: 800;
+}
+@media (min-width: 768px) {
+  :root { --jarak-tepi: var(--jarak-24); }
+}
