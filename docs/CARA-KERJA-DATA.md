@@ -121,10 +121,41 @@ Aturan tampilan: setiap tampilan info bahaya wajib memuat sumber, waktu update d
 | `MAGMA_BASE_URL` | Alamat dasar MAGMA | Alamat resmi MAGMA |
 | `DATA_DIR` | Folder token dan cache | `data/` di folder proyek |
 | `PORT` | Port server | 3000 |
+| `TRUST_PROXY` | Jumlah proxy di depan server (angka), lihat bagian Keamanan | Kosong: proxy tidak dipercaya |
 
 ## Log
 
 Log hanya berisi kalimat tetap dan kode status, misalnya `login: gagal (status 403)`. Log tidak pernah memuat URL, token, secret, App ID, atau pesan error mentah, dan ini dijaga oleh tes otomatis.
+
+## Keamanan
+
+Kode ada di `src/keamanan.js`, tanpa dependensi tambahan. Tesnya di `test/keamanan.test.js`.
+
+**Header di semua balasan**
+
+| Header | Nilai |
+| --- | --- |
+| Content-Security-Policy | lihat di bawah |
+| X-Content-Type-Options | nosniff |
+| Referrer-Policy | strict-origin-when-cross-origin |
+| X-Frame-Options | DENY |
+| Cross-Origin-Opener-Policy | same-origin |
+| Permissions-Policy | geolocation=(self), camera=(), microphone=(), payment=(), usb=() |
+| Strict-Transport-Security | max-age=15552000; includeSubDomains, hanya kalau permintaan aman |
+
+X-Powered-By dimatikan. HSTS tidak dikirim lewat http biasa, jadi localhost tidak terganggu.
+
+**CSP.** Semua dimulai dari `default-src 'none'`. Skrip, gaya, font, koneksi, manifest, dan worker hanya dari asal sendiri (`'self'`). Gambar boleh dari asal sendiri, `data:`, tile OpenStreetMap, dan asal layer WMS publik kalau alamatnya diisi di `.env` dan memakai https. Tidak ada `unsafe-inline` dan `unsafe-eval`, jadi halaman tidak boleh punya skrip inline atau atribut `style="..."`. Gaya Leaflet lewat JavaScript tetap boleh. Nilai CSP dihitung sekali saat server start dan asal WMS tidak pernah dicetak ke log.
+
+**Batas laju.** Hanya untuk jalur `/api`, di memori, per IP: maksimal 120 permintaan per 60 detik. Lewat batas, server membalas 429 dengan header `Retry-After`. Berkas statis tidak dibatasi. Entri lama dibersihkan berkala.
+
+**Metode.** `/api` hanya melayani GET dan HEAD. Metode lain dibalas 405 dengan header `Allow`. Jalur `/api` yang tidak dikenal dibalas 404 berupa JSON.
+
+**Berkas statis.** Hanya folder `public/` (dan paket peta dari `node_modules`) yang dilayani. Berkas titik seperti `.env` tidak pernah dilayani dan folder tidak ditampilkan daftar isinya.
+
+**Galat.** Balasan galat berupa JSON generik tanpa stack trace. Log hanya mencatat jenis galat.
+
+**Di balik proxy (Fly.io).** Di balik proxy, IP pengunjung ada di header yang dikirim proxy. Isi `TRUST_PROXY` di `.env` dengan jumlah proxy di depan server, misalnya `TRUST_PROXY=1` untuk Fly.io. Efeknya: batas laju menghitung IP pengunjung yang asli (bukan IP proxy), dan HSTS dikirim karena permintaan dikenali aman. Kalau kosong atau bukan angka, proxy tidak dipercaya. Jangan diisi kalau server dibuka langsung tanpa proxy, karena header itu bisa dipalsukan pengunjung.
 
 ## Cara mengetes
 

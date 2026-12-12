@@ -4,6 +4,7 @@
 const path = require("path");
 const express = require("express");
 const { SUMBER } = require("./cache");
+const keamanan = require("./keamanan");
 
 // Balas isi cache. Tidak pernah memanggil MAGMA.
 function sajikan(cache) {
@@ -42,11 +43,23 @@ function buatApp({
   cacheLaporan,
   publicDir = path.join(__dirname, "..", "public"),
   leafletDir = path.join(__dirname, "..", "node_modules", "leaflet", "dist"),
+  env = process.env,
+  batasLaju = {},
 }) {
   const app = express();
 
+  // Header keamanan di semua balasan. X-Powered-By dimatikan.
+  app.disable("x-powered-by");
+  // Di balik proxy (misalnya Fly.io) isi TRUST_PROXY dengan jumlah proxy, supaya req.ip dan req.secure benar.
+  const jumlahProxy = keamanan.bacaTrustProxy(env);
+  if (jumlahProxy > 0) app.set("trust proxy", jumlahProxy);
+  app.use(keamanan.buatHeader(env));
+
+  // Batas laju dan pembatasan metode hanya untuk /api, bukan berkas statis.
+  app.use("/api", keamanan.buatBatasLaju(batasLaju), keamanan.hanyaBaca);
+
   // Leaflet disajikan dari server sendiri (paket npm), bukan CDN.
-  app.use("/vendor/leaflet", express.static(leafletDir));
+  app.use("/vendor/leaflet", express.static(leafletDir, { dotfiles: "ignore", index: false }));
 
   // Service worker harus dari root (scope "/") dan tidak boleh di-cache lama, supaya versi baru cepat terpasang.
   app.get("/sw.js", (req, res) => {
@@ -57,7 +70,8 @@ function buatApp({
   });
 
   // Sajikan isi folder public/ (index.html, style.css, app.js, dst.)
-  app.use(express.static(publicDir));
+  // Hanya folder public/, berkas titik tidak dilayani, tanpa listing direktori.
+  app.use(express.static(publicDir, { dotfiles: "ignore" }));
 
   // Cek apakah server hidup
   app.get("/api/health", (req, res) => {
@@ -72,6 +86,9 @@ function buatApp({
   app.get("/api/status-gunung", sajikan(cacheStatus));
   app.get("/api/gunung", sajikan(cacheGunung));
   app.get("/api/laporan-gunung", sajikan(cacheLaporan));
+
+  app.use("/api", keamanan.apiTidakDikenal);
+  app.use(keamanan.penangan);
 
   return app;
 }
