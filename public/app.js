@@ -13,9 +13,15 @@
   const elPesan = document.getElementById("info-pesan");
   const elDilewati = document.getElementById("info-dilewati");
   const elLegenda = document.getElementById("legenda");
+  const elChipLegenda = document.getElementById("legenda-chip");
+  const elDaftarLegenda = document.getElementById("legenda-daftar");
+
+  // Legenda terbuka dan menu atau sheet tidak boleh tampil bersamaan. Menu yang terbuka
+  // menutup legenda (lewat saatUbah); legenda yang dibuka menutup menu dan sheet.
+  let legenda = null;
 
   // Menu utilitas dari tombol hamburger di plakat atas. Isinya diatur di menu.js (ITEM_UTILITAS).
-  window.Menu.pasang({
+  const kendaliMenu = window.Menu.pasang({
     dokumen: document,
     tombol: document.getElementById("tombol-menu"),
     menu: document.getElementById("menu-utilitas"),
@@ -26,7 +32,23 @@
     sheetSegera: document.getElementById("sheet-segera"),
     segmenFitur: Array.from(document.querySelectorAll(".bar-fitur__segmen")),
     // Di layar sempit legenda disembunyikan (lewat CSS) selama menu terbuka.
-    saatUbah: (terbuka) => document.body.classList.toggle("menu-terbuka", terbuka),
+    saatUbah: (terbuka) => {
+      document.body.classList.toggle("menu-terbuka", terbuka);
+      if (terbuka && legenda) legenda.tutup(false);
+    },
+  });
+
+  // Legenda chip dan popover (8.4, 8.5). Perilaku di kontrol.js.
+  legenda = window.Kontrol.pasangLegenda({
+    dokumen: document,
+    chip: elChipLegenda,
+    panel: document.getElementById("legenda-panel"),
+    scrim: document.getElementById("legenda-scrim"),
+    tutupTombol: document.getElementById("legenda-tutup"),
+    sebelumBuka: () => {
+      kendaliMenu.tutupMenu(false);
+      kendaliMenu.tutupSheet(false);
+    },
   });
 
   const JEDA_MUAT_MS = 60 * 1000; // ada data: perbarui tiap 60 detik
@@ -72,7 +94,12 @@
     const panAsli = peta.panBy.bind(peta);
     peta.panBy = (offset, opsi) => panAsli(offset, Object.assign({}, opsi, { animate: false }));
   }
-  L.control.zoom({ position: "topright", zoomInTitle: "Perbesar", zoomOutTitle: "Perkecil" }).addTo(peta);
+  // Kontrol zoom bawaan Leaflet mati (zoomControl: false). Gantinya tombol sendiri (8.3).
+  window.Kontrol.pasangZoom({
+    peta,
+    masuk: document.getElementById("zoom-masuk"),
+    keluar: document.getElementById("zoom-keluar"),
+  });
   // Tile OSM standar. Hemat menyimpan lebih sedikit tile di luar layar (keepBuffer 1).
   // Penuh memuat tile selama geser, tier lain menunggu peta diam. Tile gagal diganti kotak zaitun-100.
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -165,8 +192,15 @@
     gambarMarker(hasil);
     sesuaikanTampilan(hasil);
 
-    Tampilan.kosongkan(elLegenda);
-    elLegenda.appendChild(Tampilan.buatLegenda(document, hasil.hitung));
+    // Isi chip dan popover diganti, elemennya tetap (fokus dan aria-expanded tidak hilang).
+    Tampilan.kosongkan(elChipLegenda);
+    elChipLegenda.appendChild(Tampilan.buatIsiChipLegenda(document, hasil.hitung));
+    elChipLegenda.setAttribute("aria-label", Tampilan.labelChipLegenda(hasil.hitung));
+    Tampilan.kosongkan(elDaftarLegenda);
+    for (const li of Array.from(Tampilan.buatDaftarLegenda(document, hasil.hitung).children)) {
+      elDaftarLegenda.appendChild(li);
+    }
+    elLegenda.hidden = false;
 
     Tampilan.kosongkan(elDilewati);
     const catatan = Tampilan.buatCatatanDilewati(document, hasil.dilewati);

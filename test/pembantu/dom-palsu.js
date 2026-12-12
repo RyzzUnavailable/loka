@@ -70,6 +70,11 @@ class ElemenPalsu {
     return this.cariKelas(selektor.replace(/^\./, ""))[0] || null;
   }
 
+  // Sama seperti Node.contains: true untuk elemen ini sendiri dan semua keturunannya.
+  contains(lain) {
+    return this.semua().includes(lain);
+  }
+
   // Elemen ini dan semua keturunannya.
   semua() {
     return [this, ...this.children.flatMap((c) => c.semua())];

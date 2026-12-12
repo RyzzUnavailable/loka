@@ -97,7 +97,8 @@ test("bar fitur CSS: lapisan di atas legenda dan di bawah scrim dan sheet", () =
   const angka = (nama) => Number(new RegExp(`--${nama}:\\s*(\\d+)`).exec(css)[1]);
   assert.match(aturan(".bar-fitur"), /z-index:\s*var\(--z-bar\)/);
   assert.ok(angka("z-atas") < angka("z-bar") && angka("z-bar") < angka("z-sheet"));
-  assert.match(aturan(".lapisan-atas"), /z-index:\s*var\(--z-atas\)/);
+  assert.match(aturan(".legenda"), /z-index:\s*var\(--z-atas\)/);
+  assert.match(aturan(".kontrol-zoom"), /z-index:\s*var\(--z-atas\)/);
   assert.match(aturan(".scrim"), /z-index:\s*var\(--z-sheet\)/);
 });
 

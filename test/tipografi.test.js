@@ -143,8 +143,10 @@ const bacaPublik = (n) => fs.readFileSync(path.join(PUBLIC, n), "utf8");
 
 // Kelas elemen -> kelas .t-* yang dipasang (sumber markup).
 const PASANGAN = [
-  ["tampilan.js", "legenda-item", "t-label"],
-  ["tampilan.js", "legenda-jumlah", "t-angka"],
+  ["tampilan.js", "legenda__nama", "t-label"],
+  ["tampilan.js", "legenda__jumlah", "t-catatan"],
+  ["tampilan.js", "legenda__label", "t-kapital"],
+  ["tampilan.js", "legenda__romawi", "t-angka"],
   ["tampilan.js", "popup-nama", "t-judul"],
   ["tampilan.js", "popup-sumber", "t-catatan"],
   ["menu.js", "sheet-judul", "t-judul"],

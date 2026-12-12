@@ -73,26 +73,76 @@
     return akar;
   }
 
-  // Legenda: empat level, termasuk level yang tidak punya gunung (jumlah 0).
-  // Isi tiap item: penanda, nama pendek (yang terlihat di layar < 960px, disembunyikan dari
-  // pembaca layar), label utuh (terlihat di layar >= 960px, di bawah itu hanya untuk pembaca
-  // layar), lalu jumlah. Pembaca layar selalu mendengar label utuh persis seperti MAGMA.
-  function buatLegenda(dokumen, hitung) {
-    const akar = el(dokumen, "div", "legenda");
-    akar.setAttribute("role", "list");
+  // ---- Legenda (DESIGN v1.1, 8.4 dan 8.5) ----
+  // Semua teks level diambil dari Gunung.labelLevel ("Level I (Normal)"), tidak ada nama baru.
+  // Angka romawi = kata kedua label ("Level I (Normal)" jadi "I"). Level dengan jumlah 0 tetap
+  // tampil dengan warna penuh supaya skala level selalu utuh (8.4).
+
+  function jumlahLevel(hitung, level) {
+    return hitung && hitung[level] ? hitung[level] : 0;
+  }
+
+  function romawiLevel(level) {
+    return Gunung.labelLevel(level).split(" ")[1];
+  }
+
+  const NS_SVG = "http://www.w3.org/2000/svg";
+
+  // Chevron (ke bawah di chip, ke atas di tombol tutup). Ikon dekoratif, aria-hidden.
+  function buatChevron(dokumen, kelas, ukuran, arah) {
+    const svg = dokumen.createElementNS(NS_SVG, "svg");
+    svg.setAttribute("class", kelas);
+    svg.setAttribute("width", String(ukuran));
+    svg.setAttribute("height", String(ukuran));
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    const p = dokumen.createElementNS(NS_SVG, "path");
+    p.setAttribute("d", arah === "atas" ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6");
+    svg.appendChild(p);
+    return svg;
+  }
+
+  // Isi chip legenda tertutup (8.4): label "Level", empat tile "I 42", chevron.
+  // Semua isi visual aria-hidden; pembaca layar mendengar aria-label chip (labelChipLegenda).
+  function buatIsiChipLegenda(dokumen, hitung) {
+    const akar = el(dokumen, "span", "legenda__isi");
+    akar.setAttribute("aria-hidden", "true");
+    // Ditulis "Level"; .t-kapital yang membuatnya huruf besar.
+    akar.appendChild(el(dokumen, "span", "legenda__label t-kapital", "Level"));
     for (const level of Gunung.DAFTAR_LEVEL) {
-      const jumlah = hitung && hitung[level] ? hitung[level] : 0;
-      const item = el(dokumen, "div", "legenda-item t-label" + (jumlah === 0 ? " legenda-kosong" : ""));
-      item.setAttribute("role", "listitem");
-      item.appendChild(buatPenanda(dokumen, level, true));
-      const pendek = el(dokumen, "span", "legenda-pendek", Gunung.namaPendek(level));
-      pendek.setAttribute("aria-hidden", "true");
-      item.appendChild(pendek);
-      item.appendChild(el(dokumen, "span", "legenda-label", Gunung.labelLevel(level)));
-      item.appendChild(el(dokumen, "span", "legenda-jumlah t-angka", String(jumlah)));
-      akar.appendChild(item);
+      const tile = el(dokumen, "span", "legenda__tile legenda__tile--" + level);
+      tile.appendChild(el(dokumen, "span", "legenda__romawi t-angka", romawiLevel(level)));
+      tile.appendChild(el(dokumen, "span", "legenda__jumlah-tile t-catatan-tebal", String(jumlahLevel(hitung, level))));
+      akar.appendChild(tile);
     }
+    akar.appendChild(buatChevron(dokumen, "legenda__chevron", 16, "bawah"));
     return akar;
+  }
+
+  // aria-label chip (11.2): "Legenda level. Level I Normal 42 gunung, ... Ketuk untuk detail."
+  // Tanda kurung dari label dibuang supaya enak dibacakan, kata-katanya tetap sama.
+  function labelChipLegenda(hitung) {
+    const bagian = Gunung.DAFTAR_LEVEL.map(
+      (level) => Gunung.labelLevel(level).replace(/[()]/g, "") + " " + jumlahLevel(hitung, level) + " gunung"
+    );
+    return "Legenda level. " + bagian.join(", ") + ". Ketuk untuk detail.";
+  }
+
+  // Daftar di legenda terbuka (8.5): tile romawi 32, label utuh persis seperti MAGMA, jumlah.
+  // Baris tidak bisa diketuk (info saja).
+  function buatDaftarLegenda(dokumen, hitung) {
+    const ul = el(dokumen, "ul", "legenda__daftar");
+    for (const level of Gunung.DAFTAR_LEVEL) {
+      const li = el(dokumen, "li", "legenda__baris");
+      const tile = el(dokumen, "span", "legenda__tile legenda__tile--baris legenda__tile--" + level + " t-angka", romawiLevel(level));
+      tile.setAttribute("aria-hidden", "true");
+      li.appendChild(tile);
+      li.appendChild(el(dokumen, "span", "legenda__nama t-label", Gunung.labelLevel(level)));
+      li.appendChild(el(dokumen, "span", "legenda__jumlah t-catatan", jumlahLevel(hitung, level) + " gunung"));
+      ul.appendChild(li);
+    }
+    return ul;
   }
 
   // Catatan gunung yang tidak ditampilkan. null kalau semuanya tampil.
@@ -126,15 +176,15 @@
   }
 
   // Jarak aman untuk tampilan awal peta (fitBounds), supaya gunung paling utara
-  // tidak tertutup nama LOKA dan legenda. Legenda belum tersembunyi di sini
-  // (tidak ada popup yang terbuka), jadi di layar sempit ruang atasnya lebih besar:
-  // nama LOKA (8 + 48) + jarak 8 + legenda 2x2 (2 x 48 + 8 = 104) = 168, ditambah 8 = 176.
-  // Layar lebar: 16 + 48 + jarak 8 + legenda 1 baris (48) = 120, dibulatkan 128.
+  // tidak tertutup plakat, chip legenda, dan zoom (DESIGN v1.1, 5.3).
+  // Atas HP: tepi 16 + plakat 48 + jarak 8 + chip legenda 48 + jarak 16 = 136.
+  // Layar lebar (768+): tepi 24 + 48 + 8 + 48 + 16 = 144. Zoom (tepi + 96) berakhir lebih
+  // tinggi dari chip, jadi sudah tercakup.
   // Bawah: bar fitur (8.6) menutup peta. HP: jarak tepi 16 + bar 64 + jarak 16 = 96.
   // Layar lebar (768+): jarak tepi 24 + bar 64 + jarak 16 = 104.
   function paddingTampilanAwal(layarLebar) {
     return {
-      paddingTopLeft: [16, layarLebar ? 128 : 176],
+      paddingTopLeft: [16, layarLebar ? 144 : 136],
       paddingBottomRight: [16, layarLebar ? 104 : 96],
     };
   }
@@ -155,7 +205,9 @@
     buatPenanda,
     buatIsiMarker,
     buatPopup,
-    buatLegenda,
+    buatIsiChipLegenda,
+    labelChipLegenda,
+    buatDaftarLegenda,
     buatCatatanDilewati,
     paddingPopup,
     paddingTampilanAwal,

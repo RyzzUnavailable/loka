@@ -27,7 +27,7 @@ test("index.html: skrip berurutan, tanpa skrip inline dan tanpa event handler in
   const html = baca("index.html");
   const skrip = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>\s*<\/script>/g)].map((m) => m[1]);
 
-  assert.deepEqual(skrip, ["/tier.js", "/vendor/leaflet/leaflet.js", "gunung.js", "tampilan.js", "menu.js", "app.js"]);
+  assert.deepEqual(skrip, ["/tier.js", "/vendor/leaflet/leaflet.js", "gunung.js", "tampilan.js", "menu.js", "kontrol.js", "app.js"]);
   assert.ok(
     html.indexOf('<script src="/tier.js">') < html.indexOf('<link rel="stylesheet"'),
     "tier.js harus jalan sebelum CSS pertama supaya tidak ada kedip",
@@ -367,9 +367,6 @@ test("plakat: 48 + 8 + 64 + 16 = 136 x 48, sudut 16, bayang-1, garis halus, di -
   assert.match(aturan(".dapat-ditekan:active::before,\n.plakat-menu[aria-expanded=\"true\"]::before"), /opacity:\s*1/);
   assert.match(aturan(".plakat-menu:active .plakat-ikon"), /transform:\s*scale\(0\.96\)/);
   assert.match(aturan(".plakat-menu[aria-expanded=\"true\"] .plakat-ikon-tutup"), /display:\s*block/, "terbuka: ikon X");
-  // Legenda tetap pil setinggi 48 (tidak disentuh).
-  assert.match(aturan(".legenda-item"), /border-radius:\s*var\(--sudut-bulat\)/);
-  assert.match(aturan(".legenda-item"), /min-height:\s*var\(--sentuh\)/);
 });
 
 test("menu utilitas: lebar 280 di bawah plakat, sudut 24, padding 8, bayang-2, item 48 sudut 16", () => {
@@ -402,12 +399,13 @@ test("menu utilitas: lebar 280 di bawah plakat, sudut 24, padding 8, bayang-2, i
 });
 
 test("kontrol zoom: tombol 48px, sudut 16, bayangan bayang-1", () => {
-  const wadah = aturan(".leaflet-bar,\n.leaflet-touch .leaflet-bar");
-  const tombol = aturan(".leaflet-bar a,\n.leaflet-touch .leaflet-bar a");
-  assert.match(wadah, /border-radius:\s*var\(--sudut-16\)/);
+  const wadah = aturan(".kontrol-zoom");
+  const tombol = aturan(".kontrol-zoom__tombol");
+  assert.match(wadah, /border-radius:\s*var\(--radius-16\)/);
   assert.match(wadah, /box-shadow:\s*var\(--bayang-1\)/);
-  assert.match(tombol, /width:\s*var\(--sentuh\)/);
-  assert.match(tombol, /height:\s*var\(--sentuh\)/);
+  assert.match(tombol, /width:\s*var\(--jarak-48\)/);
+  assert.match(tombol, /height:\s*var\(--jarak-48\)/);
+  assert.doesNotMatch(cssTanpaKomentar, /\.leaflet-bar\b/, "gaya kontrol zoom Leaflet lama sudah dihapus");
 });
 
 test("penanda: 24px di zoom jauh hanya untuk penanda peta, 32px bawaan, warna level tidak diubah", () => {
@@ -424,26 +422,16 @@ test("penanda: 24px di zoom jauh hanya untuk penanda peta, 32px bawaan, warna le
   assert.match(app, /classList\.toggle\("zoom-jauh",\s*Tampilan\.penandaKecil\(peta\.getZoom\(\)\)\)/);
 });
 
-test("font: legenda HP 2x2 memakai kelas .t-label (14px), font ikut token, tombol tutup popup tidak jatuh ke font sistem", () => {
-  const legenda = aturan(".legenda");
-  assert.match(legenda, /grid-template-columns:\s*repeat\(2,\s*max-content\);/, "HP: 2x2");
-  const item = aturan(".legenda-item");
+test("font: legenda memakai kelas .t-* (label 14, kapital, angka, catatan), tombol tutup popup tidak jatuh ke font sistem", () => {
   const tampilan = tanpaKomentar(baca("tampilan.js"));
-  assert.match(tampilan, /"legenda-item t-label"/, "label legenda memakai gaya label 14/16/600");
-  assert.match(tampilan, /"legenda-jumlah t-angka"/, "jumlah di legenda memakai gaya angka");
-  assert.doesNotMatch(item, /font-size|font-weight|line-height/, "ukuran dan bobot dari kelas .t-label, bukan style.css");
-  assert.match(item, /padding:\s*0 8px;/, "padding 8 kiri dan kanan supaya Level I tiga digit muat di 360px");
-  assert.match(aturan(".legenda-pendek"), /white-space:\s*nowrap/, "nama pendek tidak pecah jadi dua baris");
-  const label = aturan(".legenda-label");
-  assert.match(label, /clip-path:\s*inset\(50%\)/, "label utuh hanya untuk pembaca layar di layar sempit");
-  assert.doesNotMatch(label, /display:\s*none/, "display:none menyembunyikan dari pembaca layar juga");
-  const blokLebar = /@media\s*\(min-width:\s*768px\)\s*\{([\s\S]*)$/.exec(cssTanpaKomentar.replace(/\r/g, ""))[1];
-  assert.match(blokLebar, /\.legenda\s*\{\s*grid-template-columns:\s*repeat\(4,\s*max-content\)/, "768px: satu baris, empat kolom");
-  assert.doesNotMatch(blokLebar, /\.legenda-item\s*\{[^}]*font-size/, "ukuran huruf legenda sama di semua layar");
-  const blok960 = /@media\s*\(min-width:\s*960px\)\s*\{([\s\S]*)$/.exec(cssTanpaKomentar.replace(/\r/g, ""));
-  assert.ok(blok960, "harus ada @media (min-width: 960px)");
-  assert.match(blok960[1], /\.legenda-pendek\s*\{\s*display:\s*none;\s*\}/, "960px: label utuh menggantikan nama pendek");
-  assert.match(blok960[1], /\.legenda-label\s*\{[^}]*position:\s*static/, "960px: label utuh terlihat");
+  assert.match(tampilan, /"legenda__label t-kapital"/, "label Level di chip: kapital 12/16");
+  assert.match(tampilan, /"legenda__romawi t-angka"/, "romawi di tile: w800 tabular");
+  assert.match(tampilan, /"legenda__jumlah-tile t-catatan-tebal"/, "jumlah di tile: w600");
+  assert.match(tampilan, /"legenda__nama t-label"/, "nama level di popover: label 14/16");
+  assert.match(tampilan, /"legenda__jumlah t-catatan"/, "jumlah di popover: catatan 12/16");
+  for (const sel of [".legenda__label", ".legenda__tile", ".legenda__nama", ".legenda__jumlah"]) {
+    assert.doesNotMatch(aturan(sel), /font-size|font-weight|line-height/, `${sel}: ukuran dan bobot dari kelas .t-*`);
+  }
 
   const tutup = aturan(".leaflet-container a.leaflet-popup-close-button");
   assert.match(tutup, /font-family:\s*var\(--font-sans\)/, "tanpa ini jatuh ke Tahoma");
@@ -464,14 +452,13 @@ test("gerak: satu set (tekan 120ms, popup 200ms, sheet 320ms) lewat token, tanpa
     assert.match(nilai, /var\(--gerak-(?:tekan|popup|sheet|isi)\)/, `harus memakai token gerak: ${nilai}`);
   }
 
-  // Popup dan legenda sama gaya (durasi popup), sheet dan tirai sama gaya (durasi sheet).
+  // Popup dan popover legenda sama durasi (popup), sheet dan tirai sama gaya (durasi sheet).
   assert.match(aturan(".leaflet-fade-anim .leaflet-popup"), /var\(--gerak-popup\)/);
-  assert.match(cssTanpaKomentar, /\.legenda\s*\{\s*animation:\s*muncul var\(--gerak-popup\) var\(--gerak-ease\)/);
+  assert.match(aturan(".legenda__panel:not([hidden])"), /animation:\s*popover-muncul var\(--gerak-popup\)/);
   assert.match(aturan(".sheet"), /animation:\s*sheet-naik var\(--gerak-sheet\)/);
   assert.match(aturan(".scrim:not([hidden])"), /var\(--gerak-popup\)/);
   for (const sel of [".plakat-ikon", ".sheet-tutup"]) assert.match(aturan(sel), /var\(--gerak-tekan\)/, `${sel} durasi tekan`);
   assert.match(aturan(".dapat-ditekan::before,\n.dapat-ditekan::after"), /transition:\s*opacity var\(--gerak-tekan\)/, "tekan: hanya opacity lapis");
-  assert.match(aturan(".leaflet-bar a,\n.leaflet-touch .leaflet-bar a"), /var\(--gerak-tekan\)/);
 
   // Animasi yang digerakkan JavaScript Leaflet ikut mati lewat opsi peta.
   const app = tanpaKomentar(baca("app.js"));
@@ -592,18 +579,15 @@ test("sheet: tinggi dibatasi supaya plakat tidak tertutup, isi bergulir di dalam
   assert.match(blokLebar[1], /\.sheet\s*\{[^}]*max-height:\s*calc\(100% - 144px\)/);
 });
 
-test("margin tepi layar: zoom 8px di HP dan 16px di PC, legenda tepat di bawah plakat", () => {
-  const dasar = aturan(".leaflet-top.leaflet-right .leaflet-control");
-  assert.match(dasar, /margin:\s*8px 8px 0 0/);
+test("margin tepi layar: zoom dan legenda di --jarak-tepi (16 HP, 24 di 768+), legenda tepat di bawah plakat", () => {
   const css2 = cssTanpaKomentar.replace(/\r/g, "");
-  const blokLebar = /@media\s*\(min-width:\s*768px\)\s*\{([\s\S]*)$/.exec(css2)[1];
-  assert.match(blokLebar, /\.leaflet-top\.leaflet-right \.leaflet-control\s*\{\s*margin:\s*16px 16px 0 0/);
-  // Plakat di --jarak-tepi (16, atau 24 di 768px ke atas) setinggi 48, lalu jarak 8.
-  assert.match(aturan(".lapisan-atas"), /top:\s*72px;\s*left:\s*8px/, "16 + 48 + 8");
-  assert.match(blokLebar, /\.lapisan-atas\s*\{\s*top:\s*80px;\s*left:\s*16px/, "24 + 48 + 8");
-  // Legenda tidak menyentuh tombol zoom: sisa kanan = margin + 48 + margin (64 di HP, 80 di 768px ke atas).
-  assert.match(aturan(".lapisan-atas"), /right:\s*64px/);
-  assert.match(blokLebar, /\.lapisan-atas\s*\{[^}]*right:\s*80px/, "768px ke atas: 16 + 48 + 16, sama dengan paddingPopup");
+  // Zoom kanan atas di jarak tepi, sama dengan plakat di kiri atas.
+  assert.match(aturan(".kontrol-zoom"), /top:\s*var\(--jarak-tepi\);\s*right:\s*var\(--jarak-tepi\)/);
+  // Chip dan popover legenda: tepi + plakat 48 + jarak 8 (72 di HP, 80 di 768+), x sama dengan plakat.
+  for (const sel of [".legenda", ".legenda__panel"]) {
+    assert.match(aturan(sel), /top:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-56\)\);\s*left:\s*var\(--jarak-tepi\)/, sel);
+  }
+  assert.doesNotMatch(css2, /\.lapisan-atas|\.leaflet-top\.leaflet-right/, "posisi lama (margin 8 di HP) sudah dihapus");
   assert.doesNotMatch(css2, /\.chip\b|\.menu-kartu|\.chip-segera|\.menu-tirai/, "CSS chip Menu, kartu fitur, dan tirai lama sudah dihapus");
 });
 
@@ -614,7 +598,8 @@ test("menu terbuka: legenda disembunyikan hanya di layar sempit, dan app.js meng
   assert.equal((css2.match(/\.menu-terbuka/g) || []).length, 1, "aturan hanya ada di blok layar sempit");
 
   const app = tanpaKomentar(baca("app.js"));
-  assert.match(app, /saatUbah:\s*\(terbuka\)\s*=>\s*document\.body\.classList\.toggle\("menu-terbuka",\s*terbuka\)/);
+  assert.match(app, /saatUbah:\s*\(terbuka\)\s*=>\s*\{\s*document\.body\.classList\.toggle\("menu-terbuka",\s*terbuka\);/);
+  assert.match(app, /if \(terbuka && legenda\) legenda\.tutup\(false\);/, "menu terbuka menutup legenda");
 });
 
 test("gerak: reduced-motion mematikan transisi dan animasi sheet, area ketuk 48px", () => {

@@ -179,21 +179,6 @@ body {
 .leaflet-tile-pane { filter: grayscale(0.85) sepia(0.35) hue-rotate(15deg) contrast(0.92) brightness(1.02); }
 [data-tier="hemat"] .leaflet-tile-pane { filter: none; opacity: 0.85; }
 
-/* Lapisan di atas peta: legenda, tepat di bawah plakat atas (plakat 16 + 48 + jarak 8 = 72).
-   Ruang kanan disisakan untuk tombol zoom. */
-.lapisan-atas {
-  position: absolute;
-  top: 72px;
-  left: 8px;
-  right: 64px;
-  z-index: var(--z-atas);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  pointer-events: none;
-}
-
 /* Plakat atas (DESIGN v1.1, 8.1): hamburger 48 + celah 8 (pembatas di tengah) + LOKA 64 +
    kanan 16 = 136 x 48. Border digambar ::after di atas isi, supaya latar tekan hamburger tidak
    menutupinya dan ukuran isi tetap 48 penuh (tanpa dipotong border 1px). */
@@ -487,53 +472,278 @@ body {
   transform: none;
 }
 
-/* Legenda */
-/* HP: 2x2 (tinggi 2 x 48 + 8 = 104), huruf 14px (gaya "label") dan nama pendek (Normal,
-   Waspada, Siaga, Awas) supaya tidak pecah dua baris. Diukur di halaman uji pada 360px: Level I
-   tiga digit lebar legenda 278px, ruang tersedia 288px (360 - 8 kiri - 64 kanan). Padding pil
-   8 kiri dan kanan, bukan 16, karena dengan 16 tiga digit jadi 294px dan tidak muat. Di 320px
-   tidak muat (ruang 248px); huruf tidak dikecilkan.
-   768px: satu baris. 960px: label utuh (lihat blok di bawah). */
+/* Chip legenda (DESIGN v1.1, 8.4): x sama dengan plakat, y = tepi + plakat 48 + jarak 8
+   (72 di HP, 80 di 768+). 272 x 48: padding 8 + "Level" 40 + 4 tile 40 + chevron 16, jarak 8.
+   Di bawah 360 label "Level" disembunyikan, chip jadi 224 (blok 320 di bawah).
+   Wadah memegang latar, garis (::after, seperti plakat), sudut 16, dan bayangan; tombol di
+   dalamnya mengisi penuh supaya area tekan 272 x 48. */
 .legenda {
-  display: grid;
-  grid-template-columns: repeat(2, max-content);
-  justify-content: start;
-  gap: 8px;
+  position: absolute;
+  top: calc(var(--jarak-tepi) + var(--jarak-56));
+  left: var(--jarak-tepi);
+  z-index: var(--z-atas);
+  height: var(--jarak-48);
+  background: var(--warna-permukaan-dasar);
+  border-radius: var(--radius-16);
+  box-shadow: var(--bayang-1);
 }
 
-.legenda-item {
+.legenda[hidden] {
+  display: none;
+}
+
+.legenda::after,
+.kontrol-zoom::after,
+.legenda__panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--warna-garis-halus);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.legenda:has(.legenda__chip:focus-visible) {
+  outline: 2px solid var(--warna-fokus-cincin);
+  outline-offset: 2px;
+}
+
+.legenda__chip {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: var(--sentuh);
-  padding: 0 8px;
-  background: var(--permukaan);
-  border: 1px solid var(--garis);
-  border-radius: var(--sudut-bulat);
-  box-shadow: var(--bayang-1);
+  height: var(--jarak-48);
+  margin: 0;
+  padding: 0 var(--jarak-8);
+  background: none;
+  color: var(--warna-teks-utama);
+  border: 0;
+  border-radius: var(--radius-16);
+  font-family: var(--font-teks);
+  cursor: pointer;
+}
+
+.legenda__chip:focus-visible {
+  outline: none;
+}
+
+/* Terbuka: popover menggantikan chip, chip tetap ada di bawahnya dengan latar tekan. */
+.legenda__chip[aria-expanded="true"]::before {
+  opacity: 1;
+}
+
+.legenda__isi {
+  display: flex;
+  align-items: center;
+  gap: var(--jarak-8);
+}
+
+.legenda__label {
+  width: var(--jarak-40);
+  color: var(--warna-zaitun-600);
+  text-align: left;
+}
+
+/* Tile level: 40 x 32 di chip, 32 x 32 di popover. Sudut 8 (16 - 8). Warna penuh walau
+   jumlahnya 0. Romawi w800 dan jumlah w600, keduanya 12/16 tabular, di tengah. */
+.legenda__tile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--jarak-40);
+  height: var(--jarak-32);
+  border-radius: var(--radius-8);
   font-variant-numeric: tabular-nums;
-  pointer-events: auto;
 }
 
-/* Nama pendek terlihat di layar sempit. Label utuh tersembunyi secara visual tapi tetap
-   dibaca pembaca layar (pola sama dengan .info-label di strip sumber), tampil dari 960px. */
-.legenda-pendek {
-  flex: 1;
-  white-space: nowrap;
+/* Pemisah romawi dan jumlah ("I 42") adalah spasi teks, bukan jarak layout. */
+.legenda__jumlah-tile::before {
+  content: "\00a0";
 }
 
-.legenda-label {
+.legenda__tile--baris {
+  width: var(--jarak-32);
+}
+
+.legenda__tile--1 { background: var(--warna-level-1-latar); color: var(--warna-level-1-teks); }
+.legenda__tile--2 { background: var(--warna-level-2-latar); color: var(--warna-level-2-teks); }
+.legenda__tile--3 { background: var(--warna-level-3-latar); color: var(--warna-level-3-teks); }
+.legenda__tile--4 { background: var(--warna-level-4-latar); color: var(--warna-level-4-teks); }
+
+.legenda__chevron,
+.legenda__tutup svg,
+.kontrol-zoom__tombol svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.legenda__chevron {
+  color: var(--warna-zaitun-700);
+}
+
+/* Legenda terbuka (8.5): popover 272 x 256 di posisi chip, sudut 24, padding 8.
+   Kepala 48 (judul + tombol tutup 48) + 4 baris 48 + padding 8 + 8 = 256.
+   Di atas scrim, seperti menu utilitas. Bayangan bayang-2 seperti popover menu. */
+.legenda__panel {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  top: calc(var(--jarak-tepi) + var(--jarak-56));
+  left: var(--jarak-tepi);
+  z-index: var(--z-popover);
+  width: 272px;
+  padding: var(--jarak-8);
+  background: var(--warna-permukaan-dasar);
+  border-radius: var(--radius-24);
+  box-shadow: var(--bayang-2);
+  transform-origin: top left;
 }
 
-.legenda-kosong .legenda-label,
-.legenda-kosong .legenda-jumlah {
-  color: var(--teks-redup);
+.legenda__panel:not([hidden]) {
+  animation: popover-muncul var(--gerak-popup) var(--kurva-standar);
+}
+
+.legenda__panel[hidden] {
+  display: none;
+}
+
+.legenda__kepala {
+  display: flex;
+  align-items: center;
+  height: var(--jarak-48);
+}
+
+/* Judul sejajar dengan tile di baris (padding baris 8). */
+.legenda__judul {
+  flex: 1;
+  margin: 0;
+  padding-left: var(--jarak-8);
+  color: var(--warna-zaitun-600);
+}
+
+/* Tombol tutup 48, sudut 16 (24 - 8). */
+.legenda__tutup {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--jarak-48);
+  height: var(--jarak-48);
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: var(--warna-zaitun-900);
+  border: 0;
+  border-radius: var(--radius-16);
+  cursor: pointer;
+}
+
+.legenda__tutup:focus-visible {
+  outline: 2px solid var(--warna-fokus-cincin);
+  outline-offset: -2px;
+}
+
+.legenda__daftar {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Baris 48, sudut 16 (24 - 8), padding 8. Tidak bisa diketuk: tanpa latar tekan. */
+.legenda__baris {
+  display: flex;
+  align-items: center;
+  height: var(--jarak-48);
+  padding: 0 var(--jarak-8);
+  border-radius: var(--radius-16);
+}
+
+.legenda__nama {
+  flex: 1;
+  margin-left: var(--jarak-16);
+  color: var(--warna-zaitun-900);
+}
+
+.legenda__jumlah {
+  flex: none;
+  margin-left: var(--jarak-8);
+  color: var(--warna-zaitun-600);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Kontrol zoom (8.3): 48 x 96, kanan atas di jarak tepi. Dua tombol 48 tanpa padding,
+   pemisah 1px zaitun-200 selebar 24 di tengah. Sudut 16 di sudut luar, 0 di sudut tengah. */
+.kontrol-zoom {
+  position: absolute;
+  top: var(--jarak-tepi);
+  right: var(--jarak-tepi);
+  z-index: var(--z-atas);
+  display: flex;
+  flex-direction: column;
+  width: var(--jarak-48);
+  background:
+    linear-gradient(var(--warna-garis-halus), var(--warna-garis-halus)) center / var(--jarak-24) 1px no-repeat,
+    var(--warna-permukaan-dasar);
+  border-radius: var(--radius-16);
+  box-shadow: var(--bayang-1);
+}
+
+.kontrol-zoom__tombol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--jarak-48);
+  height: var(--jarak-48);
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: var(--warna-zaitun-900);
+  border: 0;
+  cursor: pointer;
+}
+
+.kontrol-zoom__tombol:first-child {
+  border-radius: var(--radius-16) var(--radius-16) 0 0;
+}
+
+.kontrol-zoom__tombol:last-child {
+  border-radius: 0 0 var(--radius-16) var(--radius-16);
+}
+
+.kontrol-zoom__tombol:focus-visible {
+  outline: 2px solid var(--warna-fokus-cincin);
+  outline-offset: -2px;
+}
+
+/* Nonaktif di minZoom 4 atau maxZoom 16: ikon zaitun-500 (masih terlihat), tanpa tekan. */
+.kontrol-zoom__tombol[aria-disabled="true"] {
+  color: var(--warna-zaitun-500);
+  cursor: default;
+}
+
+.kontrol-zoom__tombol[aria-disabled="true"]::before,
+.kontrol-zoom__tombol[aria-disabled="true"]::after {
+  opacity: 0;
+}
+
+/* Hemat (19.3, 15.4): bayangan tipis + garis kuat, popover hanya memudar. */
+[data-tier="hemat"] .legenda,
+[data-tier="hemat"] .kontrol-zoom,
+[data-tier="hemat"] .legenda__panel {
+  box-shadow: var(--bayang-hemat);
+}
+
+[data-tier="hemat"] .legenda::after,
+[data-tier="hemat"] .kontrol-zoom::after,
+[data-tier="hemat"] .legenda__panel::after {
+  border-color: var(--warna-garis-kuat);
+}
+
+[data-tier="hemat"] .legenda__panel:not([hidden]) {
+  animation: muncul var(--gerak-isi) var(--kurva-standar);
 }
 
 /* Lingkaran angka level (marker, legenda, popup) */
@@ -582,69 +792,6 @@ body {
 .wadah-penanda:focus-visible .penanda {
   outline: 3px solid var(--utama);
   outline-offset: 2px;
-}
-
-/* Margin tepi layar seragam: 8px di HP, 16px di PC (lihat blok 768px). Tombol zoom
-   Leaflet bawaannya 10px, disamakan di sini. */
-.leaflet-top.leaflet-right .leaflet-control {
-  margin: 8px 8px 0 0;
-}
-
-/* Kontrol zoom Leaflet ikut gaya desain: tombol 48px, sudut 16, bayangan bayang-1.
-   Selektor diulang dengan .leaflet-touch supaya menang atas leaflet.css. */
-.leaflet-bar,
-.leaflet-touch .leaflet-bar {
-  overflow: hidden;
-  background: var(--permukaan);
-  border: 0;
-  outline: 1px solid var(--garis);
-  outline-offset: -1px;
-  border-radius: var(--sudut-16);
-  box-shadow: var(--bayang-1);
-}
-
-.leaflet-bar a,
-.leaflet-touch .leaflet-bar a {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--sentuh);
-  height: var(--sentuh);
-  background: var(--permukaan);
-  color: var(--teks);
-  border-bottom: 1px solid var(--garis);
-  /* Tanda + dan - adalah ikon, bukan teks, jadi tidak memakai kelas .t-*. */
-  font: 400 24px/1 var(--font-sans);
-  transition: background-color var(--gerak-tekan) var(--gerak-ease);
-}
-
-.leaflet-bar a:hover,
-.leaflet-touch .leaflet-bar a:hover {
-  background: var(--latar);
-}
-
-.leaflet-bar a:last-child,
-.leaflet-touch .leaflet-bar a:last-child {
-  border-bottom: 0;
-}
-
-.leaflet-bar a:first-child,
-.leaflet-bar a:last-child,
-.leaflet-touch .leaflet-bar a:first-child,
-.leaflet-touch .leaflet-bar a:last-child {
-  border-radius: 0;
-}
-
-.leaflet-bar a.leaflet-disabled,
-.leaflet-touch .leaflet-bar a.leaflet-disabled {
-  background: var(--permukaan);
-  color: var(--zaitun-300);
-  cursor: default;
-}
-
-.leaflet-bar a:focus-visible {
-  outline: 3px solid var(--utama);
-  outline-offset: -3px;
 }
 
 /* Popup: kartu melayang. Sudut luar 24, padding 16, jadi sudut kotak di dalamnya 8. */
@@ -1150,14 +1297,9 @@ body {
   outline-offset: 2px;
 }
 
-/* Gerak, satu set: tekan 120ms, popup 200ms, sheet 320ms. Legenda muncul dengan gaya
-   yang sama dengan popup (pudar masuk 200ms), scrim juga memudar 200ms. */
+/* Gerak, satu set: tekan 120ms, popup 200ms, sheet 320ms. Scrim memudar 200ms. */
 .leaflet-fade-anim .leaflet-popup {
   transition: opacity var(--gerak-popup) var(--gerak-ease);
-}
-
-.legenda {
-  animation: muncul var(--gerak-popup) var(--gerak-ease);
 }
 
 .scrim:not([hidden]) {
@@ -1209,19 +1351,6 @@ body {
 
 /* Tablet dan PC */
 @media (min-width: 768px) {
-  /* Kanan disisakan 80 = 16 + 48 (tombol zoom) + 16, sama dengan paddingPopup, supaya legenda
-     tidak menyentuh tombol zoom. */
-  /* Plakat mulai di 24, jadi legenda di 24 + 48 + 8 = 80. */
-  .lapisan-atas {
-    top: 80px;
-    left: 16px;
-    right: 80px;
-  }
-
-  .leaflet-top.leaflet-right .leaflet-control {
-    margin: 16px 16px 0 0;
-  }
-
   /* Di layar lebar sheet melayang di kiri bawah, semua sudutnya bulat. Header PC
      berakhir di y=120 (16 + 48 + 8 + 48), jadi sisakan 144 = 120 + 8 + 16 bawah. */
   .sheet {
@@ -1240,11 +1369,6 @@ body {
     right: auto;
     bottom: 16px;
   }
-
-  /* Satu baris (tinggi 48), jadi padding atas layar lebar 128 tetap cukup. */
-  .legenda {
-    grid-template-columns: repeat(4, max-content);
-  }
 }
 
 /* PC (21): menu tanpa scrim gelap. Scrim tetap ada tapi transparan, supaya ketuk di luar menu
@@ -1255,27 +1379,16 @@ body {
   }
 }
 
-/* Label utuh persis seperti MAGMA butuh sekitar 920px untuk empat pil dalam satu baris
-   (dengan margin kiri 16 dan kanan 80), jadi baru tampil dari 960px. Di bawahnya nama pendek. */
-@media (min-width: 960px) {
-  .legenda {
-    grid-template-columns: repeat(4, auto);
+/* PC (9.11): legenda terbuka tanpa scrim gelap. Scrim transparan tetap menangkap ketuk di luar. */
+@media (min-width: 1024px) {
+  .scrim-legenda {
+    background: transparent;
   }
+}
 
-  .legenda-item {
-    padding: 0 16px;
-  }
-
-  .legenda-pendek {
+/* Lebar di bawah 360: label "Level" disembunyikan, chip 224 (5.1, 5.3). Ke zoom tersisa 16. */
+@media (max-width: 359.98px) {
+  .legenda__label {
     display: none;
-  }
-
-  .legenda-label {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-    flex: 1;
   }
 }
