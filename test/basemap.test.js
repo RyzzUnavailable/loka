@@ -25,7 +25,7 @@ function aturanCss(kode) {
   return hasil;
 }
 
-const BATAS = [[-15, 90], [10, 145]];
+const BATAS = [[-25, 80], [20, 155]]; // maxBounds sejak U6: Indonesia + margin 10 derajat
 const FILTER_71 = "grayscale(0.85) sepia(0.35) hue-rotate(15deg) contrast(0.92) brightness(1.02)";
 
 test("basemap: filter 7.1 hanya di .leaflet-tile-pane, tidak di #peta, img, atau tempat lain", () => {
@@ -33,8 +33,14 @@ test("basemap: filter 7.1 hanya di .leaflet-tile-pane, tidak di #peta, img, atau
   const pakaiFilter = semua.filter((a) => /(^|;|\s)filter\s*:/.test(a.isi));
   const filterAktif = pakaiFilter.filter((a) => !/filter\s*:\s*none/.test(a.isi));
 
-  assert.deepEqual(filterAktif.map((a) => a.selector), [".leaflet-tile-pane"], "filter aktif hanya boleh di tile pane");
+  assert.deepEqual(
+    filterAktif.map((a) => a.selector),
+    [".leaflet-tile-pane", ".leaflet-container.krb-aktif .leaflet-tile-pane"],
+    "filter aktif hanya boleh di tile pane (biasa dan saat KRB menyala)"
+  );
   assert.ok(filterAktif[0].isi.includes(FILTER_71), "nilai filter harus persis 7.1");
+  assert.ok(filterAktif[1].isi.includes(FILTER_71), "KRB menyala: resep 7.1 tetap, lalu ditambah saturate dan brightness");
+  assert.match(filterAktif[1].isi, /saturate\(var\(--basemap-krb-saturasi\)\)\s*brightness\(var\(--basemap-krb-cerah\)\)/);
   for (const a of pakaiFilter) {
     assert.match(a.selector, /\.leaflet-tile-pane$/, `${a.selector} memakai filter`);
   }
@@ -67,10 +73,32 @@ test("app.js: opsi peta per tier (19.3) dan batas zoom 4 sampai 16 (7.2)", () =>
   for (const opsi of ["zoomAnimation", "fadeAnimation", "markerZoomAnimation"]) {
     assert.match(app, new RegExp(opsi + ":\\s*animasiPeta,"), opsi);
   }
-  assert.match(app, /minZoom:\s*4,/);
-  assert.doesNotMatch(app, /minZoom:\s*3\b/, "nilai lama minZoom 3");
-  assert.match(app, /maxBounds:\s*\[\[-15, 90\], \[10, 145\]\],/);
-  assert.match(app, /maxBoundsViscosity:\s*0\.8,/);
+  assert.match(app, /const ZOOM_MIN = 3;/);
+  assert.match(app, /const ZOOM_MAKS = 19;/, "batas tile OSM");
+  assert.match(app, /const ZOOM_MIN_AWAL = 4;/);
+  assert.match(app, /minZoom:\s*ZOOM_MIN_AWAL,/, "fitBounds awal tetap memakai batas bawah 4");
+  assert.match(app, /maxZoom:\s*ZOOM_MAKS,/);
+  assert.match(app, /\}\)\.fitBounds\(BATAS_INDONESIA\);\s*peta\.setMinZoom\(ZOOM_MIN\);/, "dilonggarkan ke 3 setelah fitBounds awal");
+  assert.match(app, /peta\.setMinZoom\(ZOOM_MIN_AWAL\);\s*peta\.fitBounds\([\s\S]*?peta\.setMinZoom\(ZOOM_MIN\);/, "penyesuaian ke gunung tidak memperbesar cakupan awal");
+  assert.match(app, /const BATAS_GESER = \[\[-25, 80\], \[20, 155\]\];/);
+  assert.match(app, /maxBounds:\s*BATAS_GESER,/);
+  assert.match(app, /maxBoundsViscosity:\s*0\.5,/, "tepi empuk, tidak mengunci keras");
+  assert.doesNotMatch(app, /zoomSnap|zoomDelta/, "zoomSnap dan zoomDelta tetap bawaan Leaflet (1)");
+});
+
+test("batas geser: margin 8 sampai 10 derajat dari batas lama di tiap sisi, tetap berpusat di Indonesia", () => {
+  const app = baca("app.js");
+  const m = app.match(/const BATAS_INDONESIA = \[\[(-?[\d.]+), (-?[\d.]+)\], \[(-?[\d.]+), (-?[\d.]+)\]\];/).slice(1).map(Number);
+  const g = app.match(/const BATAS_GESER = \[\[(-?[\d.]+), (-?[\d.]+)\], \[(-?[\d.]+), (-?[\d.]+)\]\];/).slice(1).map(Number);
+  const lama = [-15, 90, 10, 145]; // maxBounds sebelum U6
+  const margin = [lama[0] - g[0], lama[1] - g[1], g[2] - lama[2], g[3] - lama[3]];
+  for (const x of margin) assert.ok(x >= 8 && x <= 10, `margin ${x} derajat di luar 8 sampai 10`);
+  assert.ok(g[0] <= m[0] && g[1] <= m[1] && g[2] >= m[2] && g[3] >= m[3], "BATAS_INDONESIA di dalam batas geser");
+  // Pusat batas geser dekat pusat Indonesia (selisih tidak lebih dari 5 derajat).
+  const pusat = (a) => [(a[0] + a[2]) / 2, (a[1] + a[3]) / 2];
+  const [pg, pi] = [pusat(g), pusat(m)];
+  assert.ok(Math.abs(pg[0] - pi[0]) <= 5 && Math.abs(pg[1] - pi[1]) <= 5, "berpusat di Indonesia");
+  assert.deepEqual(g, [BATAS[0][0], BATAS[0][1], BATAS[1][0], BATAS[1][1]], "sama dengan BATAS di tes ini");
 });
 
 test("app.js: opsi tile OSM per tier (19.3), tanpa crossOrigin dan tanpa penyedia lain", () => {
@@ -82,7 +110,7 @@ test("app.js: opsi tile OSM per tier (19.3), tanpa crossOrigin dan tanpa penyedi
   assert.match(t, /^"https:\/\/tile\.openstreetmap\.org\/\{z\}\/\{x\}\/\{y\}\.png"/);
   assert.match(t, /tileSize:\s*256,/);
   assert.match(t, /detectRetina:\s*false,/);
-  assert.match(t, /maxZoom:\s*16,/);
+  assert.match(t, /maxZoom:\s*ZOOM_MAKS,/);
   assert.match(t, /updateWhenIdle:\s*!penuh,/);
   assert.match(t, /updateWhenZooming:\s*false,/);
   assert.match(t, /keepBuffer:\s*hemat \? 1 : 2,/);

@@ -176,6 +176,15 @@ body {
 .leaflet-tile-pane { filter: grayscale(0.85) sepia(0.35) hue-rotate(15deg) contrast(0.92) brightness(1.02); }
 [data-tier="hemat"] .leaflet-tile-pane { filter: none; opacity: 0.85; }
 
+/* Layer KRB menyala (U6): basemap diredupkan supaya KRB menonjol. Hanya tile pane yang berubah;
+   KRB ada di pane sendiri (krb.js) dengan opasitas penuh dan tanpa filter, jadi warnanya tetap
+   sama dengan legenda resmi. Hemat: tanpa filter, cukup opacity lebih rendah. */
+.leaflet-container.krb-aktif .leaflet-tile-pane {
+  filter: grayscale(0.85) sepia(0.35) hue-rotate(15deg) contrast(0.92) brightness(1.02)
+    saturate(var(--basemap-krb-saturasi)) brightness(var(--basemap-krb-cerah));
+}
+[data-tier="hemat"] .leaflet-container.krb-aktif .leaflet-tile-pane { filter: none; opacity: var(--basemap-krb-opacity-hemat); }
+
 /* Plakat atas (DESIGN v1.1, 8.1): 144 x 48 (--lebar-plakat) tanpa padding. Hamburger 48, pembatas 4
    (garis 1px di tengah, x 50), lalu LOKA mengisi sisanya dan dipusatkan. Ukuran tinta diukur dari
    tangkapan layar: tepi kiri ke tinta hamburger 15, tinta LOKA ke tepi kanan 15,5; hamburger ke
@@ -718,13 +727,17 @@ body {
 
 .legenda__nama {
   flex: 1;
-  margin-left: var(--jarak-16);
+  min-width: 0;
+  margin-left: var(--jarak-8);
   color: var(--warna-zaitun-900);
+  white-space: nowrap;
 }
 
+/* Teks jumlah memakai .t-catatan-tetap (12/16 di semua lebar), jadi "Level II (Waspada)" tetap satu baris. */
 .legenda__jumlah {
   flex: none;
   margin-left: var(--jarak-8);
+  white-space: nowrap;
   color: var(--warna-zaitun-600);
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -871,18 +884,27 @@ body {
   outline-offset: 2px;
 }
 
+/* Kartu 272 (sama dengan chip legenda), padding 16, jarak antar isi 8. Gambar legenda tidak diperbesar
+   dan tidak lebih lebar dari kartu; kalau tinggi melebihi 240 kartu bergulir di dalam. */
 .kontrol-krb__info {
   position: absolute;
   top: calc(100% + var(--jarak-8));
   right: 0;
-  width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--jarak-8);
+  width: 272px;
   max-width: calc(100vw - var(--jarak-tepi) - var(--jarak-tepi));
-  padding: var(--jarak-8);
+  padding: var(--jarak-16);
   background: var(--warna-permukaan-dasar);
   color: var(--warna-teks-redup);
   border: 1px solid var(--warna-garis-halus);
   border-radius: var(--radius-16);
   box-shadow: var(--bayang-1);
+}
+
+.kontrol-krb__judul {
+  color: var(--warna-zaitun-900);
 }
 
 .kontrol-krb__catatan {
@@ -892,10 +914,6 @@ body {
 .kontrol-krb__legenda {
   max-height: 240px;
   overflow: auto;
-}
-
-.kontrol-krb__legenda:not(:empty) {
-  margin-top: var(--jarak-8);
 }
 
 .kontrol-krb__legenda img {

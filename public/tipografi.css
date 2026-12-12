@@ -12,6 +12,7 @@
 .t-label,
 .t-catatan,
 .t-catatan-tebal,
+.t-catatan-tetap,
 .t-kapital,
 .t-angka,
 .t-angka-tebal,
@@ -89,6 +90,15 @@
   line-height: 1rem;
   font-weight: var(--bobot-tebal);
   letter-spacing: 0.01em;
+}
+
+/* 12/16, 400, tetap di semua lebar (jumlah di legenda terbuka: tidak ikut naik di 768+ supaya nama level satu baris) */
+.t-catatan-tetap {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: var(--bobot-biasa);
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
 }
 
 /* 12/16, 800, huruf kapital */

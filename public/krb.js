@@ -12,6 +12,11 @@
   "use strict";
 
   const ATRIBUSI = "MAGMA Indonesia, PVMBG";
+  // Layer KRB punya pane sendiri di atas tile pane (z 200) dan di bawah marker. Filter basemap
+  // dipasang di tile pane, jadi warna KRB tidak pernah ikut berubah. Kelas di wadah peta meredupkan basemap.
+  const PANE = "krb";
+  const PANE_Z = 250;
+  const KELAS_AKTIF = "krb-aktif";
 
   const adaKrb = (konfig) =>
     Boolean(konfig && konfig.krb && typeof konfig.krb.url === "string" && typeof konfig.krb.layer === "string" && konfig.krb.url && konfig.krb.layer);
@@ -25,7 +30,8 @@
       transparent: true,
       version: "1.1.1",
       tiled: true,
-      opacity: 0.6,
+      opacity: 1,
+      pane: PANE,
       attribution: ATRIBUSI,
       keepBuffer: 1,
       updateWhenZooming: false,
@@ -54,8 +60,10 @@
 
     function nyalakan() {
       if (lapisan) return;
+      if (!peta.getPane(PANE)) peta.createPane(PANE).style.zIndex = String(PANE_Z);
       lapisan = L.tileLayer.wms(konfig.krb.url, opsi);
       lapisan.addTo(peta);
+      peta.getContainer().classList.add(KELAS_AKTIF);
       tombol.setAttribute("aria-pressed", "true");
       info.hidden = false;
       const gambar = dokumen.createElement("img");
@@ -72,6 +80,7 @@
       if (!lapisan) return;
       peta.removeLayer(lapisan);
       lapisan = null;
+      peta.getContainer().classList.remove(KELAS_AKTIF);
       tombol.setAttribute("aria-pressed", "false");
       info.hidden = true;
       while (wadahLegenda.firstChild) wadahLegenda.removeChild(wadahLegenda.firstChild);
@@ -93,5 +102,5 @@
     }
   }
 
-  return { ATRIBUSI, buatOpsiWms, buatUrlLegenda, pasang, muatKonfigurasi };
+  return { ATRIBUSI, PANE, PANE_Z, KELAS_AKTIF, buatOpsiWms, buatUrlLegenda, pasang, muatKonfigurasi };
 });

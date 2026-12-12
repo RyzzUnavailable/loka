@@ -23,6 +23,7 @@ const TABEL_43 = {
   "t-label": [14, 16, 600, "0.005em"],
   "t-catatan": [12, 16, 400, "0.01em"],
   "t-catatan-tebal": [12, 16, 600, "0.01em"],
+  "t-catatan-tetap": [12, 16, 400, "0.01em"], // U6: tetap di 768+ (jumlah di legenda terbuka)
   "t-kapital": [12, 16, 800, "0.08em"],
   "t-angka": [12, 16, 800, "0"],
   "t-angka-tebal": [12, 16, 600, "0"],
@@ -145,7 +146,7 @@ const bacaPublik = (n) => fs.readFileSync(path.join(PUBLIC, n), "utf8");
 // Kelas elemen -> kelas .t-* yang dipasang (sumber markup).
 const PASANGAN = [
   ["tampilan.js", "legenda__nama", "t-label"],
-  ["tampilan.js", "legenda__jumlah", "t-catatan"],
+  ["tampilan.js", "legenda__jumlah", "t-catatan-tetap"],
   ["tampilan.js", "legenda__label", "t-kapital"],
   ["tampilan.js", "legenda__romawi", "t-angka"],
   // Sejak P0 langkah 11a popup diganti sheet gunung (sheet.js).

@@ -117,8 +117,10 @@
            Default mati. Layer dan gambar legenda baru dibuat krb.js saat tombol dinyalakan. -->
       <div id="krb" class="kontrol-krb" hidden>
         <button id="krb-tombol" class="kontrol-krb__tombol dapat-ditekan" type="button" aria-pressed="false" aria-label="Layer KRB gunung api" data-tip="Layer KRB gunung api: nyalakan atau matikan" data-tip-sisi="kiri"><span class="t-label">KRB</span></button>
-        <div id="krb-info" class="kontrol-krb__info" hidden>
-          <p class="kontrol-krb__catatan t-catatan">Layer KRB: MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi PVMBG.</p>
+        <div id="krb-info" class="kontrol-krb__info" role="group" aria-labelledby="krb-judul" hidden>
+          <h2 id="krb-judul" class="kontrol-krb__judul t-label">Kawasan Rawan Bencana gunung api</h2>
+          <p class="kontrol-krb__catatan t-catatan-tetap">Arti kode dan warna mengikuti legenda resmi layer. LOKA tidak menafsirkannya ulang.</p>
+          <p class="kontrol-krb__catatan t-catatan-tetap">Layer KRB: MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi PVMBG.</p>
           <div id="krb-legenda" class="kontrol-krb__legenda"></div>
         </div>
       </div>

@@ -469,7 +469,7 @@ test("font: legenda memakai kelas .t-* (label 14, kapital, angka, catatan), gaya
   assert.match(tampilan, /"legenda__romawi t-angka"/, "romawi di tile: w800 tabular");
   assert.match(tampilan, /"legenda__jumlah-tile t-angka-tebal"/, "jumlah di tile: w600");
   assert.match(tampilan, /"legenda__nama t-label"/, "nama level di popover: label 14/16");
-  assert.match(tampilan, /"legenda__jumlah t-catatan"/, "jumlah di popover: catatan 12/16");
+  assert.match(tampilan, /"legenda__jumlah t-catatan-tetap"/, "jumlah di popover: catatan 12/16 tetap di semua lebar (U6)");
   for (const sel of [".legenda__label", ".legenda__tile", ".legenda__nama", ".legenda__jumlah"]) {
     assert.doesNotMatch(aturan(sel), /font-size|font-weight|line-height/, `${sel}: ukuran dan bobot dari kelas .t-*`);
   }

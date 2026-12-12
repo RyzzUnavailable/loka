@@ -94,7 +94,7 @@
       tile.setAttribute("aria-hidden", "true");
       li.appendChild(tile);
       li.appendChild(el(dokumen, "span", "legenda__nama t-label", Gunung.labelLevel(level)));
-      li.appendChild(el(dokumen, "span", "legenda__jumlah t-catatan", jumlahLevel(hitung, level) + " gunung"));
+      li.appendChild(el(dokumen, "span", "legenda__jumlah t-catatan-tetap", jumlahLevel(hitung, level) + " gunung"));
       ul.appendChild(li);
     }
     return ul;

@@ -26,8 +26,8 @@ function petaPalsu(zoom) {
     panggilan: [],
     penangan: {},
     getZoom: () => peta.zoom,
-    getMinZoom: () => 4,
-    getMaxZoom: () => 16,
+    getMinZoom: () => 3,
+    getMaxZoom: () => 19,
     zoomIn() {
       peta.panggilan.push("in");
       peta.zoom += 1;
@@ -96,22 +96,22 @@ test("zoom: satu ketukan satu level lewat zoomIn dan zoomOut", () => {
   assert.equal(peta.zoom, 7);
 });
 
-test("zoom: nonaktif di minZoom 4 dan maxZoom 16 (aria-disabled), ketukan diabaikan", () => {
-  const bawah = siapkanZoom(4);
+test("zoom: nonaktif di minZoom 3 dan maxZoom 19 (aria-disabled), ketukan diabaikan", () => {
+  const bawah = siapkanZoom(3);
   assert.equal(bawah.keluar.getAttribute("aria-disabled"), "true");
   assert.equal(bawah.masuk.getAttribute("aria-disabled"), "false");
   bawah.keluar.picu("click");
-  assert.deepEqual(bawah.peta.panggilan, [], "di zoom 4 tombol - tidak memanggil zoomOut");
+  assert.deepEqual(bawah.peta.panggilan, [], "di zoom 3 tombol - tidak memanggil zoomOut");
 
-  const atas = siapkanZoom(15);
+  const atas = siapkanZoom(18);
   assert.equal(atas.masuk.getAttribute("aria-disabled"), "false");
   atas.masuk.picu("click");
-  assert.equal(atas.peta.zoom, 16);
+  assert.equal(atas.peta.zoom, 19);
   assert.equal(atas.masuk.getAttribute("aria-disabled"), "true", "status diperbarui setelah zoomend");
   atas.masuk.picu("click");
   assert.deepEqual(atas.peta.panggilan, ["in"]);
   atas.keluar.picu("click");
-  assert.equal(atas.masuk.getAttribute("aria-disabled"), "false", "kembali aktif setelah turun dari 16");
+  assert.equal(atas.masuk.getAttribute("aria-disabled"), "false", "kembali aktif setelah turun dari 19");
 });
 
 // ---- Legenda: struktur ----
@@ -177,7 +177,7 @@ test("legenda CSS: morph satu wadah 272 x 48 ke 272 x 256, sudut 16, hanya ukura
   assert.match(aturan(".legenda__baris"), /height:\s*var\(--jarak-48\)/);
   assert.match(aturan(".legenda__baris"), /border-radius:\s*var\(--radius-8\)/, "16 - 8 = 8");
   assert.match(aturan(".legenda__tutup"), /width:\s*var\(--jarak-48\);\s*height:\s*var\(--jarak-48\)/);
-  assert.match(aturan(".legenda__nama"), /margin-left:\s*var\(--jarak-16\)/, "tile ke nama 16");
+  assert.match(aturan(".legenda__nama"), /margin-left:\s*var\(--jarak-8\)/, "tile ke nama 8 (U6, supaya Level II (Waspada) satu baris)");
   // Panel tidak memakai animasi popover lama dan tidak ada opacity yang dianimasikan untuk isinya.
   assert.doesNotMatch(css, /\.legenda__panel:not\(\[hidden\]\)|\.legenda__panel\[hidden\]/);
   assert.doesNotMatch(p, /opacity|transition|animation/);

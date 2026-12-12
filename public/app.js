@@ -112,6 +112,12 @@
   const JEDA_MUAT_KOSONG_MS = 15 * 1000; // belum ada data: coba lebih sering
   const TIMEOUT_MS = 10 * 1000;
   const BATAS_INDONESIA = [[-11.5, 94.5], [6.5, 141.5]];
+  // Batas geser (U6): Indonesia ditambah margin 10 derajat di tiap sisi, tetap berpusat di Indonesia.
+  const BATAS_GESER = [[-25, 80], [20, 155]];
+  // Zoom keluar sampai 3 (seluruh kepulauan plus sekitarnya di HP dan PC), zoom masuk sampai 19 (batas tile OSM).
+  const ZOOM_MIN = 3;
+  const ZOOM_MIN_AWAL = 4; // batas bawah hanya untuk penyesuaian tampilan awal, supaya zoom awal sama seperti sebelum U6
+  const ZOOM_MAKS = 19;
 
   function tampilkanPesan(teks) {
     elPesan.textContent = teks;
@@ -151,13 +157,15 @@
     zoomAnimation: animasiPeta,
     fadeAnimation: animasiPeta,
     markerZoomAnimation: animasiPeta,
-    // Zoom 4 sampai 16 (7.2): di atas 16 jalan dan bangunan terlalu ramai untuk cek gunung.
-    minZoom: 4,
-    maxZoom: 16,
-    // Indonesia dengan sedikit ruang. Semua gunung harus di dalam batas ini (dites).
-    maxBounds: [[-15, 90], [10, 145]],
-    maxBoundsViscosity: 0.8,
+    // Zoom 3 sampai 19 (7.2). Batas bawah 4 hanya dipakai saat tampilan awal (fitBounds), lalu jadi 3.
+    minZoom: ZOOM_MIN_AWAL,
+    maxZoom: ZOOM_MAKS,
+    // Indonesia dengan margin 10 derajat. Semua gunung harus di dalam batas ini (dites).
+    // Viscosity 0.5: tepi terasa empuk, tidak mengunci keras.
+    maxBounds: BATAS_GESER,
+    maxBoundsViscosity: 0.5,
   }).fitBounds(BATAS_INDONESIA);
+  peta.setMinZoom(ZOOM_MIN);
   if (kurangiGerak) {
     // Kurangi gerakan selalu menang, juga kalau tier dipilih manual (10.4): semua geser peta,
     // termasuk geser ke gunung terpilih, tanpa animasi.
@@ -175,7 +183,7 @@
   const lapisanTile = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     tileSize: 256,
     detectRetina: false,
-    maxZoom: 16,
+    maxZoom: ZOOM_MAKS,
     updateWhenIdle: !penuh,
     updateWhenZooming: false,
     keepBuffer: hemat ? 1 : 2,
@@ -797,10 +805,12 @@
     if (sudahMenyesuaikan || hasil.gunung.length === 0) return;
     sudahMenyesuaikan = true;
     const titik = hasil.gunung.map((g) => [g.lat, g.lon]);
+    peta.setMinZoom(ZOOM_MIN_AWAL);
     peta.fitBounds(
       L.latLngBounds(titik),
       Object.assign({ maxZoom: 8, animate: !kurangiGerak }, paddingAwal())
     );
+    peta.setMinZoom(ZOOM_MIN);
   }
 
   // Gambar ulang hanya kalau data baru. Sheet yang sedang terbuka tetap terbuka dengan isi baru.

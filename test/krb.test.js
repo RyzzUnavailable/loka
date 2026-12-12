@@ -32,7 +32,8 @@ test("buatOpsiWms: opsi lengkap sesuai ketentuan", () => {
     transparent: true,
     version: "1.1.1",
     tiled: true,
-    opacity: 0.6,
+    opacity: 1,
+    pane: "krb",
     attribution: "MAGMA Indonesia, PVMBG",
     keepBuffer: 1,
     updateWhenZooming: false,
@@ -120,9 +121,19 @@ function rakit(konfig) {
       },
     },
   };
-  const peta = { tambah: (l) => dipasang.add(l), removeLayer: (l) => dipasang.delete(l) };
+  const kelas = new Set();
+  const pane = { style: {} };
+  const panes = {};
+  const wadahPeta = { classList: { add: (k) => kelas.add(k), remove: (k) => kelas.delete(k) } };
+  const peta = {
+    tambah: (l) => dipasang.add(l),
+    removeLayer: (l) => dipasang.delete(l),
+    getPane: (n) => panes[n],
+    createPane: (n) => (panes[n] = pane),
+    getContainer: () => wadahPeta,
+  };
   const kendali = Krb.pasang({ dokumen, peta, L, konfig, wadah, tombol, info, wadahLegenda });
-  return { kendali, wadah, tombol, info, wadahLegenda, dibuat, dipasang };
+  return { kendali, wadah, tombol, info, wadahLegenda, dibuat, dipasang, kelas, pane, panes };
 }
 
 test("tombol tidak muncul dan tidak ada layer kalau krb null", () => {
@@ -165,6 +176,71 @@ test("dimatikan: layer dilepas, legenda dan keterangan hilang; nyala lagi membua
   r.tombol.picu("click");
   assert.equal(r.dibuat.length, 2);
   assert.equal(r.dipasang.size, 1);
+});
+
+test("KRB: pane sendiri di atas tile pane, opasitas penuh, kelas peredup basemap menyala dan mati bersama layer", () => {
+  const r = rakit(KONFIG);
+  assert.equal(r.kelas.has("krb-aktif"), false);
+  r.tombol.picu("click");
+  assert.equal(r.panes.krb, r.pane, "pane krb dibuat");
+  assert.equal(r.pane.style.zIndex, "250", "di atas tile pane (200), di bawah overlay dan marker");
+  assert.equal(r.dibuat[0].opsi.pane, "krb");
+  assert.equal(r.dibuat[0].opsi.opacity, 1, "opasitas penuh");
+  assert.equal(r.kelas.has("krb-aktif"), true);
+  r.tombol.picu("click");
+  assert.equal(r.kelas.has("krb-aktif"), false);
+  r.tombol.picu("click");
+  assert.equal(r.dibuat.length, 2);
+  assert.equal(r.kelas.has("krb-aktif"), true, "pane dipakai ulang, kelas menyala lagi");
+});
+
+test("KRB: tidak ada filter, hue, atau opasitas yang diterapkan ke pane KRB (warna layer = legenda resmi)", () => {
+  const semua = ["style.css", "tokens.css", "tipografi.css"].map(baca).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const m of semua.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const sel = m[1].trim();
+    if (/leaflet-krb-pane|#krb\b|\.kontrol-krb__legenda/.test(sel)) {
+      assert.doesNotMatch(m[2], /filter|hue-rotate|opacity|mix-blend|backdrop/, `${sel} tidak boleh mengubah warna KRB`);
+    }
+    // Filter yang melibatkan .krb-aktif hanya boleh di tile pane (basemap), tidak di pane atau layer KRB.
+    if (/krb-aktif/.test(sel) && /filter|opacity/.test(m[2])) {
+      assert.match(sel, /\.leaflet-tile-pane$/, `${sel} harus berakhir di tile pane`);
+    }
+  }
+  const kode = baca("krb.js").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  assert.doesNotMatch(kode, /hue|filter|setOpacity|style\.opacity|mixBlend/i);
+  assert.ok(!Krb.buatOpsiWms(KONFIG).className, "tanpa className pada layer");
+});
+
+test("legenda KRB: berjudul, satu kalimat pengantar jujur, atribusi satu kali, tanpa arti kode", () => {
+  const html = baca("index.html");
+  const kartu = /<div id="krb-info"[\s\S]*?<div id="krb-legenda"[^>]*><\/div>/.exec(html);
+  assert.ok(kartu, "kartu KRB tidak ditemukan");
+  assert.match(kartu[0], /<h2 id="krb-judul" class="kontrol-krb__judul t-label">Kawasan Rawan Bencana gunung api<\/h2>/);
+  assert.match(kartu[0], /role="group" aria-labelledby="krb-judul"/);
+  assert.match(kartu[0], /Arti kode dan warna mengikuti legenda resmi layer\. LOKA tidak menafsirkannya ulang\./);
+  assert.equal((kartu[0].match(/MAGMA Indonesia, PVMBG/g) || []).length, 1, "atribusi tidak diduplikasi");
+  assert.doesNotMatch(kartu[0], /\b0[67]0[1-3]\b/, "arti tiap kode tidak ditulis: arti resminya belum kita miliki");
+  const css = baca("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const info = /\.kontrol-krb__info \{([^}]*)\}/.exec(css)[1];
+  assert.match(info, /padding:\s*var\(--jarak-16\)/);
+  assert.match(info, /gap:\s*var\(--jarak-8\)/, "jarak antar isi konsisten");
+  assert.match(info, /border-radius:\s*var\(--radius-16\)/);
+  assert.match(css, /\.kontrol-krb__legenda img \{[^}]*max-width:\s*100%/, "gambar legenda tidak meluber");
+  assert.doesNotMatch(css.match(/\.kontrol-krb__legenda img \{[^}]*\}/)[0], /(?<![-\w])width:/, "gambar legenda tidak diperbesar");
+});
+
+test("label legenda level tidak terpecah: nowrap, jumlah 12/16 tetap, lebar nama cukup", () => {
+  const css = baca("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.match(/\.legenda__nama \{([^}]*)\}/.exec(css)[1], /white-space:\s*nowrap/);
+  assert.match(/\.legenda__jumlah \{([^}]*)\}/.exec(css)[1], /white-space:\s*nowrap/);
+  const tipo = baca("tipografi.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.match(/\.t-catatan-tetap \{([^}]*)\}/.exec(tipo)[1], /font-size:\s*0\.75rem;\s*line-height:\s*1rem/);
+  assert.doesNotMatch(tipo.slice(tipo.indexOf("@media (min-width: 768px)")), /\.t-catatan-tetap/, "tidak ikut membesar di 768+");
+  // Anggaran lebar di popover 272 (diukur di Edge: "Level II (Waspada)" 14/16 w600 = 123 px, "127 gunung" 12/16 = sekitar 64 px).
+  // 272 - padding panel 16 - padding baris 16 - tile 32 - jarak 8 - jarak 8 = 192, tersisa 192 - 64 = 128 >= 123.
+  const tersedia = 272 - 2 * 8 - 2 * 8 - 32 - 8 - 8 - 64;
+  assert.ok(tersedia >= 123, `lebar nama ${tersedia} harus muat 123`);
+  assert.match(/\.legenda__panel \{([^}]*)\}/.exec(css)[1], /width:\s*272px/);
 });
 
 test("legenda gagal dimuat: gambar dibuang tanpa pesan", () => {
