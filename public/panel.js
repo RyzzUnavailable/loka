@@ -85,7 +85,8 @@
   // Keadaan Detail (21.2): akarPanel = <aside>, wadahGulir = area gulir daftar, wadahDetail = tempat isi
   // detail. bangunDetail(g, aksi) mengembalikan { akar, judul } (isi sheet penuh dari sheet.js).
   // saatKembali(g) dipanggil setelah kembali ke Daftar.
-  function pasang({ dokumen, input, tombolHapus, daftar, kosong, jumlah, saatPilih, gerakHalus, akarPanel, wadahGulir, wadahDetail, bangunDetail, saatKembali }) {
+  // Esc di dalam kartu, tiga tahap: Detail kembali ke Daftar, lalu teks cari dihapus, lalu saatCiut().
+  function pasang({ dokumen, input, tombolHapus, daftar, kosong, jumlah, saatPilih, gerakHalus, akarPanel, wadahGulir, wadahDetail, bangunDetail, saatKembali, saatCiut }) {
     let semua = [];
     let kata = "";
     let terpilihKunci = null;
@@ -179,14 +180,23 @@
       input.focus();
     }
 
-    input.addEventListener("input", () => setKata(input.value));
+    // Mengetik, atau panah naik/turun, saat Detail terbuka: kembali ke Daftar dulu (fokus tetap di kolom Cari).
+    function keluarDariDetail() {
+      if (detailAktif !== null) kembali({ fokus: false });
+    }
+    input.addEventListener("input", () => {
+      keluarDariDetail();
+      setKata(input.value);
+    });
     tombolHapus.addEventListener("click", hapusPencarian);
     input.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown") {
         e.preventDefault();
+        keluarDariDetail();
         if (baris.length > 0) setAktif(aktif < 0 ? 0 : Math.min(aktif + 1, baris.length - 1));
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
+        keluarDariDetail();
         if (baris.length > 0) setAktif(aktif < 0 ? 0 : Math.max(aktif - 1, 0));
       } else if (e.key === "Enter" && aktif >= 0) {
         e.preventDefault();
@@ -268,9 +278,17 @@
 
     if (akarPanel && typeof akarPanel.addEventListener === "function") {
       akarPanel.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && detailAktif !== null) {
-          if (typeof e.preventDefault === "function") e.preventDefault();
+        if (e.key !== "Escape") return;
+        const cegah = () => typeof e.preventDefault === "function" && e.preventDefault();
+        if (detailAktif !== null) {
+          cegah();
           kembali();
+        } else if (kata !== "") {
+          cegah();
+          hapusPencarian(); // Esc pertama hanya menghapus teks cari
+        } else if (saatCiut) {
+          cegah();
+          saatCiut();
         }
       });
     }

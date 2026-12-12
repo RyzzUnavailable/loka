@@ -87,12 +87,13 @@ test("index.html: setiap tombol ikon punya data-tip atau aria-label, tooltip.js 
   const tip = (id) => new RegExp(`<button id="${id}"[^>]*data-tip="([^"]*)"`).exec(html);
   assert.equal(tip("zoom-masuk")[1], "Perbesar peta");
   assert.equal(tip("zoom-keluar")[1], "Perkecil peta");
-  assert.equal(tip("lokasiku-tombol")[1], "Ke lokasiku (titik GPS atau titik manual)");
+  assert.equal(tip("lokasiku-tombol")[1], "Ke lokasiku");
   assert.equal(tip("krb-tombol")[1], "Layer KRB gunung api: nyalakan atau matikan");
   assert.equal(tip("tombol-menu")[1], "Menu");
   assert.equal(tip("legenda-chip")[1], "Legenda level aktivitas");
   assert.equal(tip("legenda-tutup")[1], "Tutup");
-  assert.equal(tip("panel-toggle")[1], "", "toggle panel ikut aria-label dinamis");
+  assert.equal(tip("panel-ciut")[1], "", "tombol ciutkan panel ikut aria-label dinamis");
+  assert.doesNotMatch(html, /id="panel-toggle"/, "tombol melayang lama sudah tidak ada");
   assert.ok(html.indexOf('src="tooltip.js"') > html.indexOf('src="sheet.js"') && html.indexOf('src="tooltip.js"') < html.indexOf('src="app.js"'));
   assert.doesNotMatch(html, /aria-describedby="tooltip/, "tidak ada pembacaan ganda");
 });
@@ -118,7 +119,7 @@ test("style.css: gaya tooltip satu sumber, reduced motion, tanpa panah, token la
   assert.match(baca("app.js"), /className: "tooltip-lokasi t-kecil"/);
 });
 
-test("sw.js: tooltip.js ada di shell dan versi naik ke 12", () => {
+test("sw.js: tooltip.js ada di shell dan versi naik ke 13", () => {
   assert.ok(SW.ASET_SHELL.includes("/tooltip.js"));
-  assert.equal(SW.VERSI, "12");
+  assert.equal(SW.VERSI, "13");
 });

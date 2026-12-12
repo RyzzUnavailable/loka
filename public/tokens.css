@@ -90,6 +90,7 @@
   --gerak-sheet: 200ms;
   --gerak-khas-pan: 0ms;
   --gerak-khas: 0ms;
+  --gerak-panel: 0ms;
 }
 
 [data-tier="normal"] {

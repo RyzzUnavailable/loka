@@ -156,6 +156,9 @@ test("kembali: gunung tersaring dari daftar, fokus ke kolom Cari", () => {
   p.panel.tampilkanDetail(DATA[0]);
   p.input.value = "laut";
   p.input.picu("input");
+  // Mengetik di kepala kartu saat Detail terbuka membawa kembali ke Daftar (fokus tetap di kolom Cari).
+  assert.equal(p.panel.detailTerbuka(), false);
+  p.panel.tampilkanDetail(DATA[0]);
   p.panel.kembali();
   assert.equal(ElemenPalsu.fokus, p.input);
 });
@@ -263,7 +266,7 @@ test("CSS Detail: hanya di media query PC, jarak kelipatan 8", () => {
   const blok = blokMedia(KONDISI_PC);
   const luar = css.replace(blok, "");
   assert.doesNotMatch(luar, /panel-detail|panel-kembali|panel-gunung--detail/);
-  for (const sel of [".panel-gunung--detail > .panel-gunung__kepala", ".panel-detail", ".panel-kembali", ".panel-kembali:focus-visible"]) {
+  for (const sel of [".panel-gunung--detail .panel-isi > .panel-gunung__kepala", ".panel-detail", ".panel-kembali", ".panel-kembali:focus-visible"]) {
     assert.ok(blok.includes(sel), sel + " di blok PC");
   }
   const kembali = blok.match(/\.panel-kembali \{([^}]*)\}/)[1];

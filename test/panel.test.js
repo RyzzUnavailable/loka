@@ -358,21 +358,22 @@ test("CSS: semua aturan panel ada di media query PC, di luar itu hanya display n
   assert.equal(css.split(`@media ${KONDISI_PC} {`).length, 2, "tepat satu blok PC");
   const luar = css.replace(blokPc, "");
   const aturanLuar = aturan(luar).filter((a) => /\.panel-/.test(a.selektor));
-  assert.deepEqual(aturanLuar.map((a) => a.selektor), [".panel-gunung", ".panel-toggle"]);
+  assert.deepEqual(aturanLuar.map((a) => a.selektor), [".panel-gunung"]);
   for (const a of aturanLuar) assert.match(a.isi, /^\s*display:\s*none;\s*$/);
 });
 
-test("CSS: ukuran panel 400, x 24, y 88, 16 di atas strip, radius 32, padding 16, lapis sheet", () => {
+test("CSS: kartu 400, x 24, y 88, ciut 64 (padding 8 + 48 + 8), terbuka 16 di atas strip, radius 32, lapis sheet", () => {
   const p = isiAturan(".panel-gunung");
   assert.match(p, /top: calc\(var\(--jarak-tepi\) \+ var\(--jarak-48\) \+ var\(--jarak-16\)\)/); // 24 + 48 + 16 = 88
-  assert.match(p, /bottom: var\(--jarak-16\)/);
+  assert.match(p, /height: calc\(var\(--jarak-48\) \+ var\(--jarak-16\)\)/, "ciut: 48 + 16 = 64");
+  assert.match(isiAturan(".panel-terbuka .panel-gunung"), /height: calc\(100% - var\(--jarak-tepi\) - var\(--jarak-48\) - var\(--jarak-16\) - var\(--jarak-16\)\)/, "terbuka: sampai 16 di atas strip");
   assert.match(p, /left: var\(--jarak-tepi\)/);
   assert.match(p, /width: var\(--lebar-panel\)/);
-  assert.match(p, /padding: var\(--jarak-16\)/);
+  assert.match(p, /padding: var\(--jarak-8\)/);
   assert.match(p, /border-radius: var\(--radius-32\)/);
   assert.match(p, /z-index: var\(--z-sheet\)/);
   assert.match(p, /background: var\(--warna-permukaan-dasar\)/);
-  assert.match(p, /gap: var\(--jarak-16\)/);
+  assert.match(p, /gap: var\(--jarak-8\)/);
   const tokens = fs.readFileSync(path.join(PUBLIC, "tokens.css"), "utf8");
   assert.match(tokens, /--lebar-panel: 400px/);
   assert.match(tokens, /--jarak-tepi: var\(--jarak-16\)/);

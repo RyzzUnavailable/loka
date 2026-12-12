@@ -73,13 +73,16 @@ test("sheet: Hemat 200ms lewat token (tanpa override per komponen), sheet turun 
 
 // ---- Hanya transform dan opacity (19.5) ----
 
-test("transisi hanya transform, opacity, atau visibility (diskret); tanpa background-color, height, box-shadow", () => {
+test("transisi hanya transform, opacity, atau visibility (diskret); tanpa background-color, box-shadow; height hanya untuk kartu panel", () => {
   for (const m of css.matchAll(/transition:\s*([^;]+);/g)) {
     if (/^none\b/.test(m[1].trim())) continue;
     for (const bagian of m[1].split(",")) {
+      // Satu pengecualian: kartu panel kiri PC mengembang dari atas ke bawah lewat tinggi (token gerak-panel).
+      if (/^height var\(--gerak-panel\) var\(--kurva-standar\)$/.test(bagian.trim())) continue;
       assert.match(bagian.trim(), /^(?:transform|opacity|visibility)\b/, `dilarang dianimasikan: ${bagian.trim()}`);
     }
   }
+  assert.equal([...css.matchAll(/transition:\s*height\b/g)].length, 1, "height dianimasikan hanya di satu aturan (.panel-gunung)");
   assert.doesNotMatch(css, /will-change/, "will-change hanya saat animasi berjalan (19.5 butir 5)");
 });
 

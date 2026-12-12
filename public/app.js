@@ -201,9 +201,9 @@
   const layarLebar = window.matchMedia("(min-width: 768px)");
   // PC (21): panel kiri 400 permanen. Kondisi sama dengan blok PC di style.css.
   const layarPc = window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)");
-  // Panel kiri PC bisa disembunyikan. Keadaannya hanya di memori halaman (tidak ditulis ke storage
-  // apa pun), awalnya terbuka. Tersembunyi berarti peta memakai lebar penuh untuk padding berikutnya.
-  let panelTerbuka = true;
+  // Panel kiri PC: satu kartu dengan kotak cari yang bisa ciut. Keadaannya hanya di memori halaman
+  // (tidak ditulis ke storage apa pun), awalnya CIUT. Ciut berarti peta memakai lebar penuh untuk padding berikutnya.
+  let panelTerbuka = false;
   const panelTampil = () => layarPc.matches && panelTerbuka;
   const paddingAwal = () => Tampilan.paddingTampilanAwal(layarLebar.matches, panelTampil());
 
@@ -402,19 +402,26 @@
     muatUlang: () => muat(),
   });
 
-  // Sembunyikan atau tampilkan panel kiri. Hanya mengubah kelas, inert, dan atribut tombol: peta tidak
-  // di-zoom atau di-fit ulang, dan ukuran peta tidak berubah, jadi invalidateSize tidak perlu.
+  // Kembangkan atau ciutkan kartu panel kiri. Hanya mengubah kelas, inert isi, dan atribut tombol:
+  // peta tidak di-zoom atau di-fit ulang, dan ukuran peta tidak berubah, jadi invalidateSize tidak perlu.
   const elAreaPeta = document.querySelector(".area-peta");
-  const elPanelKiri = document.getElementById("panel-gunung");
-  const elPanelToggle = document.getElementById("panel-toggle");
+  const elPanelIsi = document.getElementById("panel-isi");
+  const elPanelCiut = document.getElementById("panel-ciut");
+  const elPanelCariBuka = document.getElementById("panel-cari-buka");
+  const elPanelCariInput = document.getElementById("panel-cari-input");
   function aturPanelTerbuka(terbuka) {
     panelTerbuka = terbuka;
-    elAreaPeta.classList.toggle("panel-tersembunyi", !terbuka);
-    elPanelKiri.toggleAttribute("inert", !terbuka);
-    elPanelToggle.setAttribute("aria-expanded", String(terbuka));
-    elPanelToggle.setAttribute("aria-label", terbuka ? "Sembunyikan panel gunung" : "Tampilkan panel gunung");
+    elAreaPeta.classList.toggle("panel-terbuka", terbuka);
+    elPanelIsi.toggleAttribute("inert", !terbuka);
+    elPanelCiut.setAttribute("aria-expanded", String(terbuka));
+    elPanelCiut.setAttribute("aria-label", terbuka ? "Ciutkan panel gunung" : "Buka panel gunung");
   }
-  elPanelToggle.addEventListener("click", () => aturPanelTerbuka(!panelTerbuka));
+  elPanelCiut.addEventListener("click", () => aturPanelTerbuka(!panelTerbuka));
+  // Kotak cari (ciut): ketuk, Enter, atau spasi membuka kartu, lalu kolom Cari langsung difokus.
+  elPanelCariBuka.addEventListener("click", () => {
+    aturPanelTerbuka(true);
+    elPanelCariInput.focus();
+  });
 
   // penuhDulu: Detail langsung berbentuk penuh (dipakai setelah mode pilih titik, supaya jarak terlihat).
   function bukaGunung(t, penuhDulu = false) {
@@ -426,7 +433,7 @@
       kendaliMenu.tutupMenu(false);
       kendaliMenu.tutupSheet(false);
       legenda.tutup(false);
-      aturPanelTerbuka(true); // panel tersembunyi muncul dulu supaya fokus ke detail bisa masuk
+      aturPanelTerbuka(true); // kartu ciut mengembang dulu supaya fokus ke detail bisa masuk
       panel.tampilkanDetail(t.gunung);
       geserKeGunung(null, null);
       return;
@@ -451,7 +458,7 @@
 
   panel = window.Panel.pasang({
     dokumen: document,
-    input: document.getElementById("panel-cari-input"),
+    input: elPanelCariInput,
     tombolHapus: document.getElementById("panel-cari-hapus"),
     daftar: document.getElementById("daftar-gunung"),
     kosong: document.getElementById("panel-kosong"),
@@ -477,6 +484,11 @@
     },
     // Gulir smooth hanya kalau bukan Hemat dan bukan "kurangi gerakan".
     gerakHalus: () => animasiPeta,
+    // Esc kedua (kata cari sudah kosong, bukan di Detail): kartu menciut, fokus ke kotak cari.
+    saatCiut: () => {
+      aturPanelTerbuka(false);
+      elPanelCariBuka.focus();
+    },
   });
 
   // Lebar layar berpindah antara PC dan bukan PC: Detail di panel dan sheet tidak boleh terbuka sekaligus.
