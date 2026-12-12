@@ -48,14 +48,24 @@
   // "Kurangi gerakan": animasi zoom, pudar, dan geser peta digerakkan JavaScript Leaflet,
   // jadi CSS saja tidak cukup. Dimatikan lewat opsi peta.
   const kurangiGerak = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Tier tampilan ditulis tier.js di <html data-tier>. Kosong dianggap normal (DESIGN v1.1, 19.3).
+  const tier = document.documentElement.dataset.tier || "normal";
+  const hemat = tier === "hemat";
+  const penuh = tier === "penuh";
+  const animasiPeta = !hemat && !kurangiGerak;
   const peta = L.map("peta", {
     zoomControl: false,
     // Atribusi OSM ditulis di strip sumber (index.html), bukan di pojok peta.
     attributionControl: false,
-    minZoom: 3,
-    zoomAnimation: !kurangiGerak,
-    fadeAnimation: !kurangiGerak,
-    markerZoomAnimation: !kurangiGerak,
+    zoomAnimation: animasiPeta,
+    fadeAnimation: animasiPeta,
+    markerZoomAnimation: animasiPeta,
+    // Zoom 4 sampai 16 (7.2): di atas 16 jalan dan bangunan terlalu ramai untuk cek gunung.
+    minZoom: 4,
+    maxZoom: 16,
+    // Indonesia dengan sedikit ruang. Semua gunung harus di dalam batas ini (dites).
+    maxBounds: [[-15, 90], [10, 145]],
+    maxBoundsViscosity: 0.8,
   }).fitBounds(BATAS_INDONESIA);
   if (kurangiGerak) {
     // Geser otomatis popup (autoPan) memanggil panBy tanpa opsi, jadi dibuat tanpa animasi.
@@ -63,8 +73,17 @@
     peta.panBy = (offset, opsi) => panAsli(offset, Object.assign({}, opsi, { animate: false }));
   }
   L.control.zoom({ position: "topright", zoomInTitle: "Perbesar", zoomOutTitle: "Perkecil" }).addTo(peta);
+  // Tile OSM standar. Hemat menyimpan lebih sedikit tile di luar layar (keepBuffer 1).
+  // Penuh memuat tile selama geser, tier lain menunggu peta diam. Tile gagal diganti kotak zaitun-100.
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
+    tileSize: 256,
+    detectRetina: false,
+    maxZoom: 16,
+    updateWhenIdle: !penuh,
+    updateWhenZooming: false,
+    keepBuffer: hemat ? 1 : 2,
+    errorTileUrl:
+      "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22256%22 height=%22256%22%3E%3Crect width=%22256%22 height=%22256%22 fill=%22%23E9EDC9%22/%3E%3C/svg%3E",
   }).addTo(peta);
   const lapisanMarker = L.layerGroup().addTo(peta);
 

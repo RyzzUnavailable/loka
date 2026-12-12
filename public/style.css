@@ -167,9 +167,15 @@ body {
 #peta {
   position: absolute;
   inset: 0;
-  background: var(--latar);
   font-family: inherit;
 }
+
+/* Basemap (DESIGN v1.1, 7.1 dan 19.4). Latar ada di .leaflet-container (elemen #peta), jadi
+   #peta tidak boleh punya background sendiri. Filter dipasang di tile pane saja supaya marker
+   (di marker pane) tidak ikut terfilter. Hemat: tanpa filter, tile tembus 85% di atas zaitun-100. */
+.leaflet-container { background: var(--warna-permukaan-latar); }
+.leaflet-tile-pane { filter: grayscale(0.85) sepia(0.35) hue-rotate(15deg) contrast(0.92) brightness(1.02); }
+[data-tier="hemat"] .leaflet-tile-pane { filter: none; opacity: 0.85; }
 
 /* Lapisan di atas peta: nama dan legenda. Ruang kanan disisakan untuk tombol zoom. */
 .lapisan-atas {

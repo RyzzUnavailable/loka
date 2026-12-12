@@ -402,8 +402,10 @@ test("gerak: satu set (tekan 120ms, popup 200ms, sheet 320ms) lewat token, tanpa
   // Animasi yang digerakkan JavaScript Leaflet ikut mati lewat opsi peta.
   const app = tanpaKomentar(baca("app.js"));
   assert.match(app, /prefers-reduced-motion:\s*reduce/);
+  // Sejak P0 langkah 6 opsi ini juga mati di tier Hemat (19.3), lewat animasiPeta.
+  assert.match(app, /const animasiPeta = !hemat && !kurangiGerak;/, "kurangi gerakan tetap mematikan animasi peta");
   for (const opsi of ["zoomAnimation", "fadeAnimation", "markerZoomAnimation"]) {
-    assert.match(app, new RegExp(`${opsi}:\\s*!kurangiGerak`), `${opsi} harus mati saat kurangi gerakan`);
+    assert.match(app, new RegExp(`${opsi}:\\s*animasiPeta`), `${opsi} harus mati saat kurangi gerakan`);
   }
   assert.match(app, /peta\.panBy\s*=[\s\S]*animate:\s*false/, "geser otomatis popup tanpa animasi");
   assert.match(app, /animate:\s*!kurangiGerak/, "fitBounds tanpa animasi");
