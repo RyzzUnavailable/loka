@@ -494,7 +494,7 @@ test("app.js: pilih baris dan ketuk marker memakai bukaGunung yang sama; marker 
 
 test("app.js: daftar memakai data yang sama dengan marker, tanpa panggilan API baru", () => {
   assert.match(app, /gambarMarker\(hasil\);\s*panel\.setData\(hasil\.gunung\);/);
-  assert.equal([...app.matchAll(/\bfetch\(/g)].length, 1, "hanya satu fetch (/api/gunung)");
+  assert.equal([...app.matchAll(/\bfetch\(/g)].length, 2, "hanya dua fetch: /api/gunung dan /api/laporan-gunung");
 });
 
 test("app.js: geser ke gunung dan tampilan awal memberi ruang untuk panel di PC", () => {

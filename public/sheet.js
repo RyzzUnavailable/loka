@@ -71,6 +71,72 @@
     return waktuWib ? "Data " + waktuWib : "Waktu data tidak diketahui";
   }
 
+  // ---- Rekomendasi resmi ----
+  // Laporan aktivitas terakhir dari /api/laporan-gunung. Isi ditampilkan apa adanya: tidak
+  // dipotong, tidak ditafsirkan, tidak dibandingkan dengan level gunung.
+  const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+  const TEKS_BELUM_ADA = "Rekomendasi belum tersedia.";
+
+  // Cocokkan laporan ke gunung lewat kode (gunung_api.code = kode gunung). Hasil: laporan_terakhir
+  // atau null kalau data belum termuat, kode kosong, atau tidak ada yang cocok.
+  function cariLaporan(daftar, kode) {
+    if (!Array.isArray(daftar) || kode === null || kode === undefined || kode === "") return null;
+    const sasaran = String(kode);
+    for (const butir of daftar) {
+      if (!butir || typeof butir !== "object") continue;
+      const api = butir.gunung_api;
+      const l = butir.laporan_terakhir;
+      if (api && api.code !== null && api.code !== undefined && String(api.code) === sasaran && l && typeof l === "object") return l;
+    }
+    return null;
+  }
+
+  // "2026-12-11" menjadi "11 Desember 2026". Bentuk lain dikembalikan apa adanya (tidak ditebak).
+  function teksTanggalLaporan(tanggal) {
+    if (typeof tanggal !== "string") return "";
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(tanggal.trim());
+    if (!m) return tanggal;
+    const bulan = Number(m[2]);
+    const hari = Number(m[3]);
+    if (bulan < 1 || bulan > 12 || hari < 1 || hari > 31) return tanggal;
+    return hari + " " + BULAN[bulan - 1] + " " + m[1];
+  }
+
+  // Pembuat kadang berisi nama ganda dipisah "#". Potongan yang sama persis jadi satu,
+  // yang berbeda digabung dengan ", ". Selain itu isinya tidak diubah.
+  function teksPembuat(nilai) {
+    if (typeof nilai !== "string") return "";
+    if (!nilai.includes("#")) return nilai;
+    const potongan = nilai.split("#");
+    return potongan.every((p) => p === potongan[0]) ? potongan[0] : potongan.join(", ");
+  }
+
+  // Bagian "Rekomendasi resmi" di dalam wilayah gulir Detail. konteks.laporan = { daftar, waktuWib, kondisi }.
+  // Teks rekomendasi hanya lewat textContent (white-space: pre-line di CSS).
+  function buatBagianRekomendasi(dokumen, g, konteks) {
+    const info = konteks.laporan || {};
+    const l = cariLaporan(info.daftar, g.kode);
+    const bagian = el(dokumen, "section", "rekomendasi");
+    bagian.appendChild(el(dokumen, "h3", "sheet-gunung__kelompok t-kapital", "Rekomendasi resmi"));
+    if (!l || typeof l.rekomendasi !== "string") {
+      bagian.appendChild(el(dokumen, "p", "rekomendasi__kosong t-isi", TEKS_BELUM_ADA));
+    } else {
+      const dl = el(dokumen, "dl", "baris-data");
+      barisData(dokumen, dl, "Nomor laporan", l.noticenumber === null || l.noticenumber === undefined ? "Tidak diketahui" : String(l.noticenumber));
+      barisData(dokumen, dl, "Tanggal laporan", teksTanggalLaporan(l.tanggal) || "Tidak diketahui");
+      barisData(dokumen, dl, "Dibuat oleh", teksPembuat(l.dibuat_oleh) || "Tidak diketahui");
+      bagian.appendChild(dl);
+      bagian.appendChild(el(dokumen, "p", "rekomendasi__teks t-isi", l.rekomendasi));
+    }
+    const sumber = ["Sumber: " + SUMBER + "."];
+    if (info.waktuWib) sumber.push("Laporan diambil " + info.waktuWib + ".");
+    sumber.push(PENAFIAN);
+    bagian.appendChild(el(dokumen, "p", "rekomendasi__sumber t-kecil", sumber.join(" ")));
+    const lama = info.kondisi ? teksPita(info.kondisi, info.waktuWib) : "";
+    if (lama) bagian.appendChild(el(dokumen, "p", "rekomendasi__lama t-kecil", lama));
+    return bagian;
+  }
+
   // ---- Pita offline dan data lama (8.19) ----
   // Kondisi: null | "offline" | "lama" | "offline-lama". Offline hanya kalau ada data simpanan
   // (payload), lama kalau waktu data lebih dari 6 jam dari sekarang. Tidak menafsirkan status.
@@ -309,6 +375,7 @@
     barisData(dokumen, dl, "Waktu data", konteks.waktuWib || "Tidak diketahui");
     barisData(dokumen, dl, "Sumber", SUMBER);
     gulir.appendChild(dl);
+    gulir.appendChild(buatBagianRekomendasi(dokumen, g, konteks));
     akar.appendChild(gulir);
 
     const baris = el(dokumen, "div", "sheet-gunung__aksi sheet-gunung__aksi--penuh");
@@ -689,6 +756,11 @@
     teksWilayah,
     teksSubjudul,
     teksWaktu,
+    cariLaporan,
+    teksTanggalLaporan,
+    teksPembuat,
+    buatBagianRekomendasi,
+    TEKS_BELUM_ADA,
     teksBagikan,
     BATAS_LAMA_MS,
     kondisiPita,

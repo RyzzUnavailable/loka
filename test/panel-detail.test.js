@@ -287,3 +287,122 @@ test("CSS Detail: bar fitur, legenda, dan zoom tidak disembunyikan saat Detail t
   const detail = app.match(/function bukaGunung\(t\) \{([\s\S]*?)\n  \}/)[1].split("kendaliSheet.buka(")[0];
   assert.doesNotMatch(detail, /gunung-terbuka/, "kelas penyembunyi bar hanya milik sheet");
 });
+
+// ---- Rekomendasi resmi (MDPL M2). Semua data karangan (sample). ----
+
+const LAPORAN = [
+  {
+    gunung_api: { code: "A1" },
+    laporan_terakhir: { noticenumber: "SAMPLE-001", tanggal: "2026-12-11", dibuat_oleh: "Petugas Contoh (sample)#Petugas Contoh (sample)", rekomendasi: "Baris satu.\nBaris dua <b>tebal</b> & \"kutip\" > 1." },
+  },
+  {
+    gunung_api: { code: "A2" },
+    laporan_terakhir: { noticenumber: "SAMPLE-002", tanggal: "2026-01-05", dibuat_oleh: "Ani (sample)#Budi (sample)", rekomendasi: "Teks kedua." },
+  },
+];
+const kons = (laporan) => ({ waktuWib: "12 Des 2026 10.00 WIB", laporan });
+const adaTeks = (akar, teks) => akar.semua().some((e) => e.textContent === teks);
+
+test("cariLaporan: cocok lewat kode, null kalau tidak ada, belum termuat, atau bentuk rusak", () => {
+  assert.equal(Sheet.cariLaporan(LAPORAN, "A1").noticenumber, "SAMPLE-001");
+  assert.equal(Sheet.cariLaporan(LAPORAN, "A2").noticenumber, "SAMPLE-002");
+  assert.equal(Sheet.cariLaporan(LAPORAN, "A3"), null);
+  assert.equal(Sheet.cariLaporan(null, "A1"), null);
+  assert.equal(Sheet.cariLaporan(LAPORAN, ""), null);
+  assert.equal(Sheet.cariLaporan([null, 3, {}, { gunung_api: {} }, { gunung_api: { code: "A1" } }], "A1"), null);
+});
+
+test("teksTanggalLaporan: bahasa Indonesia, bentuk asing apa adanya", () => {
+  assert.equal(Sheet.teksTanggalLaporan("2026-12-11"), "11 Desember 2026");
+  assert.equal(Sheet.teksTanggalLaporan("2026-01-05"), "5 Januari 2026");
+  assert.equal(Sheet.teksTanggalLaporan("2026-13-01"), "2026-13-01");
+  assert.equal(Sheet.teksTanggalLaporan("kemarin"), "kemarin");
+  assert.equal(Sheet.teksTanggalLaporan(undefined), "");
+});
+
+test("teksPembuat: nama ganda sama jadi satu, beda digabung koma, lainnya tidak diubah", () => {
+  assert.equal(Sheet.teksPembuat("Ani#Ani"), "Ani");
+  assert.equal(Sheet.teksPembuat("Ani#Ani#Ani"), "Ani");
+  assert.equal(Sheet.teksPembuat("Ani#Budi"), "Ani, Budi");
+  assert.equal(Sheet.teksPembuat("Ani Budi"), "Ani Budi");
+  assert.equal(Sheet.teksPembuat(null), "");
+});
+
+test("Rekomendasi di sheet penuh: nomor, tanggal, pembuat, teks apa adanya lewat textContent, sumber dan penafian", () => {
+  const dokumen = buatDokumenPalsu();
+  const { akar } = Sheet.buatIsiPenuh(dokumen, DATA[0], kons({ daftar: LAPORAN, waktuWib: "12 Des 2026 09.55 WIB", kondisi: null }), {}, undefined);
+  const bagian = akar.cariTag("section")[0];
+  assert.ok(bagian, "bagian ada");
+  assert.equal(bagian.cariTag("h3")[0].textContent, "Rekomendasi resmi");
+  const teks = bagian.textContent;
+  for (const s of ["SAMPLE-001", "11 Desember 2026", "Petugas Contoh (sample)", "MAGMA Indonesia, PVMBG", "12 Des 2026 09.55 WIB", "Bukan kanal peringatan resmi PVMBG."]) {
+    assert.ok(teks.includes(s), "memuat " + s);
+  }
+  assert.ok(!teks.includes("#"), "nama ganda dibersihkan");
+  const isi = bagian.cariKelas("rekomendasi__teks")[0];
+  assert.equal(isi.textContent, "Baris satu.\nBaris dua <b>tebal</b> & \"kutip\" > 1.", "teks utuh, < dan > tetap teks");
+  assert.equal(bagian.cariTag("b").length, 0, "tidak ada elemen b hasil parsing HTML");
+  assert.ok(!teks.includes("Rekomendasi belum tersedia."));
+  assert.equal(bagian.cariKelas("rekomendasi__lama").length, 0);
+});
+
+test("Rekomendasi: gunung tanpa laporan atau data belum termuat menampilkan 'belum tersedia'", () => {
+  for (const laporan of [{ daftar: LAPORAN, waktuWib: null, kondisi: null }, { daftar: null, waktuWib: null, kondisi: null }, undefined]) {
+    const { akar } = Sheet.buatIsiPenuh(buatDokumenPalsu(), DATA[2], kons(laporan), {}, undefined);
+    const bagian = akar.cariTag("section")[0];
+    assert.ok(adaTeks(bagian, "Rekomendasi belum tersedia."));
+    assert.equal(bagian.cariKelas("rekomendasi__teks").length, 0);
+    assert.ok(bagian.textContent.includes("Bukan kanal peringatan resmi PVMBG."));
+    assert.ok(!/aman/i.test(bagian.textContent));
+  }
+});
+
+test("Rekomendasi: data basi diberi penanda yang sama dengan pita", () => {
+  const { akar } = Sheet.buatIsiPenuh(buatDokumenPalsu(), DATA[1], kons({ daftar: LAPORAN, waktuWib: "1 Des 2026 01.00 WIB", kondisi: "offline-lama" }), {}, undefined);
+  const lama = akar.cariKelas("rekomendasi__lama")[0];
+  assert.equal(lama.textContent, Sheet.teksPita("offline-lama", "1 Des 2026 01.00 WIB"));
+});
+
+test("Rekomendasi muncul di panel PC dan ikut diperbarui saat laporan baru datang", () => {
+  const dokumen = buatDokumenPalsu();
+  let laporan = { daftar: null, waktuWib: null, kondisi: null };
+  const p = (() => {
+    const wadahDetail = dokumen.createElement("div");
+    wadahDetail.hidden = true;
+    const akarPanel = dokumen.createElement("aside");
+    ElemenPalsu.prototype.scrollIntoView = function () {};
+    const panel = Panel.pasang({
+      dokumen,
+      input: Object.assign(dokumen.createElement("input"), { value: "" }),
+      tombolHapus: dokumen.createElement("button"),
+      daftar: dokumen.createElement("div"),
+      kosong: dokumen.createElement("div"),
+      jumlah: dokumen.createElement("span"),
+      saatPilih: () => {},
+      gerakHalus: () => false,
+      akarPanel,
+      wadahGulir: dokumen.createElement("div"),
+      wadahDetail,
+      bangunDetail: (x, aksi) => Sheet.buatIsiPenuh(dokumen, x, kons(laporan), { kembali: aksi.kembali, tutup: aksi.tutup, bagikan: () => {} }, { panel: true }),
+      saatKembali: () => {},
+    });
+    panel.setData(DATA);
+    return { panel, wadahDetail };
+  })();
+  p.panel.tampilkanDetail(DATA[0]);
+  assert.ok(adaTeks(p.wadahDetail, "Rekomendasi belum tersedia."));
+  laporan = { daftar: LAPORAN, waktuWib: "12 Des 2026 10.00 WIB", kondisi: null };
+  p.panel.perbaruiDetail(DATA[0]);
+  assert.ok(p.wadahDetail.textContent.includes("SAMPLE-001"));
+  assert.ok(!adaTeks(p.wadahDetail, "Rekomendasi belum tersedia."));
+});
+
+test("Rekomendasi: CSS pre-line tanpa warna level, sheet.js tanpa innerHTML, app.js memuat /api/laporan-gunung", () => {
+  assert.match(css, /\.rekomendasi__teks\s*\{[^}]*white-space:\s*pre-line/);
+  const blok = css.slice(css.indexOf(".rekomendasi {"));
+  assert.ok(!/--level-|--warna-l[1-4]|--l[1-4]\b/.test(blok), "tanpa warna level");
+  assert.ok(!/innerHTML|insertAdjacentHTML/.test(tanpaKomentarJs(baca("sheet.js"))));
+  assert.match(app, /fetch\("\/api\/laporan-gunung"/);
+  assert.match(baca("sw.js"), /"\/api\/laporan-gunung"/);
+  assert.ok(!/<script>/.test(html.replace(/<script[^>]*src=/g, "")), "tanpa script inline");
+});

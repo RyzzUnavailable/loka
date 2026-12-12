@@ -271,7 +271,26 @@
   elBar.parentNode.insertBefore(pita.akar, elBar);
 
   // Konteks yang dibaca sheet: waktu data dan kondisi pita.
-  const konteksSheet = () => ({ waktuWib, pita: kondisiPitaSekarang });
+  // Laporan aktivitas terakhir (/api/laporan-gunung), dimuat terpisah dari data gunung.
+  // Sheet dan panel hanya menerima daftar, waktu WIB, dan kondisi basi (pita yang sama).
+  let payloadLaporan = null;
+  let laporanDariCache = false;
+  let sedangMemuatLaporan = false;
+  function konteksLaporan() {
+    if (!payloadLaporan) return { daftar: null, waktuWib: null, kondisi: null };
+    return {
+      daftar: payloadLaporan.data,
+      waktuWib: Gunung.formatWaktuWib(payloadLaporan.diambil_pada),
+      kondisi: window.Sheet.kondisiPita({
+        online: navigator.onLine,
+        ada: true,
+        diambilPada: payloadLaporan.diambil_pada,
+        sekarangMs: Date.now(),
+        dariCache: laporanDariCache,
+      }),
+    };
+  }
+  const konteksSheet = () => ({ waktuWib, pita: kondisiPitaSekarang, laporan: konteksLaporan() });
 
   function perbaruiPita() {
     const baru = payload
@@ -552,6 +571,40 @@
     tampilkanPesan(pesan.join(" "));
   }
 
+  // Isi Detail yang sedang terbuka dibangun ulang dengan laporan terbaru.
+  function segarkanDetailTerbuka() {
+    if (!terpilih) return;
+    if (panel.detailTerbuka()) panel.perbaruiDetail(terpilih.gunung);
+    else if (kendaliSheet.terbuka() && kendaliSheet.gunungAktif()) {
+      kendaliSheet.perbarui(terpilih.gunung, konteksSheet(), asalMarker(terpilih));
+    }
+  }
+
+  // Sama dengan muat(): satu panggilan sekali jalan, batas waktu, label cache dari service worker.
+  // Gagal atau 503 tidak menghapus laporan lama; tampilan menandainya lewat kondisi basi.
+  async function muatLaporan() {
+    if (sedangMemuatLaporan) return;
+    sedangMemuatLaporan = true;
+    try {
+      const opsi = { cache: "no-store", headers: { "X-Loka-Tier": tier } };
+      if (typeof AbortSignal !== "undefined" && AbortSignal.timeout) {
+        opsi.signal = AbortSignal.timeout(hemat ? TIMEOUT_MS + 4000 : TIMEOUT_MS);
+      }
+      const res = await fetch("/api/laporan-gunung", opsi);
+      if (!res.ok) return;
+      const isi = await res.json();
+      if (!balasanValid(isi)) return;
+      laporanDariCache = res.headers.get("X-Loka-Sumber") === "cache";
+      const berubah = !payloadLaporan || payloadLaporan.diambil_pada !== isi.diambil_pada;
+      payloadLaporan = isi;
+      if (berubah) segarkanDetailTerbuka();
+    } catch {
+      // Tidak ada laporan baru: yang lama (kalau ada) tetap dipakai.
+    } finally {
+      sedangMemuatLaporan = false;
+    }
+  }
+
   function balasanValid(isi) {
     return isi && typeof isi === "object" && Array.isArray(isi.data) && typeof isi.diambil_pada === "string";
   }
@@ -583,6 +636,7 @@
     } finally {
       sedangMemuat = false;
       perbaruiBilahInfo();
+      muatLaporan();
     }
   }
 

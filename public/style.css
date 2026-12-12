@@ -2411,3 +2411,28 @@ body {
     margin: 0 auto;
   }
 }
+
+/* Rekomendasi resmi (MDPL M2): teks laporan apa adanya, baris baru dipertahankan, tidak dipotong.
+   Warna netral zaitun, bukan warna level. Jarak kelipatan 8. */
+.rekomendasi {
+  margin-top: var(--jarak-24);
+  padding-bottom: var(--jarak-8);
+}
+
+.rekomendasi__teks {
+  margin: var(--jarak-16) 0 0;
+  color: var(--warna-teks);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.rekomendasi__kosong {
+  margin: 0;
+  color: var(--warna-teks-redup);
+}
+
+.rekomendasi__sumber,
+.rekomendasi__lama {
+  margin: var(--jarak-16) 0 0;
+  color: var(--warna-teks-redup);
+}
