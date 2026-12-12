@@ -164,7 +164,7 @@
   });
   // Tile OSM standar. Hemat menyimpan lebih sedikit tile di luar layar (keepBuffer 1).
   // Penuh memuat tile selama geser, tier lain menunggu peta diam. Tile gagal diganti kotak zaitun-100.
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  const lapisanTile = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     tileSize: 256,
     detectRetina: false,
     maxZoom: 16,
@@ -483,55 +483,83 @@
     const isi = document.createElement("span");
     isi.className = asal === "manual" ? "titik-lokasi titik-lokasi--manual t-angka" : "titik-lokasi";
     if (asal === "manual") isi.textContent = "M";
-    return L.divIcon({ html: isi, className: "titik-lokasi-ikon", iconSize: [24, 24], iconAnchor: [12, 12] });
+    return L.divIcon({ html: isi, className: "titik-lokasi-ikon", iconSize: [24, 24], iconAnchor: [12, 12], popupAnchor: [0, -12] });
   }
 
-  // Isi tooltip titik GPS: nama, tips, dan tombol ke mode pilih titik (dibuat dengan DOM, bukan innerHTML).
-  function isiTooltipGps() {
+  // Tooltip: satu baris, tidak interaktif, di samping titik (hover di PC, ketuk di HP). Tidak pernah
+  // terbuka sendiri. Tips dan tombol ada di popup (isiPopupLokasi).
+  const OFFSET_TOOLTIP = [16, 0];
+  // Ruang aman autoPan popup: bar fitur dan plakat di atas, sheet dan kontrol di bawah.
+  const PADDING_POPUP_ATAS_KIRI = [16, 96];
+  const PADDING_POPUP_BAWAH_KANAN = [16, 96];
+
+  // Isi popup titik: DOM dengan textContent. GPS: tips dan "Pilih titik manual". Manual: hanya "Ubah titik".
+  function isiPopupLokasi(gps) {
     const wadah = document.createElement("div");
-    wadah.className = "tooltip-lokasi__isi";
-    const nama = document.createElement("span");
-    nama.textContent = window.Jarak.TEKS.lokasiGps;
-    const tips = document.createElement("span");
-    tips.className = "tooltip-lokasi__tips";
-    tips.textContent = window.Jarak.TEKS.tips;
+    wadah.className = "lokasi-tips__isi";
+    if (gps) {
+      const tips = document.createElement("p");
+      tips.className = "lokasi-tips__teks t-kecil";
+      tips.textContent = window.Jarak.TEKS.tips;
+      wadah.appendChild(tips);
+    }
     const tombol = document.createElement("button");
     tombol.type = "button";
-    tombol.className = "tooltip-lokasi__tombol tombol-sekunder dapat-ditekan t-isi-tebal";
-    tombol.textContent = window.Jarak.TEKS.pilihManual;
+    tombol.className = "lokasi-tips__tombol tombol-sekunder dapat-ditekan t-kecil";
+    tombol.textContent = gps ? window.Jarak.TEKS.pilihManual : window.Jarak.TEKS.ubahTitik;
     tombol.addEventListener("click", () => {
+      peta.closePopup();
       if (!modePilih.aktif()) modePilih.mulai(null);
     });
-    wadah.append(nama, tips, tombol);
-    L.DomEvent.disableClickPropagation(wadah);
+    wadah.appendChild(tombol);
     return wadah;
   }
 
   function gambarTitikLokasi(posisi, asal) {
+    // Popup dan tooltip ikut ditutup saat titik diganti atau dihapus ("Hapus data saya").
+    peta.closePopup();
+    lapisanLokasi.eachLayer((l) => {
+      if (typeof l.closeTooltip === "function") l.closeTooltip();
+    });
     lapisanLokasi.clearLayers();
     if (!posisi) return;
     const gps = asal !== "manual";
-    // Lingkaran akurasi hanya untuk titik GPS; dibuang bersama titik saat berganti ke manual.
+    // Lingkaran akurasi hanya untuk titik GPS; halus dan tidak menangkap klik peta.
     if (gps && typeof posisi.akurasi === "number") {
       L.circle([posisi.lat, posisi.lon], {
         radius: posisi.akurasi,
         color: warnaGaris,
         weight: 1,
-        opacity: 0.4,
+        opacity: 0.3,
         fillColor: warnaGaris,
         fillOpacity: 0.08,
         interactive: false,
       }).addTo(lapisanLokasi);
     }
-    L.marker([posisi.lat, posisi.lon], { icon: ikonLokasi(asal), interactive: false, keyboard: false })
-      .bindTooltip(gps ? isiTooltipGps() : "Titik pilihanmu", {
-        permanent: true,
-        interactive: gps,
-        direction: "top",
-        offset: [0, -16],
+    const nama = gps ? window.Jarak.TEKS.lokasiGps : window.Jarak.TEKS.asalManual;
+    const penanda = L.marker([posisi.lat, posisi.lon], { icon: ikonLokasi(asal), keyboard: true })
+      .bindTooltip(nama, {
+        direction: "auto",
+        offset: OFFSET_TOOLTIP,
+        interactive: false,
         className: "tooltip-lokasi t-kecil",
       })
+      .bindPopup(isiPopupLokasi(gps), {
+        maxWidth: 240,
+        minWidth: 0,
+        className: "lokasi-tips",
+        closeButton: false,
+        autoPan: true,
+        autoPanPaddingTopLeft: PADDING_POPUP_ATAS_KIRI,
+        autoPanPaddingBottomRight: PADDING_POPUP_BAWAH_KANAN,
+        closeOnEscapeKey: true,
+        closeOnClick: true,
+      })
       .addTo(lapisanLokasi);
+    // Popup yang terbuka menggantikan tooltip.
+    penanda.on("popupopen", () => penanda.closeTooltip());
+    const elemen = penanda.getElement();
+    if (elemen) elemen.setAttribute("aria-label", nama);
   }
 
   // Tombol "Lokasiku": satu permintaan lokasi lewat jarak.js. Berhasil: peta digeser (saatGeser).
@@ -575,8 +603,14 @@
 
   elPetunjukBatal.addEventListener("click", () => modePilih.batal());
 
-  // Saat halaman dibuka: hanya kalau izin lokasi sudah "granted", minta satu kali. Lainnya tidak meminta apa pun.
-  kendaliJarak.mulaiOtomatis(navigator.permissions);
+  // Lokasi otomatis ditunda: setelah tile peta selesai dimuat pertama kali, lewat idle (jarak.js).
+  // Hanya kalau izin lokasi sudah "granted", minta satu kali. Lainnya tidak meminta apa pun.
+  lapisanTile.once("load", () => {
+    window.Jarak.jadwalkanOtomatis(kendaliJarak, navigator.permissions, {
+      requestIdleCallback: window.requestIdleCallback ? window.requestIdleCallback.bind(window) : undefined,
+      setTimeout: window.setTimeout.bind(window),
+    });
+  });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && modePilih.aktif()) modePilih.batal();
   });

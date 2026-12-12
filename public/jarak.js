@@ -7,7 +7,7 @@
 //      hilang saat halaman dimuat ulang atau saat "Hapus data saya" dipilih.
 //
 // Lokasi diminta lewat getCurrentPosition, satu kali per permintaan (tanpa watchPosition), hanya:
-//   - saat halaman dibuka DAN izin lokasi sudah "granted" (mulaiOtomatis), atau
+//   - setelah peta tampil pertama kali (ditunda, jadwalkanOtomatis) DAN izin lokasi sudah "granted", atau
 //   - saat pengguna mengetuk "Lihat jarak" atau tombol "Lokasiku" di peta.
 // Izin "prompt", "denied", atau API permissions tidak ada: tidak ada permintaan apa pun saat halaman dibuka.
 // Kalau lokasi ditolak atau gagal, pengguna bisa memilih titik sendiri di peta (asal "manual").
@@ -25,6 +25,10 @@
   const JARI_JARI_BUMI_KM = 6371;
   const OPSI_LOKASI = { enableHighAccuracy: false, timeout: 10000 };
   const AWALAN_KUNCI = "loka-";
+  // Lokasi otomatis ditunda sampai peta tampil: lewat requestIdleCallback dengan batas ini (ms),
+  // atau lewat setTimeout dengan jeda cadangan ini (ms) kalau browser tidak punya requestIdleCallback.
+  const TUNDA_OTOMATIS_BATAS_MS = 2000;
+  const TUNDA_OTOMATIS_CADANGAN_MS = 1500;
 
   const TEKS = {
     label: "Jarak dari lokasimu",
@@ -300,6 +304,23 @@
     return { minta, lokasiku, mulaiOtomatis, hapus, tetapkanManual, pasangBaris, keadaan: () => keadaan, adaPosisi: () => posisi !== null };
   }
 
+  // Jadwalkan mulaiOtomatis satu kali, tidak sinkron. Dipanggil app.js setelah peta tampil pertama kali.
+  // lingkungan: { requestIdleCallback, setTimeout } (diberikan dari luar supaya bisa dites di Node).
+  // Hanya menjadwalkan; izin tetap diperiksa di mulaiOtomatis (hanya "granted" yang meminta lokasi).
+  function jadwalkanOtomatis(pengendali, izin, lingkungan = {}) {
+    let sudah = false;
+    const jalan = () => {
+      if (sudah) return;
+      sudah = true;
+      pengendali.mulaiOtomatis(izin);
+    };
+    if (typeof lingkungan.requestIdleCallback === "function") {
+      lingkungan.requestIdleCallback(jalan, { timeout: TUNDA_OTOMATIS_BATAS_MS });
+    } else if (typeof lingkungan.setTimeout === "function") {
+      lingkungan.setTimeout(jalan, TUNDA_OTOMATIS_CADANGAN_MS);
+    }
+  }
+
   // ---- Mode pilih titik ----
   // Logika mode ada di sini (bisa dites di Node); app.js hanya memasang tampilan dan peta lewat callback.
   //   pengendali  hasil buatPengendali (tetapkanManual dipanggil saat peta diketuk)
@@ -336,5 +357,5 @@
     };
   }
 
-  return { TEKS, OPSI_LOKASI, buatModePilih, hitungJarakKm, teksJarak, hapusPenyimpanan, buatPengendali };
+  return { TEKS, OPSI_LOKASI, TUNDA_OTOMATIS_BATAS_MS, TUNDA_OTOMATIS_CADANGAN_MS, jadwalkanOtomatis, buatModePilih, hitungJarakKm, teksJarak, hapusPenyimpanan, buatPengendali };
 });

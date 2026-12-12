@@ -328,11 +328,11 @@ test("app.js: lokasi tidak diminta otomatis, 'Hapus data saya' tersambung, tanpa
   assert.ok(!fs.existsSync(path.join(__dirname, "..", "src", "jarak.js")));
 });
 
-test("index.html dan sw.js: jarak.js dimuat sebelum sheet.js, ada di shell, versi 8", () => {
+test("index.html dan sw.js: jarak.js dimuat sebelum sheet.js, ada di shell, versi 9", () => {
   const html = baca("index.html");
   assert.ok(html.indexOf('src="jarak.js"') > -1 && html.indexOf('src="jarak.js"') < html.indexOf('src="sheet.js"'));
   assert.ok(SW.ASET_SHELL.includes("/jarak.js"));
-  assert.equal(SW.VERSI, "8");
+  assert.equal(SW.VERSI, "9");
 });
 
 test("css jarak: kelipatan 8px dan fokus terlihat", () => {
@@ -521,8 +521,8 @@ test("app.js: penanda divIcon di layerGroup terpisah, M hanya titik manual, ling
   assert.match(blok, /L\.circle\(\[posisi\.lat, posisi\.lon\]/);
   assert.match(blok, /radius: posisi\.akurasi/);
   assert.match(blok, /interactive: false/);
-  assert.match(blok, /permanent: true/);
-  assert.match(blok, /"Titik pilihanmu"/);
+  assert.doesNotMatch(blok, /permanent/, "tooltip tidak pernah terbuka sendiri");
+  assert.match(blok, /TEKS\.asalManual/);
   assert.match(blok, /TEKS\.lokasiGps/);
   assert.doesNotMatch(blok, /level|setView|panTo|fitBounds|flyTo|lapisanMarker|innerHTML/);
   assert.doesNotMatch(blok, /localStorage|sessionStorage|fetch|console\./);
@@ -538,7 +538,9 @@ test("app.js: tombol Lokasiku, geser tanpa zoom berlebihan, gagal membuka mode p
   assert.match(app, /kendaliJarak\.lokasiku\(\)/);
   assert.match(app, /Math\.max\(peta\.getZoom\(\), 11\)/);
   assert.match(app, /saatLokasiGagal: \(\) => \{[^}]*petunjukGagal = true;[^}]*modePilih\.mulai\(null\)/);
-  assert.match(app, /kendaliJarak\.mulaiOtomatis\(navigator\.permissions\)/);
+  assert.match(app, /Jarak\.jadwalkanOtomatis\(kendaliJarak, navigator\.permissions/);
+  assert.doesNotMatch(app, /kendaliJarak\.mulaiOtomatis/, "tidak dipanggil langsung saat inisialisasi");
+  assert.match(app, /lapisanTile\.once\("load"/, "setelah peta tampil pertama kali");
   assert.doesNotMatch(app, /getCurrentPosition|watchPosition/);
   assert.equal(Jarak.TEKS.petunjukGagal, "Lokasi tidak tersedia. Ketuk peta untuk menandai lokasimu");
   const html = baca("index.html");
@@ -559,6 +561,72 @@ test("index.html dan css: petunjuk pilih titik role status, tombol Batal, kelipa
   assert.match(css, /\.petunjuk-titik \{[^}]*min-height: var\(--jarak-48\)/);
   const kode = tanpaKomentar(baca("jarak.js"));
   assert.doesNotMatch(kode, /innerHTML/);
+});
+
+test("app.js: tooltip satu baris tanpa tombol, popup tips dengan DOM, lingkaran halus", () => {
+  const app = tanpaKomentar(baca("app.js"));
+  const blok = app.slice(app.indexOf("const OFFSET_TOOLTIP"), app.indexOf("document.getElementById(\"lokasiku-tombol\")"));
+  const tooltip = blok.slice(blok.indexOf(".bindTooltip("), blok.indexOf(".bindPopup("));
+  assert.match(tooltip, /direction: "auto"/);
+  assert.match(tooltip, /interactive: false/);
+  assert.doesNotMatch(tooltip, /button|tombol|tips|permanent/);
+  assert.doesNotMatch(app, /isiTooltipGps/);
+  const popup = blok.slice(blok.indexOf(".bindPopup("), blok.indexOf(".addTo(lapisanLokasi);", blok.indexOf(".bindPopup(")));
+  assert.match(popup, /maxWidth: 240/);
+  assert.match(popup, /autoPan: true/);
+  assert.match(popup, /autoPanPaddingTopLeft/);
+  assert.match(popup, /closeOnEscapeKey: true/);
+  assert.match(popup, /closeOnClick: true/);
+  const isi = blok.slice(blok.indexOf("function isiPopupLokasi"), blok.indexOf("function gambarTitikLokasi"));
+  assert.match(isi, /TEKS\.tips/);
+  assert.match(isi, /TEKS\.pilihManual/);
+  assert.match(isi, /TEKS\.ubahTitik/);
+  assert.match(isi, /textContent/);
+  assert.doesNotMatch(blok, /innerHTML/);
+  assert.match(blok, /keyboard: true/, "penanda bisa difokus, Enter membuka popup");
+  assert.match(blok, /fillOpacity: 0\.08/);
+  assert.match(blok, /weight: 1,/);
+  assert.match(blok, /peta\.closePopup\(\);\s*lapisanLokasi\.eachLayer/, "ganti atau hapus titik menutup popup dan tooltip");
+  const css = baca("style.css").replace(/\r\n/g, "\n");
+  assert.match(css, /\.lokasi-tips__tombol \{[^}]*white-space: nowrap/);
+  assert.match(css, /\.lokasi-tips__isi \{[^}]*padding: var\(--jarak-16\)/);
+  assert.doesNotMatch(css, /tooltip-lokasi__/);
+});
+
+test("teks popup: tips dan dua label tombol", () => {
+  assert.equal(Jarak.TEKS.tips, "Titik kurang pas? Pilih titik manual.");
+  assert.equal(Jarak.TEKS.pilihManual, "Pilih titik manual");
+  assert.equal(Jarak.TEKS.ubahTitik, "Ubah titik");
+});
+
+test("otomatis ditunda: jadwalkanOtomatis tidak memanggil mulaiOtomatis sinkron, idle dengan batas 2000", () => {
+  assert.equal(Jarak.TUNDA_OTOMATIS_BATAS_MS, 2000);
+  assert.equal(Jarak.TUNDA_OTOMATIS_CADANGAN_MS, 1500);
+  const dipanggil = [];
+  const pengendali = { mulaiOtomatis: (izin) => dipanggil.push(izin) };
+  let tugas = null;
+  let opsi = null;
+  Jarak.jadwalkanOtomatis(pengendali, "IZIN", { requestIdleCallback: (f, o) => { tugas = f; opsi = o; }, setTimeout: () => assert.fail("tidak dipakai") });
+  assert.deepEqual(dipanggil, [], "belum dipanggil saat inisialisasi");
+  assert.deepEqual(opsi, { timeout: 2000 });
+  tugas();
+  tugas();
+  assert.deepEqual(dipanggil, ["IZIN"], "tepat satu kali");
+});
+
+test("otomatis ditunda: tanpa requestIdleCallback memakai setTimeout 1500, tanpa keduanya tidak melakukan apa pun", () => {
+  const dipanggil = [];
+  const pengendali = { mulaiOtomatis: () => dipanggil.push(1) };
+  let jeda = null;
+  let tugas = null;
+  Jarak.jadwalkanOtomatis(pengendali, null, { setTimeout: (f, ms) => { tugas = f; jeda = ms; } });
+  assert.equal(jeda, 1500);
+  assert.deepEqual(dipanggil, []);
+  tugas();
+  assert.equal(dipanggil.length, 1);
+  Jarak.jadwalkanOtomatis(pengendali, null, {});
+  Jarak.jadwalkanOtomatis(pengendali, null);
+  assert.equal(dipanggil.length, 1);
 });
 
 // ---- Detail penuh terbuka lagi setelah mode pilih titik (sheet HP dan tablet) ----

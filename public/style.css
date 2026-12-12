@@ -2668,7 +2668,7 @@ body {
   cursor: crosshair;
 }
 
-/* Tooltip penanda lokasi pengguna: netral, bukan warna level. */
+/* Tooltip penanda lokasi pengguna: satu baris, netral, bukan warna level. */
 .tooltip-lokasi {
   min-height: var(--jarak-24);
   padding: 0 var(--jarak-8);
@@ -2677,6 +2677,8 @@ body {
   border: 1px solid var(--warna-garis-kuat);
   border-radius: var(--radius-8);
   box-shadow: none;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 /* Penanda lokasi pengguna: bulatan zaitun dengan cincin putih (kontras di atas peta). Titik GPS tanpa
@@ -2699,20 +2701,38 @@ body {
   color: oklch(100% 0 0);
 }
 
-.tooltip-lokasi__isi {
+/* Popup tips titik lokasi (popup Leaflet kecil). Lebar maksimum 240 diatur di app.js. */
+.lokasi-tips .leaflet-popup-content-wrapper {
+  padding: 0;
+  background: var(--warna-permukaan-dasar);
+  color: var(--warna-teks-utama);
+  border: 1px solid var(--warna-garis-kuat);
+  border-radius: var(--radius-16);
+  box-shadow: var(--bayang-1);
+}
+
+.lokasi-tips .leaflet-popup-content {
+  margin: 0;
+}
+
+.lokasi-tips .leaflet-popup-tip {
+  background: var(--warna-permukaan-dasar);
+  box-shadow: none;
+}
+
+.lokasi-tips__isi {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   gap: var(--jarak-8);
-  max-width: 200px;
-  padding: var(--jarak-8) 0;
-  white-space: normal;
+  padding: var(--jarak-16);
 }
 
-.tooltip-lokasi__tips {
-  color: var(--warna-teks-redup);
+.lokasi-tips__teks {
+  margin: 0;
 }
 
-.tooltip-lokasi__tombol {
+.lokasi-tips__tombol {
+  flex: none;
   padding: 0 var(--jarak-16);
+  white-space: nowrap;
 }

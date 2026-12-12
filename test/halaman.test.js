@@ -158,7 +158,8 @@ test("layar sempit: legenda tidak lagi disembunyikan saat gunung terpilih (tanpa
 test("app.js: popup Leaflet diganti sheet gunung, tampilan awal memakai padding sesuai lebar layar", () => {
   const app = tanpaKomentar(baca("app.js"));
 
-  assert.doesNotMatch(app, /bindPopup|popupopen|popupclose|paddingPopup|opsiPopup|buatPopup/);
+  // Satu-satunya popup Leaflet yang sah: tips penanda lokasi pengguna (isiPopupLokasi).
+  assert.doesNotMatch(app.replace(/\.bindPopup\(isiPopupLokasi\(gps\)/, "").replace(/penanda\.on\("popupopen"/, ""), /bindPopup|popupopen|popupclose|paddingPopup|opsiPopup|buatPopup/);
   assert.match(app, /marker\.on\("click",\s*\(\)\s*=>\s*bukaGunung\(t\)\)/, "ketuk marker membuka sheet");
   // Sejak panel kiri PC (15a): padding dibungkus paddingAwal() yang menambah panel di PC.
   assert.match(app, /fitBounds\([^;]*paddingAwal\(\)/, "tampilan awal memakai padding sesuai lebar layar dan panel");
@@ -471,7 +472,7 @@ test("font: legenda memakai kelas .t-* (label 14, kapital, angka, catatan), gaya
     assert.doesNotMatch(aturan(sel), /font-size|font-weight|line-height/, `${sel}: ukuran dan bobot dari kelas .t-*`);
   }
 
-  assert.doesNotMatch(cssTanpaKomentar, /\.leaflet-popup|\.popup-/, "popup Leaflet diganti sheet gunung");
+  assert.doesNotMatch(cssTanpaKomentar, /(?<!\.lokasi-tips )\.leaflet-popup|\.popup-/, "popup Leaflet diganti sheet gunung, kecuali tips lokasi");
   assert.doesNotMatch(cssTanpaKomentar, /\.leaflet-control-attribution/, "atribusi Leaflet sudah dimatikan");
 });
 
