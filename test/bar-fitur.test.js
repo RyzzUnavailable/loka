@@ -136,7 +136,9 @@ test("sheet Segera CSS: selebar bar, 8 di atas bar, sudut 32, bayangan per tier,
   assert.match(s, /max-width:\s*var\(--lebar-panel\)/);
   assert.match(s, /border-radius:\s*var\(--radius-32\)/);
   assert.match(aturan('[data-tier="penuh"] .sheet-segera'), /var\(--bayang-2\)/);
-  assert.match(aturan('[data-tier="hemat"] .sheet-segera'), /animation:\s*sheet-naik var\(--gerak-popup\)/);
+  // Hemat 200ms datang dari token (tokens.css), bukan override per komponen (P0 langkah 12).
+  assert.doesNotMatch(aturan('[data-tier="hemat"] .sheet-segera'), /animation/);
+  assert.match(fs.readFileSync(path.join(PUBLIC, "tokens.css"), "utf8"), /\[data-tier="hemat"\]\s*\{[^}]*--gerak-sheet:\s*200ms/);
   assert.match(aturan(".sheet"), /animation:\s*sheet-naik var\(--gerak-sheet\)/, "Normal dan Penuh 320ms");
   const t = aturan(".tombol-tegas");
   assert.match(t, /height:\s*var\(--jarak-48\)/);

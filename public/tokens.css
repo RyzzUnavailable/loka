@@ -79,3 +79,31 @@
 @media (min-width: 768px) {
   :root { --jarak-tepi: var(--jarak-24); }
 }
+
+/* Gerak per tier (DESIGN v1.1, 15.4, 19.3). Hemat: tekan tanpa gerak, popover opacity 120ms,
+   sheet 200ms, tanpa pan dan kontur. Normal: tanpa kontur terbit (hanya Penuh). Semua komponen
+   membaca durasi dari token ini, jadi tier cukup mengganti token. */
+[data-tier="hemat"] {
+  --gerak-tekan: 0ms;
+  --gerak-popup: 120ms;
+  --gerak-sheet: 200ms;
+  --gerak-khas-pan: 0ms;
+  --gerak-khas: 0ms;
+}
+
+[data-tier="normal"] {
+  --gerak-khas: 0ms;
+}
+
+/* Reduced motion menang atas semua tier, juga kalau tier dipilih manual (10.4). Ditaruh paling
+   akhir supaya mengalahkan blok tier di atas. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --gerak-tekan: 0ms;
+    --gerak-popup: 0ms;
+    --gerak-sheet: 0ms;
+    --gerak-sheet-tutup: 0ms;
+    --gerak-khas-pan: 0ms;
+    --gerak-khas: 0ms;
+  }
+}

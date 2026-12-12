@@ -125,11 +125,7 @@
   --z-popover: 1250;   /* plakat atas dan menu utilitas: tetap di atas scrim (8.1, 8.2) */
   --z-dialog: 1300;
 
-  /* Gerak: satu set saja (docs/desain/DESAIN.md). Dimatikan di prefers-reduced-motion. */
-  --gerak-tekan: 120ms;
-  --gerak-popup: 200ms;
-  --gerak-sheet: 320ms;
-  --gerak-ease: ease-out;
+  /* Token gerak ada di tokens.css (satu sumber, dan di sana tier serta reduced motion mengaturnya). */
 }
 
 * {
@@ -336,6 +332,20 @@ body {
   content: none;
 }
 
+/* Scale 0.96 juga di permukaan terang (15.4). Plakat memakai scale ikon sendiri, tombol zoom yang
+   nonaktif tanpa tekan. Hemat dan reduced motion: tanpa scale. */
+.dapat-ditekan:not(.plakat-menu) {
+  transition: transform var(--gerak-tekan) var(--kurva-tekan);
+}
+
+.dapat-ditekan:not(.plakat-menu, [aria-disabled="true"]):active {
+  transform: scale(0.96);
+}
+
+[data-tier="hemat"] .dapat-ditekan:active {
+  transform: none;
+}
+
 @media (hover: hover) {
   .dapat-ditekan--gelap:hover::after {
     opacity: var(--lapis-hover-gelap);
@@ -373,8 +383,12 @@ body {
   background: var(--warna-permukaan-dasar);
   border: 1px solid var(--warna-garis-halus);
   border-radius: var(--radius-24);
-  box-shadow: var(--bayang-2);
+  box-shadow: var(--bayang-1);
   transform-origin: top left;
+}
+
+[data-tier="penuh"] .menu-utilitas {
+  box-shadow: var(--bayang-2);
 }
 
 .menu-utilitas:not([hidden]) {
@@ -597,8 +611,12 @@ body {
   padding: var(--jarak-8);
   background: var(--warna-permukaan-dasar);
   border-radius: var(--radius-24);
-  box-shadow: var(--bayang-2);
+  box-shadow: var(--bayang-1);
   transform-origin: top left;
+}
+
+[data-tier="penuh"] .legenda__panel {
+  box-shadow: var(--bayang-2);
 }
 
 .legenda__panel:not([hidden]) {
@@ -1012,11 +1030,20 @@ body {
   padding: var(--jarak-16);
   background: var(--permukaan);
   border-radius: var(--sudut-32) var(--sudut-32) 0 0;
-  box-shadow: var(--bayang-2);
-  animation: sheet-naik var(--gerak-sheet) var(--gerak-ease);
+  box-shadow: var(--bayang-1);
+  animation: sheet-naik var(--gerak-sheet) var(--kurva-standar);
   /* Tidak boleh menutupi header: sisakan 96px di atas, isinya digulir di dalam. */
   max-height: calc(100% - 96px);
   overflow: hidden;
+}
+
+[data-tier="penuh"] .sheet {
+  box-shadow: var(--bayang-2);
+}
+
+[data-tier="hemat"] .sheet {
+  border: 1px solid var(--warna-garis-kuat);
+  box-shadow: var(--bayang-hemat);
 }
 
 .sheet[hidden],
@@ -1074,7 +1101,6 @@ body {
   border-radius: var(--sudut-bulat);
   font: 400 32px/1 var(--font-sans);
   cursor: pointer;
-  transition: background-color var(--gerak-tekan) var(--gerak-ease);
 }
 
 .sheet-tutup:hover {
@@ -1217,7 +1243,6 @@ body {
 [data-tier="hemat"] .sheet-segera {
   border: 1px solid var(--warna-garis-kuat);
   box-shadow: var(--bayang-hemat);
-  animation: sheet-naik var(--gerak-popup) var(--gerak-ease);
 }
 
 .segera-isi {
@@ -1358,25 +1383,13 @@ body {
   opacity: 0;
   transform: translateY(24px);
   pointer-events: none;
-  transition: opacity var(--gerak-popup) var(--kurva-keluar), transform var(--gerak-popup) var(--kurva-keluar);
+  transition: opacity var(--gerak-sheet-tutup) var(--kurva-keluar), transform var(--gerak-sheet-tutup) var(--kurva-keluar);
 }
 
 .sheet-gunung__lapis--pudar {
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--gerak-sheet) var(--kurva-standar);
-}
-
-[data-tier="hemat"] .sheet-gunung__lapis--masuk {
-  animation: sheet-gunung-naik var(--gerak-popup) var(--kurva-standar);
-}
-
-[data-tier="hemat"] .sheet-gunung__lapis--penuh.sheet-gunung__lapis--masuk {
-  animation: sheet-gunung-penuh-naik var(--gerak-popup) var(--kurva-standar);
-}
-
-[data-tier="hemat"] .sheet-gunung__lapis--pudar {
-  transition: opacity var(--gerak-popup) var(--kurva-standar);
 }
 
 @keyframes sheet-gunung-naik {
@@ -1686,13 +1699,22 @@ body {
   animation: muncul var(--gerak-popup) var(--kurva-standar);
 }
 
+[data-tier="penuh"] .toast {
+  box-shadow: var(--bayang-2);
+}
+
+[data-tier="hemat"] .toast,
+[data-tier="hemat"] .pita-data {
+  box-shadow: var(--bayang-hemat);
+}
+
 .toast[hidden] {
   display: none;
 }
 
 /* Gerak, satu set: tekan 120ms, popup 200ms, sheet 320ms. Scrim memudar 200ms. */
 .scrim:not([hidden]) {
-  animation: muncul var(--gerak-popup) var(--gerak-ease);
+  animation: muncul var(--gerak-popup) var(--kurva-standar);
 }
 
 @keyframes muncul {
@@ -1720,6 +1742,8 @@ body {
     transform: none;
   }
 
+  .dapat-ditekan:active,
+  .dapat-ditekan:not(.plakat-menu, [aria-disabled="true"]):active,
   .dapat-ditekan--gelap:active {
     transform: none;
   }

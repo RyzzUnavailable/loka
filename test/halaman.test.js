@@ -368,7 +368,7 @@ test("plakat: 48 + 8 + 64 + 16 = 136 x 48, sudut 16, bayang-1, garis halus, di -
   assert.match(aturan(".plakat-menu[aria-expanded=\"true\"] .plakat-ikon-tutup"), /display:\s*block/, "terbuka: ikon X");
 });
 
-test("menu utilitas: lebar 280 di bawah plakat, sudut 24, padding 8, bayang-2, item 48 sudut 16", () => {
+test("menu utilitas: lebar 280 di bawah plakat, sudut 24, padding 8, bayang-1 (Penuh bayang-2), item 48 sudut 16", () => {
   const m = aturan(".menu-utilitas");
   assert.match(m, /top:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-56\)\);\s*left:\s*var\(--jarak-tepi\)/, "y 72 (HP) atau 80, x sama dengan plakat");
   assert.match(m, /width:\s*280px/);
@@ -376,7 +376,8 @@ test("menu utilitas: lebar 280 di bawah plakat, sudut 24, padding 8, bayang-2, i
   assert.match(m, /overflow-y:\s*auto/);
   assert.match(m, /padding:\s*var\(--jarak-8\)/);
   assert.match(m, /border-radius:\s*var\(--radius-24\)/);
-  assert.match(m, /box-shadow:\s*var\(--bayang-2\)/);
+  assert.match(m, /box-shadow:\s*var\(--bayang-1\)/, "Normal bayang-1 (15.4, 19.3)");
+  assert.match(aturan('[data-tier="penuh"] .menu-utilitas'), /box-shadow:\s*var\(--bayang-2\)/);
   const item = aturan(".menu-utilitas-item");
   assert.match(item, /min-height:\s*var\(--jarak-48\)/);
   assert.match(item, /padding:\s*0 var\(--jarak-16\)/);
@@ -473,9 +474,12 @@ test("font: legenda memakai kelas .t-* (label 14, kapital, angka, catatan), gaya
 });
 
 test("gerak: satu set (tekan 120ms, popup 200ms, sheet 320ms) lewat token, tanpa durasi mentah", () => {
-  assert.equal(nilaiCss("gerak-tekan"), "120ms");
-  assert.equal(nilaiCss("gerak-popup"), "200ms");
-  assert.equal(nilaiCss("gerak-sheet"), "320ms");
+  // Token gerak ada di tokens.css (satu sumber, tier dan reduced motion mengaturnya di sana).
+  const tokenGerak = (nama) => new RegExp(`--${nama}:\\s*([^;]+);`).exec(baca("tokens.css"))[1].trim();
+  assert.equal(tokenGerak("gerak-tekan"), "120ms");
+  assert.equal(tokenGerak("gerak-popup"), "200ms");
+  assert.equal(tokenGerak("gerak-sheet"), "320ms");
+  assert.equal(nilaiCss("gerak-tekan"), null, "tidak ada token gerak ganda di style.css");
 
   // Setiap transition dan animation memakai token, bukan angka sendiri.
   const semua = [...cssTanpaKomentar.matchAll(/(?:^|[;{\s])(?:transition|animation)\s*:\s*([^;]+);/g)].map((m) => m[1].trim());
@@ -483,14 +487,14 @@ test("gerak: satu set (tekan 120ms, popup 200ms, sheet 320ms) lewat token, tanpa
   for (const nilai of semua) {
     if (/^none\b/.test(nilai)) continue;
     assert.doesNotMatch(nilai, /\d+(?:\.\d+)?m?s\b/, `durasi mentah: ${nilai}`);
-    assert.match(nilai, /var\(--gerak-(?:tekan|popup|sheet|isi)\)/, `harus memakai token gerak: ${nilai}`);
+    assert.match(nilai, /var\(--gerak-(?:tekan|popup|sheet-tutup|sheet|isi)\)/, `harus memakai token gerak: ${nilai}`);
   }
 
   // Popover legenda memakai durasi popup, sheet memakai durasi sheet.
   assert.match(aturan(".legenda__panel:not([hidden])"), /animation:\s*popover-muncul var\(--gerak-popup\)/);
   assert.match(aturan(".sheet"), /animation:\s*sheet-naik var\(--gerak-sheet\)/);
   assert.match(aturan(".scrim:not([hidden])"), /var\(--gerak-popup\)/);
-  for (const sel of [".plakat-ikon", ".sheet-tutup"]) assert.match(aturan(sel), /var\(--gerak-tekan\)/, `${sel} durasi tekan`);
+  assert.match(aturan(".plakat-ikon"), /var\(--gerak-tekan\)/, "durasi tekan");
   assert.match(aturan(".dapat-ditekan::before,\n.dapat-ditekan::after"), /transition:\s*opacity var\(--gerak-tekan\)/, "tekan: hanya opacity lapis");
 
   // Animasi yang digerakkan JavaScript Leaflet ikut mati lewat opsi peta.
@@ -550,7 +554,7 @@ test("sheet gunung CSS (8.8): ringkas 8 di atas bar, penuh dari bawah legenda, s
 
 test("sheet gunung CSS: gerak per tier hanya transform dan opacity, tinggi tidak dianimasikan", () => {
   assert.match(aturan(".sheet-gunung__lapis--masuk"), /animation:\s*sheet-gunung-naik var\(--gerak-sheet\)/, "Normal 320ms");
-  assert.match(aturan('[data-tier="hemat"] .sheet-gunung__lapis--masuk'), /animation:\s*sheet-gunung-naik var\(--gerak-popup\)/, "Hemat 200ms");
+  assert.equal(aturan('[data-tier="hemat"] .sheet-gunung__lapis--masuk'), null, "Hemat 200ms dari token --gerak-sheet, bukan override");
   assert.match(aturan(".sheet-gunung__lapis--penuh.sheet-gunung__lapis--masuk"), /sheet-gunung-penuh-naik var\(--gerak-sheet\)/);
   assert.match(aturan(".sheet-gunung__isi--ganti"), /animation:\s*muncul var\(--gerak-isi\)/, "ganti gunung: fade 120ms");
   assert.match(aturan(".sheet-gunung__lapis--pudar"), /opacity:\s*0/, "ringkas memudar saat penuh naik");
