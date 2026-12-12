@@ -16,7 +16,7 @@ web
 
 LOKA adalah webapp (PWA) info bahaya geologi untuk masyarakat, memakai data MAGMA Indonesia (PVMBG). Menu punya tiga fitur: **MDPL** (Mendaki Dengan Perasaan Lega), **Kata Siapa**, dan **Pijak**. Yang dibangun sekarang hanya MDPL; dua lainnya tampil di menu berlabel "Segera".
 
-Tagline MDPL: "Lega karena tahu, bukan karena dijamin aman." Kata Siapa: "Dengar kabar soal gunung? Cek data resminya." Pijak: "Cek lokasi sebelum kamu menetap."
+Tagline MDPL: "Lega karena tahu, bukan karena dijamin aman." Kata Siapa: "Dari kata ke data." Pijak: "Bijak sebelum berpijak."
 
 Keberhasilan: pengguna bisa melihat status resmi dan jarak ke bahaya sekilas di HP, dengan sumber dan waktu yang jelas. Konteks lomba: MAGMA API Hackathon 2026, tim Velography, batas kumpul 13 Desember 2026, 23.59 WIB.
 

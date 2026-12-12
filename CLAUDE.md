@@ -5,7 +5,7 @@ Baca file ini sebelum mengerjakan apa pun di repo.
 ## Proyek
 
 - **LOKA**: webapp (PWA) info bahaya geologi untuk masyarakat, memakai data MAGMA Indonesia.
-- LOKA punya menu tiga fitur: **MDPL** (Mendaki Dengan Perasaan Lega, tagline "Lega karena tahu, bukan karena dijamin aman."), **Kata Siapa** ("Dengar kabar soal gunung? Cek data resminya."), dan **Pijak** ("Cek lokasi sebelum kamu menetap."). Yang dibangun sekarang MDPL. Dua lainnya tampil di menu dengan label "Segera".
+- LOKA punya menu tiga fitur: **MDPL** (Mendaki Dengan Perasaan Lega, tagline "Lega karena tahu, bukan karena dijamin aman."), **Kata Siapa** ("Dari kata ke data."), dan **Pijak** ("Bijak sebelum berpijak."). Yang dibangun sekarang MDPL. Dua lainnya tampil di menu dengan label "Segera".
 - Aplikasi memakai data asli. Data contoh hanya untuk tes otomatis.
 - Lomba: MAGMA API Hackathon 2026, tim **Velography**.
 - Batas kumpul: 13 Desember 2026, 23.59 WIB. Target selesai Minggu siang untuk rekam video.
@@ -41,10 +41,13 @@ Baca file ini sebelum mengerjakan apa pun di repo.
 | Versi | Isi |
 | --- | --- |
 | v0.1.0 | Kerangka server, login API dari server, cache |
-| v0.2.0 | Peta fullscreen dan layer bahaya |
+| v0.2.0 | Peta dan desain v1.1 |
 | v0.3.0 | Lokasi otomatis atau pin manual, jarak ke bahaya, hapus data saya |
 | v0.4.0 | Notifikasi |
 | v0.5.0 | Tur izin dan panduan pengguna |
+| v1.0.0 | LOKA: MDPL matang |
+| v2.0.0 | LOKA: Kata Siapa |
+| v3.0.0 | LOKA: Pijak |
 
 Kerjakan berurutan. Jangan menambah fitur di luar daftar tanpa diminta.
 

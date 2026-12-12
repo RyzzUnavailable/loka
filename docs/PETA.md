@@ -26,8 +26,8 @@ Ketuk **Menu** untuk membuka bottom sheet (sudut 32px, kartu di dalamnya 16px). 
 | Fitur | Teks di kartu | Status |
 | --- | --- | --- |
 | MDPL | "Mendaki Dengan Perasaan Lega" dan "Lega karena tahu, bukan karena dijamin aman." | Aktif. Halaman MDPL dibangun di tahap berikutnya, sementara memilihnya menutup menu dan menaruh `#mdpl` di alamat |
-| Kata Siapa | "Dengar kabar soal gunung? Cek data resminya." | Berlabel **Segera**, tidak bisa dibuka |
-| Pijak | "Cek lokasi sebelum kamu menetap." | Berlabel **Segera**, tidak bisa dibuka |
+| Kata Siapa | "Dari kata ke data." | Berlabel **Segera**, tidak bisa dibuka |
+| Pijak | "Bijak sebelum berpijak." | Berlabel **Segera**, tidak bisa dibuka |
 
 Fitur yang belum jadi memakai `aria-disabled="true"` (bukan `disabled`), jadi tetap bisa difokuskan dan pembaca layar membacanya sebagai "Segera". Menu menutup kalau tombol Menu diketuk lagi, area gelap di luar sheet diketuk, atau tombol Esc ditekan. Setelah menutup, fokus kembali ke tombol Menu. Di layar lebar sheet melayang di kiri bawah.
 

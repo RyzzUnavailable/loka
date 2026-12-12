@@ -19,8 +19,8 @@ test("daftar fitur: tiga fitur berurutan, teks persis seperti yang disepakati (u
   const [mdpl, kataSiapa, pijak] = Menu.DAFTAR_FITUR;
   assert.equal(mdpl.subjudul, "Mendaki Dengan Perasaan Lega");
   assert.equal(mdpl.deskripsi, "Lega karena tahu, bukan karena dijamin aman.");
-  assert.equal(kataSiapa.deskripsi, "Dengar kabar soal gunung? Cek data resminya.");
-  assert.equal(pijak.deskripsi, "Cek lokasi sebelum kamu menetap.");
+  assert.equal(kataSiapa.deskripsi, "Dari kata ke data.");
+  assert.equal(pijak.deskripsi, "Bijak sebelum berpijak.");
 });
 
 test("item utilitas: 'Sumber data dan lisensi', pemisah, lalu 'Hapus data saya'", () => {

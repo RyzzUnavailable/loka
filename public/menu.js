@@ -15,8 +15,8 @@
   // segmen dan judul sheet Segera, deskripsi jadi tagline di sheet Segera.
   const DAFTAR_FITUR = [
     { id: "mdpl", nama: "MDPL", subjudul: "Mendaki Dengan Perasaan Lega", deskripsi: "Lega karena tahu, bukan karena dijamin aman.", aktif: true },
-    { id: "kata-siapa", nama: "Kata Siapa", subjudul: null, deskripsi: "Dengar kabar soal gunung? Cek data resminya.", aktif: false },
-    { id: "pijak", nama: "Pijak", subjudul: null, deskripsi: "Cek lokasi sebelum kamu menetap.", aktif: false },
+    { id: "kata-siapa", nama: "Kata Siapa", subjudul: null, deskripsi: "Dari kata ke data.", aktif: false },
+    { id: "pijak", nama: "Pijak", subjudul: null, deskripsi: "Bijak sebelum berpijak.", aktif: false },
   ];
 
   // Ikon 24 (stroke 2, ujung bulat). Satu ikon = daftar path SVG.
