@@ -1,0 +1,137 @@
+/* Kelas tipografi .t-* (DESIGN v1.1 bagian 4.3, 4.4, 15.2).
+   Kelas hanya mengatur teks: ukuran, line-height, bobot, letter-spacing.
+   Ukuran dan line-height dalam rem (1rem = 16px) supaya ikut setelan huruf sistem.
+   Basis 360. Lebar 390 sama dengan 360. */
+
+.t-tampilan,
+.t-judul,
+.t-subjudul,
+.t-isi,
+.t-isi-tebal,
+.t-kecil,
+.t-label,
+.t-catatan,
+.t-catatan-tebal,
+.t-kapital,
+.t-angka,
+.t-angka-besar {
+  margin: 0;
+}
+
+/* 32/40, 800 */
+.t-tampilan {
+  font-size: 2rem;
+  line-height: 2.5rem;
+  font-weight: var(--bobot-pekat);
+  letter-spacing: -0.02em;
+}
+
+/* 24/32, 800 */
+.t-judul {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: var(--bobot-pekat);
+  letter-spacing: -0.015em;
+}
+
+/* 18/24, 800 */
+.t-subjudul {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  font-weight: var(--bobot-pekat);
+  letter-spacing: -0.005em;
+}
+
+/* 16/24, 400 */
+.t-isi {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: var(--bobot-biasa);
+  letter-spacing: 0;
+}
+
+/* 16/24, 600 */
+.t-isi-tebal {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: var(--bobot-tebal);
+  letter-spacing: 0;
+}
+
+/* 14/24, 400 */
+.t-kecil {
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+  font-weight: var(--bobot-biasa);
+  letter-spacing: 0;
+}
+
+/* 14/16, 600 */
+.t-label {
+  font-size: 0.875rem;
+  line-height: 1rem;
+  font-weight: var(--bobot-tebal);
+  letter-spacing: 0.005em;
+}
+
+/* 12/16, 400 */
+.t-catatan {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: var(--bobot-biasa);
+  letter-spacing: 0.01em;
+}
+
+/* 12/16, 600 */
+.t-catatan-tebal {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: var(--bobot-tebal);
+  letter-spacing: 0.01em;
+}
+
+/* 12/16, 800, huruf kapital */
+.t-kapital {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: var(--bobot-pekat);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* 12/16, 800, angka tabular */
+.t-angka {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: var(--bobot-pekat);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 24/32, 800, angka tabular */
+.t-angka-besar {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: var(--bobot-pekat);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lebar 320 (di bawah 360) */
+@media (max-width: 359.98px) {
+  .t-tampilan { font-size: 1.75rem; line-height: 2rem; }
+  .t-judul { font-size: 1.25rem; line-height: 1.5rem; }
+  .t-subjudul { font-size: 1rem; line-height: 1.5rem; }
+}
+
+/* Lebar 768 ke atas */
+@media (min-width: 768px) {
+  .t-tampilan { font-size: 2.5rem; line-height: 3rem; }
+  .t-catatan { font-size: 0.875rem; line-height: 1.5rem; }
+}
+
+/* Lebar 1280 ke atas */
+@media (min-width: 1280px) {
+  .t-judul { font-size: 1.75rem; line-height: 2rem; }
+  .t-subjudul { font-size: 1.25rem; line-height: 1.5rem; }
+}
