@@ -167,10 +167,17 @@ docker build -t loka .
 
 - Image memakai Node versi yang sama dengan `engines` di `package.json`, varian slim. Hanya `server.js`, `src/`, dan `public/` yang disalin, dependensi dipasang dengan `npm ci --omit=dev`.
 - **Rahasia tidak ada di image.** `.env` dan folder `data/` dikecualikan oleh `.dockerignore`. Kredensial dan pengaturan lain diberikan lewat variabel lingkungan saat kontainer jalan (di Fly.io lewat `fly secrets`).
-- Server di kontainer memakai port 8080 dan jalan sebagai user `node` (bukan root).
-- Token dan cache disimpan di `/data`. Pasang volume di folder itu supaya tidak hilang saat kontainer diganti, jadi server tidak perlu login ulang setiap deploy. Pastikan volume bisa ditulis user `node`.
+- Server di kontainer memakai port 8080 dan tetap jalan sebagai user `node` (bukan root).
+- **Kenapa ada entrypoint.** Volume baru di Fly.io dimiliki root, jadi user `node` tidak bisa menulis token dan cache di `/data`. `docker-entrypoint.sh` jalan sebagai root hanya untuk `chown -R node:node /data`, lalu `exec runuser -u node -- ...` menjalankan server sebagai `node`. Skripnya ada di akar proyek (bukan `scripts/`, karena folder itu dikecualikan `.dockerignore`) dan harus berakhiran baris LF. `.gitattributes` memaksanya supaya tidak rusak oleh CRLF saat deploy dari Windows.
+- Token dan cache disimpan di `/data`. Pasang volume di folder itu supaya tidak hilang saat kontainer diganti, jadi server tidak perlu login ulang setiap deploy.
 - Isi `TRUST_PROXY=1` saat di balik proxy Fly.io, lihat bagian Keamanan.
 - Pemeriksaan kesehatan kontainer memanggil `/api/health` memakai Node.
+
+**Fly.io (`fly.toml`).** Berisi nama app (sementara, boleh diganti), region `sin`, volume `loka_data` di `/data`, dan pemeriksaan `/api/health`. Hanya nilai non-rahasia yang ada di berkas ini: `TRUST_PROXY`, `PORT`, dan `DATA_DIR`.
+
+- **Hanya satu mesin.** Jangan scale lebih dari 1: data login dan volume tidak boleh dipakai dua mesin. Mesin tidak boleh berhenti otomatis (`auto_stop_machines = "off"`, `min_machines_running = 1`) karena penjadwal pengambilan data harus terus jalan.
+- **Rahasia lewat `fly secrets`.** Kredensial dan pengaturan peta KRB dipasang dengan `fly secrets set`, tidak pernah ditulis di `fly.toml`. Nama variabelnya ada di `.env.example`.
+- Membuat volume: `fly volumes create loka_data --region sin --size 1`.
 
 ## Cara mengetes
 

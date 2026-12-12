@@ -1,0 +1,37 @@
+# LOKA - konfigurasi Fly.io.
+# HANYA SATU mesin. Jangan scale lebih dari 1: data login dan volume
+# tidak boleh dipakai dua mesin sekaligus.
+# Rahasia dan pengaturan peta KRB diisi lewat `fly secrets`, bukan di
+# berkas ini. Nama variabelnya ada di .env.example.
+
+app = "loka-velography"
+primary_region = "sin"
+
+[build]
+
+[env]
+  TRUST_PROXY = "1"
+  PORT = "8080"
+  DATA_DIR = "/data"
+
+[mounts]
+  source = "loka_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/api/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

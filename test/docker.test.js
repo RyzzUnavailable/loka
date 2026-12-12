@@ -8,6 +8,9 @@ const path = require("node:path");
 const akar = path.join(__dirname, "..");
 const dockerfile = fs.readFileSync(path.join(akar, "Dockerfile"), "utf8");
 const dockerignore = fs.readFileSync(path.join(akar, ".dockerignore"), "utf8");
+const entrypoint = fs.readFileSync(path.join(akar, "docker-entrypoint.sh"), "utf8");
+const flyToml = fs.readFileSync(path.join(akar, "fly.toml"), "utf8");
+const gitattributes = fs.readFileSync(path.join(akar, ".gitattributes"), "utf8");
 const barisIgnore = dockerignore.split("\n").map((b) => b.trim());
 const barisDocker = dockerfile.split("\n").map((b) => b.trim());
 
@@ -35,16 +38,20 @@ test("Dockerfile memasang dependensi runtime saja dengan npm ci", () => {
   assert.match(dockerfile, /npm ci --omit=dev/);
 });
 
-test("Dockerfile jalan sebagai user non-root", () => {
-  const user = barisDocker.filter((b) => /^USER\s/i.test(b));
-  assert.ok(user.length > 0);
-  const terakhir = user[user.length - 1].split(/\s+/)[1];
-  assert.notEqual(terakhir, "root");
-  assert.notEqual(terakhir, "0");
+test("server tetap bukan root: entrypoint memakai runuser dan chown /data", () => {
+  assert.ok(!barisDocker.some((b) => /^USER\s/i.test(b)), "tanpa USER eksplisit");
+  assert.match(dockerfile, /ENTRYPOINT \["\/app\/docker-entrypoint\.sh"\]/);
+  assert.match(dockerfile, /COPY docker-entrypoint\.sh/);
+  assert.match(dockerfile, /chmod \+x/);
+  assert.match(entrypoint, /^#!\/bin\/sh/);
+  assert.match(entrypoint, /^set -e$/m);
+  assert.match(entrypoint, /chown -R node:node \/data/);
+  assert.match(entrypoint, /exec runuser -u node -- "\$@"/);
+  assert.ok(!barisIgnore.includes("docker-entrypoint.sh"), "jangan dibuang dari image");
 });
 
-test("Dockerfile memakai tag node slim, data di /data, port 8080", () => {
-  assert.match(dockerfile, /^FROM node:\d+-slim$/m);
+test("Dockerfile memakai tag node bookworm-slim, data di /data, port 8080", () => {
+  assert.match(dockerfile, /^FROM node:26-bookworm-slim$/m);
   assert.match(dockerfile, /DATA_DIR=\/data/);
   assert.match(dockerfile, /PORT=8080/);
   assert.match(dockerfile, /EXPOSE 8080/);
@@ -52,8 +59,29 @@ test("Dockerfile memakai tag node slim, data di /data, port 8080", () => {
   assert.match(dockerfile, /CMD \["node", "server\.js"\]/);
 });
 
+test("fly.toml: satu volume di /data, port 8080, tanpa rahasia", () => {
+  assert.match(flyToml, /\[mounts\][^[]*destination = "\/data"/);
+  assert.match(flyToml, /internal_port = 8080/);
+  assert.match(flyToml, /auto_stop_machines = "off"/);
+  assert.match(flyToml, /force_https = true/);
+  assert.match(flyToml, /min_machines_running = 1/);
+  assert.match(flyToml, /path = "\/api\/health"/);
+  assert.doesNotMatch(flyToml, /APP_ID|SECRET|TOKEN|KRB_WMS_URL|KRB_LAYER/);
+});
+
+test(".gitattributes memaksa LF untuk berkas deploy", () => {
+  for (const aturan of [
+    "Dockerfile text eol=lf",
+    ".dockerignore text eol=lf",
+    "fly.toml text eol=lf",
+    "*.sh text eol=lf",
+  ]) {
+    assert.ok(gitattributes.includes(aturan), `kurang: ${aturan}`);
+  }
+});
+
 test("berkas Docker memakai LF, tanpa em-dash, tanpa nama layer WMS", () => {
-  for (const isi of [dockerfile, dockerignore]) {
+  for (const isi of [dockerfile, dockerignore, entrypoint, flyToml]) {
     assert.ok(!isi.includes("\r"), "harus LF");
     assert.ok(!isi.includes("\u2014"), "tanpa em-dash");
     assert.doesNotMatch(isi, /wms|layer/i);
