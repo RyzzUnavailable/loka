@@ -43,8 +43,8 @@ test("index.html: sumber, penafian, dan atribusi selalu ada di halaman", () => {
   assert.match(html, /MAGMA Indonesia, PVMBG/);
   assert.match(html, /Bukan kanal peringatan resmi PVMBG/);
   assert.match(html, /id="info-waktu"/);
-  assert.match(app, /OpenStreetMap/);
-  assert.match(app, /openstreetmap\.org\/copyright/);
+  assert.match(html, /© OpenStreetMap contributors \(ODbL\)/);
+  assert.match(app, /attributionControl:\s*false/, "atribusi pindah ke strip, bukan di pojok peta");
   assert.doesNotMatch(html, /logo|pvmbg\.png|esdm/i, "tidak memakai logo PVMBG, Badan Geologi, atau ESDM");
 });
 
@@ -374,7 +374,7 @@ test("font: legenda HP 2x2 memakai kelas .t-label (14px), font ikut token, tombo
 
   const tutup = aturan(".leaflet-container a.leaflet-popup-close-button");
   assert.match(tutup, /font-family:\s*var\(--font-sans\)/, "tanpa ini jatuh ke Tahoma");
-  assert.match(aturan(".leaflet-control-attribution"), /line-height:\s*16px/);
+  assert.doesNotMatch(cssTanpaKomentar, /\.leaflet-control-attribution/, "atribusi Leaflet sudah dimatikan");
 });
 
 test("gerak: satu set (tekan 120ms, popup 200ms, sheet 320ms) lewat token, tanpa durasi mentah", () => {
@@ -436,25 +436,69 @@ test("popup: padding 16 di wrapper (bukan margin isi), tombol tutup sejajar judu
   assert.match(app, /maxWidth:\s*255/, "255 + 1 (tambahan Leaflet) + padding 32 = 288");
 });
 
-test("bilah info: dua baris (sumber dan waktu, lalu penafian), padding 8/16, bagian tidak terpotong", () => {
+test("strip sumber: footer contentinfo, tiga baris 8.7, sumber dan waktu, penafian, link OSM", () => {
   const html = baca("index.html");
+  const footer = /<footer class="strip" role="contentinfo" aria-label="Sumber dan waktu data">([\s\S]*?)<\/footer>/.exec(html);
+  assert.ok(footer, "strip memakai <footer role=contentinfo> dengan aria-label");
+  const isi = footer[1];
+  const baris = [...isi.matchAll(/<p class="strip-baris ([^"]+)">([\s\S]*?)<\/p>/g)];
+  assert.equal(baris.length, 3, "tiga baris");
+  assert.match(baris[0][1], /\bt-catatan-tebal\b/);
+  assert.match(baris[0][1], /\bstrip-sumber\b/);
+  assert.match(baris[0][2], /MAGMA Indonesia, PVMBG<span class="strip-titik" aria-hidden="true"> · <\/span><span id="info-waktu"[^>]*>memuat waktu data<\/span>/);
+  assert.match(baris[1][1], /\bt-catatan\b/);
+  assert.equal(baris[1][2], "Bukan kanal peringatan resmi PVMBG");
+  assert.match(baris[2][1], /\bt-catatan\b/);
   assert.match(
-    html,
-    /<div class="info-satu">[\s\S]*MAGMA Indonesia, PVMBG[\s\S]*id="info-waktu"[\s\S]*?<\/div>\s*<p class="info-resmi">Bukan kanal peringatan resmi PVMBG<\/p>/
+    baris[2][2],
+    /^<a class="strip-osm" href="https:\/\/www\.openstreetmap\.org\/copyright" rel="noopener">© OpenStreetMap contributors \(ODbL\)<\/a>$/
   );
-  assert.match(aturan(".info"), /padding:\s*8px 16px/);
-  assert.match(aturan(".info-satu"), /flex-wrap:\s*wrap/);
-  assert.match(aturan(".info-satu"), /font-size:\s*12px[\s\S]*line-height:\s*16px/, "baris 1 memakai gaya catatan 12/16");
-  assert.match(aturan(".info-sumber"), /white-space:\s*nowrap/, "sumber tidak dipotong di tengah");
 
-  // Kata pengantar tersembunyi secara visual di HP (tetap di DOM untuk pembaca layar), tampil dari 768px.
-  assert.match(aturan(".info-label"), /position:\s*absolute/);
-  const blokLebar = /@media\s*\(min-width:\s*768px\)\s*\{([\s\S]*)$/.exec(cssTanpaKomentar.replace(/\r/g, ""))[1];
-  assert.match(blokLebar, /\.info-label\s*\{[^}]*position:\s*static/);
-  assert.doesNotMatch(blokLebar, /\.info\s*\{/, "padding bilah info sama di semua ukuran");
+  // Kata pengantar hanya untuk pembaca layar, tidak terlihat.
+  assert.match(baris[0][2], /<span class="info-label">Sumber: <\/span>/);
+  assert.doesNotMatch(isi.replace(/<span class="info-label">[^<]*<\/span>/g, ""), /Sumber:|Diambil dari MAGMA:/);
+  assert.match(aturan(".info-label"), /clip-path:\s*inset\(50%\)/);
+  assert.doesNotMatch(cssTanpaKomentar, /\.info-label\s*\{[^}]*position:\s*static/, "kata pengantar tidak pernah tampil");
 
+  // Pesan galat dan catatan dilewati di luar strip (tepat di atasnya), supaya tinggi strip tetap.
+  assert.ok(html.indexOf('id="info-pesan"') < html.indexOf("<footer"));
+  assert.ok(html.indexOf('id="info-dilewati"') < html.indexOf("<footer"));
+  assert.doesNotMatch(isi, /info-pesan|info-dilewati/);
+  assert.match(aturan(".info-pesan:empty"), /display:\s*none/);
+  assert.match(aturan(".info-dilewati:empty"), /display:\s*none/);
+});
+
+test("strip sumber: padding, garis, warna, tanpa bayangan, tanpa animasi, tidak disembunyikan", () => {
+  const strip = aturan(".strip");
+  assert.match(strip, /padding:\s*8px 16px/);
+  assert.match(strip, /padding-bottom:\s*calc\(8px \+ env\(safe-area-inset-bottom/, "8 + safe area, dijumlahkan");
+  assert.match(strip, /var\(--warna-garis-halus\)\)\s*top\s*\/\s*100% 1px/, "garis atas 1px token garis halus");
+  assert.match(strip, /var\(--warna-permukaan-dasar\)/);
+  assert.doesNotMatch(strip, /box-shadow|animation|transition|display:\s*none|visibility/);
+  assert.match(aturan(".strip-sumber"), /color:\s*var\(--warna-teks-utama\)/, "baris 1 zaitun-900");
+  assert.match(aturan(".strip-redup"), /color:\s*var\(--warna-teks-redup\)/, "baris 2 dan 3 zaitun-600");
+  assert.match(aturan(".strip-osm"), /text-decoration:\s*underline/);
+  assert.match(aturan(".strip-osm"), /display:\s*inline-block/, "kotak link setinggi baris, jadi ::before tepat 48");
+  assert.match(aturan(".strip-osm::before"), /top:\s*-32px/, "area sentuh 16 + 32 = 48, meluber ke atas");
+
+  const bersih = cssTanpaKomentar.replace(/\r/g, "");
+  const blok320 = /@media\s*\(max-width:\s*359\.98px\)\s*\{([\s\S]*?)\n\}/.exec(bersih);
+  assert.ok(blok320, "harus ada @media (max-width: 359.98px)");
+  assert.match(blok320[1], /\.strip-titik\s*\{\s*display:\s*none/, "320: baris 1 dipecah dua");
+  assert.match(blok320[1], /\.strip-waktu\s*\{\s*display:\s*block/);
+  const blok768 = [...bersih.matchAll(/@media\s*\(min-width:\s*768px\)\s*\{([\s\S]*?)\n\}/g)].map((m) => m[1]).join("\n");
+  assert.match(blok768, /\.strip\s*\{[^}]*flex-direction:\s*row/, "768: satu baris");
+  assert.match(blok768, /\.strip-baris:not\(:last-child\)::after\s*\{[^}]*·/, "768: dipisah titik tengah");
+});
+
+test("strip sumber: app.js menulis waktu dalam <time datetime> ISO dan keadaan memuat atau tidak tersedia", () => {
   const app = tanpaKomentar(baca("app.js"));
   assert.match(app, /Tampilan\.el\(document,\s*"span",\s*"info-label",\s*"Diambil dari MAGMA: "\)/);
+  assert.match(app, /Tampilan\.el\(document,\s*"time"/);
+  assert.match(app, /setAttribute\("datetime",\s*new Date\(payload\.diambil_pada\)\.toISOString\(\)\)/);
+  assert.match(app, /elWaktu\.textContent = "memuat waktu data"/);
+  assert.match(app, /elWaktu\.textContent = "tidak tersedia"/);
+  assert.doesNotMatch(app, /attribution:/, "tidak ada atribusi Leaflet di pojok peta");
 });
 
 test("sheet menu: tinggi dibatasi supaya header tidak tertutup, isi bergulir di dalam, tombol tutup 48px", () => {

@@ -25,15 +25,14 @@
       <div id="menu" class="sheet" role="dialog" aria-labelledby="menu-judul" hidden></div>
     </main>
 
-    <footer class="info" aria-label="Sumber dan waktu data">
-      <div class="info-satu">
-        <span class="info-sumber"><span class="info-label"><strong>Sumber:</strong> </span>MAGMA Indonesia, PVMBG</span>
-        <span id="info-waktu" class="info-waktu">Memuat data gunung...</span>
-      </div>
-      <p class="info-resmi">Bukan kanal peringatan resmi PVMBG</p>
-      <p id="info-pesan" class="info-pesan" role="status"></p>
-      <div id="info-dilewati"></div>
-      <noscript><p class="info-pesan">LOKA memerlukan JavaScript untuk menampilkan peta.</p></noscript>
+    <p id="info-pesan" class="info-pesan" role="status"></p>
+    <div id="info-dilewati" class="info-dilewati"></div>
+    <noscript><p class="info-pesan">LOKA memerlukan JavaScript untuk menampilkan peta.</p></noscript>
+
+    <footer class="strip" role="contentinfo" aria-label="Sumber dan waktu data">
+      <p class="strip-baris strip-sumber t-catatan-tebal"><span class="info-label">Sumber: </span>MAGMA Indonesia, PVMBG<span class="strip-titik" aria-hidden="true"> · </span><span id="info-waktu" class="strip-waktu">memuat waktu data</span></p>
+      <p class="strip-baris strip-redup t-catatan">Bukan kanal peringatan resmi PVMBG</p>
+      <p class="strip-baris strip-redup t-catatan"><a class="strip-osm" href="https://www.openstreetmap.org/copyright" rel="noopener">© OpenStreetMap contributors (ODbL)</a></p>
     </footer>
   </div>
 

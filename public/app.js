@@ -39,7 +39,7 @@
   }
 
   if (typeof L === "undefined") {
-    elWaktu.textContent = "Peta gagal dimuat";
+    elWaktu.textContent = "tidak tersedia";
     tampilkanPesan("Leaflet tidak termuat. Muat ulang halaman.");
     return;
   }
@@ -50,6 +50,8 @@
   const kurangiGerak = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const peta = L.map("peta", {
     zoomControl: false,
+    // Atribusi OSM ditulis di strip sumber (index.html), bukan di pojok peta.
+    attributionControl: false,
     minZoom: 3,
     zoomAnimation: !kurangiGerak,
     fadeAnimation: !kurangiGerak,
@@ -63,7 +65,6 @@
   L.control.zoom({ position: "topright", zoomInTitle: "Perbesar", zoomOutTitle: "Perkecil" }).addTo(peta);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(peta);
   const lapisanMarker = L.layerGroup().addTo(peta);
 
@@ -153,29 +154,33 @@
     if (catatan) elDilewati.appendChild(catatan);
   }
 
-  // Teks bilah info. Data dari cache selalu diberi waktu dan tidak ditampilkan seolah terkini.
+  // Waktu di strip sumber. Data dari cache selalu diberi waktu dan tidak ditampilkan seolah terkini.
+  // Pesan lain (galat, data tertinggal) ditaruh di #info-pesan di atas strip, supaya tinggi strip tetap.
   function perbaruiBilahInfo() {
     if (!payload) {
       if (keadaan === "kosong") {
-        elWaktu.textContent = "Data gunung belum tersedia";
+        elWaktu.textContent = "tidak tersedia";
         tampilkanPesan("Server LOKA belum berhasil mengambil data dari MAGMA. Peta tetap bisa dipakai, data dicoba lagi otomatis.");
       } else if (keadaan === "gagal") {
-        elWaktu.textContent = "Data gunung gagal dimuat";
+        elWaktu.textContent = "tidak tersedia";
         tampilkanPesan("Tidak bisa menghubungi server LOKA. Dicoba lagi otomatis.");
       } else {
-        elWaktu.textContent = "Memuat data gunung...";
+        elWaktu.textContent = "memuat waktu data";
         tampilkanPesan("");
       }
       return;
     }
 
     if (waktuWib) {
-      // Kata pengantar dipisah supaya CSS bisa menyembunyikannya di HP (tetap terbaca pembaca layar).
+      // Kata pengantar hanya untuk pembaca layar (tersembunyi secara visual lewat .info-label).
+      // Waktu dibungkus <time datetime> dengan nilai ISO dari data.
       Tampilan.kosongkan(elWaktu);
       elWaktu.appendChild(Tampilan.el(document, "span", "info-label", "Diambil dari MAGMA: "));
-      elWaktu.appendChild(document.createTextNode(waktuWib));
+      const elTime = Tampilan.el(document, "time", "", waktuWib);
+      elTime.setAttribute("datetime", new Date(payload.diambil_pada).toISOString());
+      elWaktu.appendChild(elTime);
     } else {
-      elWaktu.textContent = "Waktu pengambilan data tidak diketahui";
+      elWaktu.textContent = "tidak tersedia";
     }
 
     const pesan = [];

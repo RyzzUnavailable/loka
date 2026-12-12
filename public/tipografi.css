@@ -128,6 +128,7 @@
 @media (min-width: 768px) {
   .t-tampilan { font-size: 2.5rem; line-height: 3rem; }
   .t-catatan { font-size: 0.875rem; line-height: 1.5rem; }
+  .t-catatan-tebal { font-size: 0.875rem; line-height: 1.5rem; }
 }
 
 /* Lebar 1280 ke atas */

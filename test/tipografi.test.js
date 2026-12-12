@@ -29,9 +29,11 @@ const TABEL_43 = {
 };
 
 // Tabel 4.4: hanya baris yang beda dari basis 360. [ukuran, line-height]
+// t-catatan-tebal di 768 tidak ada di tabel 4.4 (celah dokumen), ditambah supaya baris 1
+// strip sumber (8.7) sama besar dengan baris lain (14/24).
 const TABEL_44 = {
   "max-width: 359.98px": { "t-tampilan": [28, 32], "t-judul": [20, 24], "t-subjudul": [16, 24] },
-  "min-width: 768px": { "t-tampilan": [40, 48], "t-catatan": [14, 24] },
+  "min-width: 768px": { "t-tampilan": [40, 48], "t-catatan": [14, 24], "t-catatan-tebal": [14, 24] },
   "min-width: 1280px": { "t-judul": [28, 32], "t-subjudul": [20, 24] },
 };
 
