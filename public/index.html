@@ -86,6 +86,13 @@
         </button>
       </div>
 
+      <!-- Tombol Lokasiku: tepat di bawah kontrol zoom. Mengetuk meminta lokasi satu kali (jarak.js). -->
+      <div class="kontrol-lokasiku">
+        <button id="lokasiku-tombol" class="kontrol-lokasiku__tombol dapat-ditekan" type="button" aria-label="Tampilkan lokasiku">
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+        </button>
+      </div>
+
       <!-- Layer KRB (WMS publik). Disembunyikan sampai /api/konfigurasi memberi alamat dan nama layer.
            Default mati. Layer dan gambar legenda baru dibuat krb.js saat tombol dinyalakan. -->
       <div id="krb" class="kontrol-krb" hidden>

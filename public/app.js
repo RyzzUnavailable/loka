@@ -26,13 +26,20 @@
     if (kendaliSheet) kendaliSheet.tutup(false);
   };
 
-  // Jarak ke gunung (jarak.js). Posisi pengguna hanya di memori halaman ini. Lokasi diminta hanya
-  // saat tombol "Lihat jarak" diketuk, tidak pernah otomatis.
+  // Jarak ke gunung (jarak.js). Posisi pengguna hanya di memori halaman ini. Lokasi diminta saat
+  // halaman dibuka hanya kalau izin sudah "granted" (satu kali), atau saat "Lihat jarak" dan
+  // "Lokasiku" diketuk. Izin lain: tidak meminta apa pun.
   // Penanda di peta dan mode pilih titik ada di bagian "Titik lokasi pengguna" di bawah (fungsi hoisted).
   const kendaliJarak = window.Jarak.buatPengendali({
     geolokasi: navigator.geolocation,
     saatPosisiBerubah: (posisi, asal) => gambarTitikLokasi(posisi, asal),
     saatPilihTitik: (g) => modePilih.mulai(kunciGunung(g)),
+    saatGeser: (posisi) => geserKeLokasi(posisi),
+    saatLokasiGagal: () => {
+      if (modePilih.aktif()) return;
+      petunjukGagal = true;
+      modePilih.mulai(null);
+    },
   });
   // Mode pilih titik (logika di jarak.js). Tampilannya ada di bagian "Titik lokasi pengguna" di bawah.
   const modePilih = window.Jarak.buatModePilih({
@@ -470,19 +477,72 @@
   const lapisanLokasi = L.layerGroup().addTo(peta);
   const warnaGaris = getComputedStyle(document.documentElement).getPropertyValue("--warna-zaitun-900").trim() || "#1D2114";
 
+  // Titik GPS: bulatan tanpa huruf. Titik manual: bulatan sama dengan huruf "M". Warna zaitun
+  // dengan cincin putih (css .titik-lokasi), bukan warna level. Huruf lewat textContent.
+  function ikonLokasi(asal) {
+    const isi = document.createElement("span");
+    isi.className = asal === "manual" ? "titik-lokasi titik-lokasi--manual t-angka" : "titik-lokasi";
+    if (asal === "manual") isi.textContent = "M";
+    return L.divIcon({ html: isi, className: "titik-lokasi-ikon", iconSize: [24, 24], iconAnchor: [12, 12] });
+  }
+
+  // Isi tooltip titik GPS: nama, tips, dan tombol ke mode pilih titik (dibuat dengan DOM, bukan innerHTML).
+  function isiTooltipGps() {
+    const wadah = document.createElement("div");
+    wadah.className = "tooltip-lokasi__isi";
+    const nama = document.createElement("span");
+    nama.textContent = window.Jarak.TEKS.lokasiGps;
+    const tips = document.createElement("span");
+    tips.className = "tooltip-lokasi__tips";
+    tips.textContent = window.Jarak.TEKS.tips;
+    const tombol = document.createElement("button");
+    tombol.type = "button";
+    tombol.className = "tooltip-lokasi__tombol tombol-sekunder dapat-ditekan t-isi-tebal";
+    tombol.textContent = window.Jarak.TEKS.pilihManual;
+    tombol.addEventListener("click", () => {
+      if (!modePilih.aktif()) modePilih.mulai(null);
+    });
+    wadah.append(nama, tips, tombol);
+    L.DomEvent.disableClickPropagation(wadah);
+    return wadah;
+  }
+
   function gambarTitikLokasi(posisi, asal) {
     lapisanLokasi.clearLayers();
     if (!posisi) return;
-    L.circleMarker([posisi.lat, posisi.lon], {
-      radius: 8,
-      fillColor: "#FFFFFF",
-      fillOpacity: 1,
-      color: warnaGaris,
-      weight: 4,
-      interactive: false,
-    })
-      .bindTooltip(asal === "manual" ? "Titik pilihanmu" : "Lokasimu", { permanent: true, direction: "top", offset: [0, -8], className: "tooltip-lokasi t-kecil" })
+    const gps = asal !== "manual";
+    // Lingkaran akurasi hanya untuk titik GPS; dibuang bersama titik saat berganti ke manual.
+    if (gps && typeof posisi.akurasi === "number") {
+      L.circle([posisi.lat, posisi.lon], {
+        radius: posisi.akurasi,
+        color: warnaGaris,
+        weight: 1,
+        opacity: 0.4,
+        fillColor: warnaGaris,
+        fillOpacity: 0.08,
+        interactive: false,
+      }).addTo(lapisanLokasi);
+    }
+    L.marker([posisi.lat, posisi.lon], { icon: ikonLokasi(asal), interactive: false, keyboard: false })
+      .bindTooltip(gps ? isiTooltipGps() : "Titik pilihanmu", {
+        permanent: true,
+        interactive: gps,
+        direction: "top",
+        offset: [0, -16],
+        className: "tooltip-lokasi t-kecil",
+      })
       .addTo(lapisanLokasi);
+  }
+
+  // Tombol "Lokasiku": satu permintaan lokasi lewat jarak.js. Berhasil: peta digeser (saatGeser).
+  // Gagal atau ditolak: mode pilih titik (saatLokasiGagal).
+  document.getElementById("lokasiku-tombol").addEventListener("click", () => {
+    if (!modePilih.aktif()) kendaliJarak.lokasiku();
+  });
+
+  // Geser ke titik tanpa zoom berlebihan: zoom sekarang dipertahankan, minimal 11.
+  function geserKeLokasi(posisi) {
+    peta.setView([posisi.lat, posisi.lon], Math.max(peta.getZoom(), 11), { animate: animasiPeta });
   }
 
   // Tampilan mode pilih titik: petunjuk di dekat atas peta dan kursor silang.
@@ -490,11 +550,15 @@
   const elPetunjukTeks = document.getElementById("petunjuk-titik-teks");
   const elPetunjukBatal = document.getElementById("petunjuk-titik-batal");
 
+  // true kalau mode pilih titik dibuka karena "Lokasiku" gagal (petunjuknya memuat alasan).
+  let petunjukGagal = false;
+
   function tampilkanPetunjukPilih() {
     // HP dan tablet: sheet ditutup sementara. Di PC panel tetap tampil.
     kendaliSheet.tutup(false);
     peta.getContainer().classList.add("mode-pilih-titik");
-    elPetunjukTeks.textContent = "Ketuk peta untuk menandai lokasimu";
+    elPetunjukTeks.textContent = petunjukGagal ? window.Jarak.TEKS.petunjukGagal : "Ketuk peta untuk menandai lokasimu";
+    petunjukGagal = false;
     elPetunjuk.hidden = false;
     elPetunjukBatal.focus();
   }
@@ -510,6 +574,9 @@
   }
 
   elPetunjukBatal.addEventListener("click", () => modePilih.batal());
+
+  // Saat halaman dibuka: hanya kalau izin lokasi sudah "granted", minta satu kali. Lainnya tidak meminta apa pun.
+  kendaliJarak.mulaiOtomatis(navigator.permissions);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && modePilih.aktif()) modePilih.batal();
   });

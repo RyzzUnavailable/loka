@@ -747,11 +747,54 @@ body {
   opacity: 0;
 }
 
-/* Tombol layer KRB: 48 x 48 tepat di bawah kontrol zoom (zoom 96 + jarak 8). Menyala: latar zaitun-100
+/* Tombol Lokasiku: 48 x 48 tepat di bawah kontrol zoom (zoom 96 + jarak 8), di atas tombol KRB. */
+.kontrol-lokasiku {
+  position: absolute;
+  top: calc(var(--jarak-tepi) + var(--jarak-48) + var(--jarak-48) + var(--jarak-8));
+  right: var(--jarak-tepi);
+  z-index: var(--z-atas);
+  width: var(--jarak-48);
+  height: var(--jarak-48);
+}
+
+.kontrol-lokasiku__tombol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--jarak-48);
+  height: var(--jarak-48);
+  margin: 0;
+  padding: 0;
+  background: var(--warna-permukaan-dasar);
+  color: var(--warna-zaitun-900);
+  border: 1px solid var(--warna-garis-halus);
+  border-radius: var(--radius-16);
+  box-shadow: var(--bayang-1);
+  cursor: pointer;
+}
+
+.kontrol-lokasiku__tombol svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.kontrol-lokasiku__tombol:focus-visible {
+  outline: 2px solid var(--warna-fokus-cincin);
+  outline-offset: 2px;
+}
+
+[data-tier="hemat"] .kontrol-lokasiku__tombol {
+  box-shadow: var(--bayang-hemat);
+  border-color: var(--warna-garis-kuat);
+}
+
+/* Tombol layer KRB: 48 x 48 tepat di bawah tombol Lokasiku (zoom 96 + jarak 8 + Lokasiku 48 + jarak 8). Menyala: latar zaitun-100
    dan garis kuat, jadi status tidak hanya dari warna. Keterangan dan legenda turun 8 di bawah tombol. */
 .kontrol-krb {
   position: absolute;
-  top: calc(var(--jarak-tepi) + var(--jarak-48) + var(--jarak-48) + var(--jarak-8));
+  top: calc(var(--jarak-tepi) + var(--jarak-48) + var(--jarak-48) + var(--jarak-8) + var(--jarak-48) + var(--jarak-8));
   right: var(--jarak-tepi);
   z-index: var(--z-atas);
   width: var(--jarak-48);
@@ -1758,6 +1801,11 @@ body {
   color: var(--warna-teks-redup);
 }
 
+.jarak__tips {
+  margin: var(--jarak-8) 0 0;
+  color: var(--warna-teks-redup);
+}
+
 .jarak__aksi {
   display: flex;
   flex-direction: column;
@@ -2120,6 +2168,10 @@ body {
     visibility: hidden;
     transform: translateY(-24px);
     pointer-events: none;
+  }
+
+  .gunung-terbuka .kontrol-lokasiku {
+    display: none;
   }
 
   .sheet-gunung__lapis--penuh {
@@ -2625,4 +2677,42 @@ body {
   border: 1px solid var(--warna-garis-kuat);
   border-radius: var(--radius-8);
   box-shadow: none;
+}
+
+/* Penanda lokasi pengguna: bulatan zaitun dengan cincin putih (kontras di atas peta). Titik GPS tanpa
+   huruf, titik manual dengan huruf M. Bukan warna level. */
+.titik-lokasi-ikon {
+  background: none;
+  border: 0;
+}
+
+.titik-lokasi {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--jarak-24);
+  height: var(--jarak-24);
+  background: var(--warna-zaitun-700);
+  border-radius: 50%;
+  outline: 2px solid oklch(100% 0 0);
+  box-shadow: var(--bayang-1);
+  color: oklch(100% 0 0);
+}
+
+.tooltip-lokasi__isi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--jarak-8);
+  max-width: 200px;
+  padding: var(--jarak-8) 0;
+  white-space: normal;
+}
+
+.tooltip-lokasi__tips {
+  color: var(--warna-teks-redup);
+}
+
+.tooltip-lokasi__tombol {
+  padding: 0 var(--jarak-16);
 }

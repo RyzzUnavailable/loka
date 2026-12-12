@@ -6,7 +6,10 @@
 //      halaman ini. Posisi TIDAK ditulis ke penyimpanan apa pun, TIDAK dikirim ke server, dan
 //      hilang saat halaman dimuat ulang atau saat "Hapus data saya" dipilih.
 //
-// Lokasi hanya diminta saat pengguna mengetuk tombol "Lihat jarak" (getCurrentPosition, sekali).
+// Lokasi diminta lewat getCurrentPosition, satu kali per permintaan (tanpa watchPosition), hanya:
+//   - saat halaman dibuka DAN izin lokasi sudah "granted" (mulaiOtomatis), atau
+//   - saat pengguna mengetuk "Lihat jarak" atau tombol "Lokasiku" di peta.
+// Izin "prompt", "denied", atau API permissions tidak ada: tidak ada permintaan apa pun saat halaman dibuka.
 // Kalau lokasi ditolak atau gagal, pengguna bisa memilih titik sendiri di peta (asal "manual").
 // Penanda di peta dan mode pilih titik digambar app.js lewat callback di bawah, bukan di sini.
 // Jarak hanya angka dan catatan. Tidak diberi warna level, tidak dibandingkan dengan zona atau
@@ -28,6 +31,10 @@
     tombol: "Lihat jarak",
     ulang: "Coba lagi",
     pilihTitik: "Pilih titik di peta",
+    pilihManual: "Pilih titik manual",
+    tips: "Titik kurang pas? Pilih titik manual.",
+    petunjukGagal: "Lokasi tidak tersedia. Ketuk peta untuk menandai lokasimu",
+    lokasiGps: "Lokasimu",
     ubahTitik: "Ubah titik",
     asalGps: "Titik dari GPS",
     asalManual: "Titik pilihanmu",
@@ -95,10 +102,13 @@
   // geolokasi: navigator.geolocation (boleh undefined kalau browser tidak mendukung).
   // saatPosisiBerubah(posisi, asal): posisi { lat, lon } atau null, asal "gps" | "manual" | null.
   //   Dipanggil saat posisi diketahui, diganti, atau dihapus.
+  // saatGeser(posisi): hanya setelah "Lokasiku" berhasil; app.js menggeser peta ke titik itu.
+  // saatLokasiGagal(): hanya setelah "Lokasiku" gagal atau ditolak; app.js membuka mode pilih titik.
   // saatPilihTitik(gunung): tombol "Pilih titik di peta" atau "Ubah titik" diketuk (app.js memulai mode pilih).
   // Keadaan: awal | memuat | berhasil | ditolak | tidak-tersedia | tidak-didukung.
-  function buatPengendali({ geolokasi, saatPosisiBerubah, saatPilihTitik } = {}) {
-    let posisi = null; // { lat, lon, asal }, hanya di memori
+  function buatPengendali({ geolokasi, saatPosisiBerubah, saatPilihTitik, saatGeser, saatLokasiGagal } = {}) {
+    let posisi = null; // { lat, lon, asal, akurasi? }, hanya di memori
+    let sudahOtomatis = false;
     let keadaan = "awal";
     let nomor = 0; // jawaban lokasi yang basi (sebelum hapus) diabaikan
     const baris = new Set(); // fungsi penyegar tiap baris yang sedang tampil
@@ -118,37 +128,78 @@
 
     function kabari() {
       if (!saatPosisiBerubah) return;
-      if (posisi) saatPosisiBerubah({ lat: posisi.lat, lon: posisi.lon }, posisi.asal);
-      else saatPosisiBerubah(null, null);
+      if (!posisi) {
+        saatPosisiBerubah(null, null);
+        return;
+      }
+      const p = { lat: posisi.lat, lon: posisi.lon };
+      if (posisi.akurasi !== undefined) p.akurasi = posisi.akurasi;
+      saatPosisiBerubah(p, posisi.asal);
     }
 
-    function minta() {
-      if (keadaan === "memuat" || posisi) return;
+    // Satu permintaan lokasi (getCurrentPosition, sekali). lokasiku: dari tombol "Lokasiku" di peta.
+    // Kalau sudah ada titik, tampilan baris tidak diganti oleh "memuat" atau pesan galat.
+    function mintaGps(lokasiku) {
+      if (keadaan === "memuat") return;
+      if (!lokasiku && posisi) return;
+      if (lokasiku && posisi && posisi.asal === "gps") {
+        if (saatGeser) saatGeser({ lat: posisi.lat, lon: posisi.lon });
+        return;
+      }
+      const adaTitik = posisi !== null;
+      const gagalSemua = (keadaanBaru) => {
+        if (!adaTitik) atur(keadaanBaru);
+        if (lokasiku && saatLokasiGagal) saatLokasiGagal();
+      };
       if (!geolokasi || typeof geolokasi.getCurrentPosition !== "function") {
-        atur("tidak-didukung");
+        gagalSemua("tidak-didukung");
         return;
       }
       const saya = ++nomor;
-      atur("memuat");
+      if (!adaTitik) atur("memuat");
       const berhasil = (hasil) => {
         if (saya !== nomor) return;
         const c = hasil && hasil.coords;
         if (!c || !lintangValid(c.latitude) || !bujurValid(c.longitude)) {
-          atur("tidak-tersedia");
+          gagalSemua("tidak-tersedia");
           return;
         }
         posisi = { lat: c.latitude, lon: c.longitude, asal: "gps" };
+        if (angka(c.accuracy) && c.accuracy >= 0) posisi.akurasi = c.accuracy;
         atur("berhasil");
         kabari();
+        if (lokasiku && saatGeser) saatGeser({ lat: posisi.lat, lon: posisi.lon });
       };
       const gagal = (galat) => {
         if (saya !== nomor) return;
-        atur(galat && galat.code === 1 ? "ditolak" : "tidak-tersedia");
+        gagalSemua(galat && galat.code === 1 ? "ditolak" : "tidak-tersedia");
       };
       try {
         geolokasi.getCurrentPosition(berhasil, gagal, OPSI_LOKASI);
       } catch (e) {
-        atur("tidak-tersedia");
+        gagalSemua("tidak-tersedia");
+      }
+    }
+
+    const minta = () => mintaGps(false);
+    const lokasiku = () => mintaGps(true);
+
+    // Saat halaman dibuka: hanya kalau izin lokasi sudah "granted", minta satu kali.
+    // Status lain, atau API permissions tidak ada: tidak meminta apa pun.
+    // Mengembalikan promise yang selesai setelah pemeriksaan (untuk tes).
+    function mulaiOtomatis(izin) {
+      if (sudahOtomatis) return Promise.resolve();
+      sudahOtomatis = true;
+      if (!izin || typeof izin.query !== "function") return Promise.resolve();
+      try {
+        return Promise.resolve(izin.query({ name: "geolocation" })).then(
+          (status) => {
+            if (status && status.state === "granted") minta();
+          },
+          () => {}
+        );
+      } catch (e) {
+        return Promise.resolve();
       }
     }
 
@@ -220,7 +271,12 @@
             status.appendChild(el(dokumen, "p", "jarak__angka t-isi-tebal", teks));
             status.appendChild(el(dokumen, "p", "jarak__asal t-kecil", posisi.asal === "manual" ? TEKS.asalManual : TEKS.asalGps));
             status.appendChild(el(dokumen, "p", "jarak__catatan t-kecil", TEKS.catatan));
-            tempatTombol.appendChild(tombolPilih(TEKS.ubahTitik));
+            if (posisi.asal === "gps") {
+              status.appendChild(el(dokumen, "p", "jarak__tips t-kecil", TEKS.tips));
+              tempatTombol.appendChild(tombolPilih(TEKS.pilihManual));
+            } else {
+              tempatTombol.appendChild(tombolPilih(TEKS.ubahTitik));
+            }
           } else {
             status.appendChild(el(dokumen, "p", "jarak__pesan t-isi", TEKS.tidakTerhitung));
           }
@@ -241,7 +297,7 @@
       return barisEl;
     }
 
-    return { minta, hapus, tetapkanManual, pasangBaris, keadaan: () => keadaan, adaPosisi: () => posisi !== null };
+    return { minta, lokasiku, mulaiOtomatis, hapus, tetapkanManual, pasangBaris, keadaan: () => keadaan, adaPosisi: () => posisi !== null };
   }
 
   // ---- Mode pilih titik ----

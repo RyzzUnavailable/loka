@@ -109,7 +109,7 @@ test("berhasil: angka jarak dan catatan, tanpa tombol", () => {
   assert.equal(b.dl.cariKelas("jarak__angka")[0].textContent, Jarak.teksJarak(km));
   assert.match(b.teks(), /^\d+(,\d)? km|^\d+ m/);
   assert.equal(b.dl.cariKelas("jarak__catatan")[0].textContent, "Jarak garis lurus dari titik lokasimu ke titik gunung. Bukan tingkat bahaya.");
-  assert.deepEqual(b.dl.cariTag("button").map((x) => x.textContent), ["Ubah titik"], "hanya Ubah titik, tanpa Lihat jarak");
+  assert.deepEqual(b.dl.cariTag("button").map((x) => x.textContent), ["Pilih titik manual"], "hanya Pilih titik manual, tanpa Lihat jarak");
   assert.equal(b.status.atribut.role, "status");
 });
 
@@ -175,7 +175,7 @@ test("pindah gunung memakai posisi memori, lokasi tidak diminta lagi", () => {
 
   const b = baru(GUNUNG_2);
   assert.equal(geolokasi.panggilan.length, 1, "tidak meminta lagi");
-  assert.deepEqual(b.dl.cariTag("button").map((x) => x.textContent), ["Ubah titik"]);
+  assert.deepEqual(b.dl.cariTag("button").map((x) => x.textContent), ["Pilih titik manual"]);
   const km = Jarak.hitungJarakKm(PENGGUNA.latitude, PENGGUNA.longitude, GUNUNG_2.lat, GUNUNG_2.lon);
   assert.equal(b.dl.cariKelas("jarak__angka")[0].textContent, Jarak.teksJarak(km));
   assert.notEqual(b.dl.cariKelas("jarak__angka")[0].textContent, a.dl.cariKelas("jarak__angka")[0].textContent);
@@ -328,11 +328,11 @@ test("app.js: lokasi tidak diminta otomatis, 'Hapus data saya' tersambung, tanpa
   assert.ok(!fs.existsSync(path.join(__dirname, "..", "src", "jarak.js")));
 });
 
-test("index.html dan sw.js: jarak.js dimuat sebelum sheet.js, ada di shell, versi 5", () => {
+test("index.html dan sw.js: jarak.js dimuat sebelum sheet.js, ada di shell, versi 8", () => {
   const html = baca("index.html");
   assert.ok(html.indexOf('src="jarak.js"') > -1 && html.indexOf('src="jarak.js"') < html.indexOf('src="sheet.js"'));
   assert.ok(SW.ASET_SHELL.includes("/jarak.js"));
-  assert.equal(SW.VERSI, "7");
+  assert.equal(SW.VERSI, "8");
 });
 
 test("css jarak: kelipatan 8px dan fokus terlihat", () => {
@@ -383,7 +383,7 @@ test("posisi GPS memanggil penanda dengan asal 'gps'; hapus memanggilnya dengan 
   assert.deepEqual(penanda[1], [null, null]);
 });
 
-test("tombol 'Pilih titik di peta' muncul pada ditolak, tidak tersedia, dan tidak didukung; 'Ubah titik' setelah berhasil", () => {
+test("tombol 'Pilih titik di peta' muncul pada ditolak, tidak tersedia, dan tidak didukung; 'Pilih titik manual' setelah GPS berhasil, 'Ubah titik' untuk titik manual", () => {
   const { geolokasi, baru } = siapkanM5();
   const b = baru();
   b.tombol("Lihat jarak").picu("click");
@@ -394,7 +394,7 @@ test("tombol 'Pilih titik di peta' muncul pada ditolak, tidak tersedia, dan tida
   assert.deepEqual(b.dl.cariTag("button").map((x) => x.textContent), ["Coba lagi", "Pilih titik di peta"]);
   b.tombol("Coba lagi").picu("click");
   geolokasi.berhasil();
-  assert.deepEqual(b.dl.cariTag("button").map((x) => x.textContent), ["Ubah titik"]);
+  assert.deepEqual(b.dl.cariTag("button").map((x) => x.textContent), ["Pilih titik manual"]);
   for (const x of b.dl.cariTag("button")) assert.ok(x.className.includes("tombol-sekunder"));
 
   const sem = Jarak.buatPengendali({});
@@ -511,19 +511,41 @@ test("titik manual tidak pernah masuk storage atau fetch; koordinat tidak valid 
   }
 });
 
-test("app.js: penanda circleMarker di layerGroup terpisah, radius 8, isi putih, tanpa warna level, tanpa geser peta", () => {
+test("app.js: penanda divIcon di layerGroup terpisah, M hanya titik manual, lingkaran akurasi, tanpa warna level", () => {
   const app = tanpaKomentar(baca("app.js"));
-  const blok = app.slice(app.indexOf("const lapisanLokasi"), app.indexOf("function tampilkanPetunjukPilih"));
+  const blok = app.slice(app.indexOf("const lapisanLokasi"), app.indexOf("document.getElementById(\"lokasiku-tombol\")"));
   assert.match(blok, /const lapisanLokasi = L\.layerGroup\(\)\.addTo\(peta\)/);
-  assert.match(blok, /L\.circleMarker\(/);
-  assert.match(blok, /radius: 8/);
-  assert.match(blok, /fillColor: "#FFFFFF"/);
+  assert.match(blok, /L\.divIcon\(/);
+  assert.doesNotMatch(blok, /circleMarker/);
+  assert.match(blok, /if \(asal === "manual"\) isi\.textContent = "M"/, "huruf M hanya untuk titik manual, lewat textContent");
+  assert.match(blok, /L\.circle\(\[posisi\.lat, posisi\.lon\]/);
+  assert.match(blok, /radius: posisi\.akurasi/);
   assert.match(blok, /interactive: false/);
   assert.match(blok, /permanent: true/);
-  assert.match(blok, /"Titik pilihanmu" : "Lokasimu"/);
-  assert.doesNotMatch(blok, /divIcon|level|setView|panTo|fitBounds|flyTo|lapisanMarker/);
-  assert.doesNotMatch(blok, /localStorage|sessionStorage|fetch/);
+  assert.match(blok, /"Titik pilihanmu"/);
+  assert.match(blok, /TEKS\.lokasiGps/);
+  assert.doesNotMatch(blok, /level|setView|panTo|fitBounds|flyTo|lapisanMarker|innerHTML/);
+  assert.doesNotMatch(blok, /localStorage|sessionStorage|fetch|console\./);
   assert.match(blok, /--warna-zaitun-900/);
+  const css = baca("style.css");
+  assert.match(css, /\.titik-lokasi \{[^}]*var\(--warna-zaitun-700\)[^}]*outline: 2px solid/);
+  assert.doesNotMatch(css.slice(css.indexOf(".titik-lokasi {")), /warna-level/);
+});
+
+test("app.js: tombol Lokasiku, geser tanpa zoom berlebihan, gagal membuka mode pilih titik", () => {
+  const app = tanpaKomentar(baca("app.js"));
+  assert.match(app, /getElementById\("lokasiku-tombol"\)\.addEventListener\("click"/);
+  assert.match(app, /kendaliJarak\.lokasiku\(\)/);
+  assert.match(app, /Math\.max\(peta\.getZoom\(\), 11\)/);
+  assert.match(app, /saatLokasiGagal: \(\) => \{[^}]*petunjukGagal = true;[^}]*modePilih\.mulai\(null\)/);
+  assert.match(app, /kendaliJarak\.mulaiOtomatis\(navigator\.permissions\)/);
+  assert.doesNotMatch(app, /getCurrentPosition|watchPosition/);
+  assert.equal(Jarak.TEKS.petunjukGagal, "Lokasi tidak tersedia. Ketuk peta untuk menandai lokasimu");
+  const html = baca("index.html");
+  assert.match(html, /id="lokasiku-tombol"[^>]*type="button" aria-label="Tampilkan lokasiku"/);
+  assert.ok(html.indexOf("lokasiku-tombol") < html.indexOf('id="krb-tombol"'), "satu kolom, di atas KRB");
+  const css = baca("style.css").replace(/\r\n/g, "\n");
+  assert.match(css, /\.kontrol-lokasiku \{[^}]*width: var\(--jarak-48\);[^}]*height: var\(--jarak-48\)/);
 });
 
 test("index.html dan css: petunjuk pilih titik role status, tombol Batal, kelipatan 8, tanpa innerHTML", () => {
@@ -601,4 +623,98 @@ test("app.js: akhiri mode pilih membuka Detail penuh lewat bukaPenuh sheet yang 
   assert.match(app, /bukaGunung\(t, true\);/);
   assert.match(app, /kendaliSheet\.buka\(t\.gunung, konteksSheet\(\), asalMarker\(t\)\);\s*if \(penuhDulu\) kendaliSheet\.bukaPenuh\(\);/);
   assert.match(app, /marker\.on\("click", \(\) => bukaGunung\(t\)\)/, "ketuk marker tetap ringkas");
+});
+
+// ---- Lokasi otomatis, tombol Lokasiku, tips titik manual ----
+
+function izinPalsu(state) {
+  const i = { dipanggil: [], query(arg) { i.dipanggil.push(arg); return state === "galat" ? Promise.reject(new Error("x")) : Promise.resolve({ state }); } };
+  return i;
+}
+
+test("otomatis: izin bukan granted atau API permissions tidak ada, lokasi tidak diminta", async () => {
+  for (const state of ["prompt", "denied", "galat"]) {
+    const { geolokasi, kendali } = siapkanM5();
+    await kendali.mulaiOtomatis(izinPalsu(state));
+    assert.equal(geolokasi.panggilan.length, 0, state);
+    assert.equal(kendali.keadaan(), "awal");
+  }
+  for (const tanpaApi of [undefined, null, {}]) {
+    const { geolokasi, kendali } = siapkanM5();
+    await kendali.mulaiOtomatis(tanpaApi);
+    assert.equal(geolokasi.panggilan.length, 0);
+  }
+});
+
+test("otomatis: izin granted memanggil getCurrentPosition satu kali, titik dan jarak langsung tampil", async () => {
+  const { geolokasi, penanda, kendali, baru } = siapkanM5();
+  const b = baru();
+  const izin = izinPalsu("granted");
+  await kendali.mulaiOtomatis(izin);
+  await kendali.mulaiOtomatis(izin);
+  assert.deepEqual(izin.dipanggil, [{ name: "geolocation" }], "izin hanya ditanya sekali");
+  assert.equal(geolokasi.panggilan.length, 1);
+  assert.equal(geolokasi.panggilan[0].opsi.enableHighAccuracy, false);
+  geolokasi.berhasil({ ...PENGGUNA, accuracy: 35 });
+  assert.deepEqual(penanda, [[{ lat: PENGGUNA.latitude, lon: PENGGUNA.longitude, akurasi: 35 }, "gps"]]);
+  assert.ok(b.dl.cariKelas("jarak__angka")[0].textContent.length > 0, "jarak tanpa ketukan");
+  const baris2 = baru(GUNUNG_2);
+  assert.equal(geolokasi.panggilan.length, 1, "baris baru memakai posisi memori");
+  assert.ok(baris2.dl.cariKelas("jarak__angka")[0]);
+});
+
+test("Lokasiku: berhasil menggeser, gagal atau ditolak memicu mode pilih titik, titik GPS tidak diminta ulang", () => {
+  const geolokasi = geolokasiPalsu();
+  const catatan = { geser: [], gagal: 0 };
+  const kendali = Jarak.buatPengendali({ geolokasi, saatGeser: (p) => catatan.geser.push(p), saatLokasiGagal: () => catatan.gagal++ });
+  kendali.lokasiku();
+  kendali.lokasiku();
+  assert.equal(geolokasi.panggilan.length, 1, "satu kali selama mencari");
+  geolokasi.galat(1);
+  assert.equal(catatan.gagal, 1);
+  kendali.lokasiku();
+  geolokasi.berhasil();
+  assert.deepEqual(catatan.geser, [{ lat: PENGGUNA.latitude, lon: PENGGUNA.longitude }]);
+  kendali.lokasiku();
+  assert.equal(geolokasi.panggilan.length, 2, "titik GPS sudah ada: hanya menggeser");
+  assert.equal(catatan.geser.length, 2);
+  // Tanpa dukungan lokasi: juga dianggap gagal.
+  const k2 = Jarak.buatPengendali({ saatLokasiGagal: () => catatan.gagal++ });
+  k2.lokasiku();
+  assert.equal(catatan.gagal, 2);
+});
+
+test("Lokasiku gagal saat titik manual ada: titik manual dan baris jarak tidak berubah", () => {
+  const { geolokasi, kendali, baru } = siapkanM5();
+  const b = baru();
+  kendali.tetapkanManual(-7.2, 110.2);
+  const sebelum = b.dl.textContent;
+  kendali.lokasiku();
+  assert.equal(b.dl.textContent, sebelum);
+  geolokasi.galat(2);
+  assert.equal(b.dl.textContent, sebelum);
+  assert.equal(kendali.keadaan(), "berhasil");
+});
+
+test("tips 'Titik kurang pas?' dan tombol 'Pilih titik manual' hanya untuk titik GPS", () => {
+  const { geolokasi, kendali, mode, baru } = siapkanM5();
+  const b = baru();
+  b.tombol("Lihat jarak").picu("click");
+  geolokasi.berhasil();
+  assert.equal(b.dl.cariKelas("jarak__tips")[0].textContent, "Titik kurang pas? Pilih titik manual.");
+  b.tombol("Pilih titik manual").picu("click");
+  assert.equal(mode.aktif(), true);
+  mode.pilih(-7.2, 110.2);
+  assert.equal(b.dl.cariKelas("jarak__tips").length, 0);
+  assert.deepEqual(b.dl.cariTag("button").map((x) => x.textContent), ["Ubah titik"]);
+  kendali.hapus();
+});
+
+test("hapus data: titik dan akurasi dilupakan (penanda menerima null)", () => {
+  const { geolokasi, penanda, kendali } = siapkanM5();
+  kendali.minta();
+  geolokasi.berhasil({ ...PENGGUNA, accuracy: 20 });
+  kendali.hapus();
+  assert.deepEqual(penanda[penanda.length - 1], [null, null]);
+  assert.equal(kendali.adaPosisi(), false);
 });
