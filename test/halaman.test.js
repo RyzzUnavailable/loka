@@ -27,7 +27,7 @@ test("index.html: skrip berurutan, tanpa skrip inline dan tanpa event handler in
   const html = baca("index.html");
   const skrip = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>\s*<\/script>/g)].map((m) => m[1]);
 
-  assert.deepEqual(skrip, ["/tier.js", "/vendor/leaflet/leaflet.js", "gunung.js", "tampilan.js", "klaster.js", "menu.js", "kontrol.js", "sheet.js", "app.js"]);
+  assert.deepEqual(skrip, ["/tier.js", "/vendor/leaflet/leaflet.js", "gunung.js", "tampilan.js", "panel.js", "klaster.js", "menu.js", "kontrol.js", "sheet.js", "app.js"]);
   assert.ok(
     html.indexOf('<script src="/tier.js">') < html.indexOf('<link rel="stylesheet"'),
     "tier.js harus jalan sebelum CSS pertama supaya tidak ada kedip",
@@ -160,7 +160,9 @@ test("app.js: popup Leaflet diganti sheet gunung, tampilan awal memakai padding 
 
   assert.doesNotMatch(app, /bindPopup|popupopen|popupclose|paddingPopup|opsiPopup|buatPopup/);
   assert.match(app, /marker\.on\("click",\s*\(\)\s*=>\s*bukaGunung\(t\)\)/, "ketuk marker membuka sheet");
-  assert.match(app, /fitBounds\([^;]*Tampilan\.paddingTampilanAwal\(layarLebar\.matches\)/, "tampilan awal memakai padding sesuai lebar layar");
+  // Sejak panel kiri PC (15a): padding dibungkus paddingAwal() yang menambah panel di PC.
+  assert.match(app, /fitBounds\([^;]*paddingAwal\(\)/, "tampilan awal memakai padding sesuai lebar layar dan panel");
+  assert.match(app, /paddingAwal = \(\) => Tampilan\.paddingTampilanAwal\(layarLebar\.matches, layarPc\.matches\)/);
   assert.doesNotMatch(app, /paddingTopLeft:\s*\[16,\s*120\]/, "tidak boleh kembali ke padding tetap 120px");
   assert.match(app, /matchMedia\("\(min-width: 768px\)"\)/, "ambang lebar harus sama dengan CSS");
 });
@@ -452,7 +454,7 @@ test("app.js: klaster grid tanpa plugin, dihitung ulang di zoomend dan moveend, 
   assert.match(app, /peta\.latLngToLayerPoint\(/);
   assert.match(app, /L\.divIcon\(/);
   assert.match(app, /className:\s*"klaster"/);
-  assert.match(app, /peta\.fitBounds\(batas,[^)]*Tampilan\.paddingTampilanAwal\(layarLebar\.matches\)/);
+  assert.match(app, /peta\.fitBounds\(batas,[^)]*paddingAwal\(\)/);
   assert.match(app, /pasangLabel\(klaster,\s*window\.Klaster\.labelKlaster\(/);
   assert.doesNotMatch(app, /markercluster|MarkerCluster/i, "tanpa plugin");
   assert.doesNotMatch(baca("index.html"), /markercluster/i);

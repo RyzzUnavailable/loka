@@ -124,10 +124,15 @@
   // tinggi dari chip, jadi sudah tercakup.
   // Bawah: bar fitur (8.6) menutup peta. HP: jarak tepi 16 + bar 64 + jarak 16 = 96.
   // Layar lebar (768+): jarak tepi 24 + bar 64 + jarak 16 = 104.
-  function paddingTampilanAwal(layarLebar) {
+  // PC dengan panel kiri (21.2): peta mulai di kanan panel. Kiri = tepi 24 + panel 400 + jarak 16.
+  // Kanan tetap tepi 24 (21.7, area peta x 440 sampai lebar layar dikurangi 24).
+  const PADDING_KIRI_PANEL = 440;
+  const TEPI_PC = 24;
+
+  function paddingTampilanAwal(layarLebar, denganPanel) {
     return {
-      paddingTopLeft: [16, layarLebar ? 144 : 136],
-      paddingBottomRight: [16, layarLebar ? 104 : 96],
+      paddingTopLeft: [denganPanel ? PADDING_KIRI_PANEL : 16, layarLebar ? 144 : 136],
+      paddingBottomRight: [denganPanel ? TEPI_PC : 16, layarLebar ? 104 : 96],
     };
   }
 
@@ -219,5 +224,7 @@
     buatDaftarLegenda,
     buatCatatanDilewati,
     paddingTampilanAwal,
+    PADDING_KIRI_PANEL,
+    TEPI_PC,
   };
 });

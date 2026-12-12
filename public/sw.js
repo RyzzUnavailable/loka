@@ -19,7 +19,7 @@
 })(typeof self !== "undefined" ? self : globalThis, function () {
   "use strict";
 
-  const VERSI = "1";
+  const VERSI = "2";
   const AWALAN_SHELL = "loka-shell-v";
   const NAMA_SHELL = AWALAN_SHELL + VERSI;
   const NAMA_API = "loka-api";
@@ -50,6 +50,7 @@
     "/tier.js",
     "/gunung.js",
     "/tampilan.js",
+    "/panel.js",
     "/klaster.js",
     "/menu.js",
     "/kontrol.js",

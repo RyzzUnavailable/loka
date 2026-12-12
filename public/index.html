@@ -16,6 +16,28 @@
     <main class="area-peta">
       <div id="peta" aria-label="Peta gunung api di Indonesia"></div>
 
+      <!-- Panel kiri PC (DESIGN v1.1, 21.2). Hanya tampil di PC (CSS); di HP dan tablet display none.
+           Letaknya sebelum scrim supaya scrim (lapis sama) tetap menutupinya saat dialog modal terbuka.
+           Isi baris dibuat panel.js. Fokus tetap di kolom Cari, baris dipilih lewat aria-activedescendant. -->
+      <aside id="panel-gunung" class="panel-gunung" aria-label="Daftar gunung api">
+        <div class="panel-gunung__kepala">
+          <h2 class="panel-gunung__judul t-subjudul">Gunung api</h2>
+          <span id="panel-jumlah" class="panel-gunung__jumlah t-angka"></span>
+        </div>
+        <div class="panel-cari">
+          <svg class="panel-cari__ikon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>
+          <label class="info-label" for="panel-cari-input">Cari gunung</label>
+          <input id="panel-cari-input" class="panel-cari__input t-isi" type="search" role="combobox" aria-expanded="true" aria-controls="daftar-gunung" aria-autocomplete="list" aria-activedescendant="" placeholder="Cari nama gunung" autocomplete="off" spellcheck="false">
+          <button id="panel-cari-hapus" class="panel-cari__hapus dapat-ditekan" type="button" aria-label="Hapus pencarian" hidden>
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="panel-gulir">
+          <div id="daftar-gunung" class="panel-daftar" role="listbox" aria-label="Daftar gunung api"></div>
+          <div id="panel-kosong" class="panel-kosong" hidden></div>
+        </div>
+      </aside>
+
       <!-- Scrim ada di dalam <main>, jadi tidak pernah menutupi strip sumber (di luar <main>). -->
       <button id="menu-scrim" class="scrim scrim-menu" type="button" aria-label="Tutup menu" tabindex="-1" hidden></button>
       <button id="sheet-scrim" class="scrim" type="button" aria-label="Tutup" tabindex="-1" hidden></button>
@@ -99,6 +121,7 @@
   <script src="/vendor/leaflet/leaflet.js"></script>
   <script src="gunung.js"></script>
   <script src="tampilan.js"></script>
+  <script src="panel.js"></script>
   <script src="klaster.js"></script>
   <script src="menu.js"></script>
   <script src="kontrol.js"></script>

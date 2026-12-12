@@ -138,6 +138,9 @@
 
   // Ruang aman tampilan awal (fitBounds) bergantung lebar layar, ambang sama dengan CSS.
   const layarLebar = window.matchMedia("(min-width: 768px)");
+  // PC (21): panel kiri 400 permanen. Kondisi sama dengan blok PC di style.css.
+  const layarPc = window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)");
+  const paddingAwal = () => Tampilan.paddingTampilanAwal(layarLebar.matches, layarPc.matches);
 
   // ---- Keadaan ----
   let payload = null; // balasan /api/gunung terakhir yang valid
@@ -192,6 +195,9 @@
   // Keadaan terpilih (7.4) selama sheet gunung itu terbuka. Ikon lama dipakai ulang oleh Leaflet
   // (elemen sama), jadi fokus keyboard dan aria-label tidak hilang.
   let terpilih = null; // satu entri titikGunung atau null
+  // Kunci gunung untuk menemukan marker dan baris yang sama setelah data diperbarui.
+  const kunciGunung = window.Panel.kunciGunung;
+  let panel = null; // daftar gunung di panel kiri PC (panel.js), dipasang setelah sheet gunung
 
   function aturTerpilih(t, pilih) {
     t.marker.setIcon(ikonMarker(t.gunung, pilih)).setZIndexOffset(window.Klaster.zIndexGunung(t.gunung.level, pilih));
@@ -201,6 +207,8 @@
     if (terpilih && terpilih !== t) aturTerpilih(terpilih, false);
     terpilih = t;
     if (t) aturTerpilih(t, true);
+    // Baris di daftar ikut terpilih (dan digulir ke area terlihat), atau dilepas saat sheet ditutup.
+    if (panel) panel.tandai(t ? kunciGunung(t.gunung) : null);
   }
 
   // Fokus kembali ke marker asal saat sheet ditutup. Kalau marker sedang di dalam klaster
@@ -236,7 +244,10 @@
     else if (!elLegenda.hidden) batasAtas = elLegenda.getBoundingClientRect().bottom;
     const atas = batasAtas - kotakPeta.top;
     const bawah = lapis.getBoundingClientRect().top - kotakPeta.top;
-    const tujuan = L.point(kotakPeta.width / 2, (atas + bawah) / 2);
+    // PC: area peta ada di kanan panel (dari 440 sampai lebar dikurangi 24), bukan seluruh lebar.
+    const kiri = layarPc.matches ? Tampilan.PADDING_KIRI_PANEL : 0;
+    const kanan = layarPc.matches ? Tampilan.TEPI_PC : 0;
+    const tujuan = L.point(kiri + (kotakPeta.width - kiri - kanan) / 2, (atas + bawah) / 2);
     const titik = peta.latLngToContainerPoint([terpilih.gunung.lat, terpilih.gunung.lon]).subtract([0, PUSAT_VISUAL_TERPILIH]);
     const geser = titik.subtract(tujuan);
     if (geser.distanceTo(L.point(0, 0)) < GESER_MINIMUM) return sekali();
@@ -311,14 +322,38 @@
     kendaliSheet.buka(t.gunung, konteksSheet(), asalMarker(t));
   }
 
+  // Pilih baris di daftar (21.2): memakai bukaGunung yang sama dengan ketuk marker. Kalau marker
+  // masih di dalam klaster (tidak ada di peta), peta diperbesar sampai klaster tidak aktif lagi,
+  // supaya marker terpilih terlihat, lalu sheet dibuka.
+  function pilihDariDaftar(g) {
+    const t = titikGunung.find((x) => kunciGunung(x.gunung) === kunciGunung(g));
+    if (!t) return;
+    if (!lapisanMarker.hasLayer(t.marker) && peta.getZoom() <= ZOOM_KLASTER_MAKS) {
+      peta.once("moveend", () => bukaGunung(t));
+      peta.setView([t.gunung.lat, t.gunung.lon], ZOOM_KLASTER_MAKS + 1, { animate: animasiPeta });
+      return;
+    }
+    bukaGunung(t);
+  }
+
+  panel = window.Panel.pasang({
+    dokumen: document,
+    input: document.getElementById("panel-cari-input"),
+    tombolHapus: document.getElementById("panel-cari-hapus"),
+    daftar: document.getElementById("daftar-gunung"),
+    kosong: document.getElementById("panel-kosong"),
+    jumlah: document.getElementById("panel-jumlah"),
+    saatPilih: pilihDariDaftar,
+    // Gulir smooth hanya kalau bukan Hemat dan bukan "kurangi gerakan".
+    gerakHalus: () => animasiPeta,
+  });
+
   // Ketuk peta di luar sheet menutup sheet (cadangan satu tangan, 5.5). Ketuk marker tidak
   // sampai ke peta (Leaflet), jadi ganti gunung tidak menutup sheet.
   peta.on("click", () => {
     if (kendaliSheet.terbuka()) kendaliSheet.tutup(true);
   });
 
-  // Kunci gunung untuk menemukan marker yang sama setelah data diperbarui.
-  const kunciGunung = (g) => g.kode || g.nama + "|" + g.lat + "|" + g.lon;
 
   function buatKlaster(butir) {
     const jumlah = butir.anggota.length;
@@ -336,7 +371,7 @@
     // Kasus langka belum ditangani: anggota di titik yang sama tetap bertumpuk setelah zoom maksimum klaster.
     const batas = L.latLngBounds(butir.anggota.map((a) => [a.gunung.lat, a.gunung.lon]));
     klaster.on("click", () => {
-      peta.fitBounds(batas, Object.assign({ animate: animasiPeta }, Tampilan.paddingTampilanAwal(layarLebar.matches)));
+      peta.fitBounds(batas, Object.assign({ animate: animasiPeta }, paddingAwal()));
     });
     return klaster;
   }
@@ -402,7 +437,7 @@
     const titik = hasil.gunung.map((g) => [g.lat, g.lon]);
     peta.fitBounds(
       L.latLngBounds(titik),
-      Object.assign({ maxZoom: 8, animate: !kurangiGerak }, Tampilan.paddingTampilanAwal(layarLebar.matches))
+      Object.assign({ maxZoom: 8, animate: !kurangiGerak }, paddingAwal())
     );
   }
 
@@ -417,6 +452,7 @@
     const kunciLama = terpilih ? kunciGunung(terpilih.gunung) : null;
     terpilih = null; // marker lama dibuang bersama datanya
     gambarMarker(hasil);
+    panel.setData(hasil.gunung); // daftar dari data yang sama dengan marker, tanpa panggilan API baru
     pilihUlangSetelahDataBaru(kunciLama);
     sesuaikanTampilan(hasil);
 
