@@ -19,6 +19,12 @@
   // Legenda terbuka dan menu atau sheet tidak boleh tampil bersamaan. Menu yang terbuka
   // menutup legenda (lewat saatUbah); legenda yang dibuka menutup menu dan sheet.
   let legenda = null;
+  // Sheet gunung (8.8) juga tidak boleh bersamaan dengan menu, legenda terbuka, atau sheet
+  // Segera dan lisensi. Dipasang setelah peta ada (bagian "Sheet gunung" di bawah).
+  let kendaliSheet = null;
+  const tutupSheetGunung = () => {
+    if (kendaliSheet) kendaliSheet.tutup(false);
+  };
 
   // Menu utilitas dari tombol hamburger di plakat atas. Isinya diatur di menu.js (ITEM_UTILITAS).
   const kendaliMenu = window.Menu.pasang({
@@ -35,7 +41,9 @@
     saatUbah: (terbuka) => {
       document.body.classList.toggle("menu-terbuka", terbuka);
       if (terbuka && legenda) legenda.tutup(false);
+      if (terbuka) tutupSheetGunung();
     },
+    saatBukaSheet: tutupSheetGunung,
   });
 
   // Legenda chip dan popover (8.4, 8.5). Perilaku di kontrol.js.
@@ -48,6 +56,7 @@
     sebelumBuka: () => {
       kendaliMenu.tutupMenu(false);
       kendaliMenu.tutupSheet(false);
+      tutupSheetGunung();
     },
   });
 
@@ -90,7 +99,8 @@
     maxBoundsViscosity: 0.8,
   }).fitBounds(BATAS_INDONESIA);
   if (kurangiGerak) {
-    // Geser otomatis popup (autoPan) memanggil panBy tanpa opsi, jadi dibuat tanpa animasi.
+    // Kurangi gerakan selalu menang, juga kalau tier dipilih manual (10.4): semua geser peta,
+    // termasuk geser ke gunung terpilih, tanpa animasi.
     const panAsli = peta.panBy.bind(peta);
     peta.panBy = (offset, opsi) => panAsli(offset, Object.assign({}, opsi, { animate: false }));
   }
@@ -114,23 +124,8 @@
   }).addTo(peta);
   const lapisanMarker = L.layerGroup().addTo(peta);
 
-  // Popup tidak boleh mepet tepi atau tertutup legenda. Jarak aman bergantung lebar layar.
+  // Ruang aman tampilan awal (fitBounds) bergantung lebar layar, ambang sama dengan CSS.
   const layarLebar = window.matchMedia("(min-width: 768px)");
-  function opsiPopup() {
-    // maxWidth adalah lebar ISI, dan Leaflet menambah 1px. Ditambah padding kartu 16px kiri dan
-    // kanan, popup selebar 288px (255 + 1 + 32).
-    return Object.assign({ maxWidth: 255, minWidth: 192 }, Tampilan.paddingPopup(layarLebar.matches));
-  }
-  if (layarLebar.addEventListener) {
-    layarLebar.addEventListener("change", () => {
-      // Hanya marker gunung yang punya popup (klaster tidak), termasuk yang sedang di dalam klaster.
-      for (const t of titikGunung) Object.assign(t.marker.getPopup().options, Tampilan.paddingPopup(layarLebar.matches));
-    });
-  }
-
-  // Di layar sempit, legenda disembunyikan (lewat CSS) selama popup terbuka.
-  peta.on("popupopen", () => document.body.classList.add("popup-terbuka"));
-  peta.on("popupclose", () => document.body.classList.remove("popup-terbuka"));
 
   // ---- Keadaan ----
   let payload = null; // balasan /api/gunung terakhir yang valid
@@ -142,16 +137,18 @@
   // ---- Marker puncak dan klaster grid (DESIGN v1.1, 7.4 dan 7.5) ----
   // Marker dibuat sekali per data. Setiap zoomend dan moveend semua gunung diproyeksikan ke
   // piksel, dikelompokkan per sel (Klaster.kelompokkan), lalu peta diisi ulang hanya kalau
-  // susunannya berubah. Geser tanpa zoom tidak mengubah susunan, jadi popup tetap terbuka.
+  // susunannya berubah. Geser tanpa zoom tidak mengubah susunan, jadi marker terpilih tetap di tempatnya.
   const { SEL_KLASTER, ZOOM_KLASTER_MAKS } = window.Klaster.pengaturanTier(tier);
   let titikGunung = []; // [{ id, gunung, marker }], urut level tertinggi lalu nama A-Z
   let kunciSusunan = "";
   let isiPeta = []; // layer yang sedang ada di lapisanMarker, urut sama dengan DOM
 
-  function ikonMarker(level, terpilih) {
+  // Marker terpilih memakai visual 40x32 dan label nama di atasnya (7.4, 8.10).
+  function ikonMarker(g, terpilih) {
+    const isi = terpilih ? Tampilan.buatIsiMarkerTerpilih(document, g) : Tampilan.buatIsiMarkerGunung(document, g.level);
     return L.divIcon(
       Object.assign(
-        { html: Tampilan.buatIsiMarkerGunung(document, level), className: Tampilan.kelasMarker(level, terpilih) },
+        { html: isi, className: Tampilan.kelasMarker(g.level, terpilih) },
         terpilih ? Tampilan.OPSI_IKON_MARKER_TERPILIH : Tampilan.OPSI_IKON_MARKER
       )
     );
@@ -165,27 +162,101 @@
     });
   }
 
-  function buatMarker(g) {
+  // Ketuk marker (atau Enter saat marker difokus) membuka sheet gunung (8.8), pengganti popup.
+  function buatMarker(t) {
+    const g = t.gunung;
     const nama = g.nama + ", " + Gunung.labelLevel(g.level);
     const marker = L.marker([g.lat, g.lon], {
-      icon: ikonMarker(g.level, false),
+      icon: ikonMarker(g, false),
       title: nama,
       zIndexOffset: window.Klaster.zIndexGunung(g.level, false),
     });
-    // Isi popup dibuat saat dibuka, jadi selalu memakai waktu terbaru.
-    marker.bindPopup(() => Tampilan.buatPopup(document, g, { waktuWib }), opsiPopup());
     pasangLabel(marker, nama);
-    // Keadaan terpilih (7.4) selama popup gunung ini terbuka. Ikon lama dipakai ulang oleh
-    // Leaflet (elemen sama), jadi fokus keyboard dan aria-label tidak hilang.
-    marker.on("popupopen", () => {
-      marker.setIcon(ikonMarker(g.level, true)).setZIndexOffset(window.Klaster.zIndexGunung(g.level, true));
-      marker.getPopup().update();
-    });
-    marker.on("popupclose", () => {
-      marker.setIcon(ikonMarker(g.level, false)).setZIndexOffset(window.Klaster.zIndexGunung(g.level, false));
-    });
+    marker.on("click", () => bukaGunung(t));
     return marker;
   }
+
+  // ---- Sheet gunung (DESIGN v1.1, 8.8) ----
+  // Keadaan terpilih (7.4) selama sheet gunung itu terbuka. Ikon lama dipakai ulang oleh Leaflet
+  // (elemen sama), jadi fokus keyboard dan aria-label tidak hilang.
+  let terpilih = null; // satu entri titikGunung atau null
+
+  function aturTerpilih(t, pilih) {
+    t.marker.setIcon(ikonMarker(t.gunung, pilih)).setZIndexOffset(window.Klaster.zIndexGunung(t.gunung.level, pilih));
+  }
+
+  function pilihMarker(t) {
+    if (terpilih && terpilih !== t) aturTerpilih(terpilih, false);
+    terpilih = t;
+    if (t) aturTerpilih(t, true);
+  }
+
+  // Fokus kembali ke marker asal saat sheet ditutup. Kalau marker sedang di dalam klaster
+  // (tidak ada di peta), fokus ke peta.
+  const asalMarker = (t) => () => t.marker.getElement() || peta.getContainer();
+
+  // Geser peta per tier (10.3, 19.3): Hemat langsung pindah, Normal dan Penuh 320ms.
+  const opsiPan = hemat ? { animate: false } : { duration: 0.32, easeLinearity: 0.25 };
+  const GESER_MINIMUM = 48; // 10.1: kalau geser kurang dari 48, pan dilewati
+  // Pusat visual marker terpilih (40x32) ada 16 di atas titik jangkar (alas puncak).
+  const PUSAT_VISUAL_TERPILIH = 16;
+
+  // Gunung terpilih ke tengah area peta yang terlihat: antara bawah chip legenda dan atas sheet
+  // ringkas (7.6), bukan tengah layar. lanjut() dipanggil setelah peta berhenti (sheet naik
+  // sesudahnya, 10.1), atau langsung kalau tidak perlu digeser.
+  function geserKeGunung(lapis, lanjut) {
+    let sekali = () => {};
+    if (lanjut) {
+      let sudah = false;
+      sekali = () => {
+        if (sudah) return;
+        sudah = true;
+        lanjut();
+      };
+    }
+    if (!terpilih) return sekali();
+    const kotakPeta = peta.getContainer().getBoundingClientRect();
+    const atas = (elLegenda.hidden ? kotakPeta.top : elLegenda.getBoundingClientRect().bottom) - kotakPeta.top;
+    const bawah = lapis.getBoundingClientRect().top - kotakPeta.top;
+    const tujuan = L.point(kotakPeta.width / 2, (atas + bawah) / 2);
+    const titik = peta.latLngToContainerPoint([terpilih.gunung.lat, terpilih.gunung.lon]).subtract([0, PUSAT_VISUAL_TERPILIH]);
+    const geser = titik.subtract(tujuan);
+    if (geser.distanceTo(L.point(0, 0)) < GESER_MINIMUM) return sekali();
+    if (lanjut) {
+      peta.once("moveend", sekali);
+      // Cadangan kalau moveend tidak datang (misalnya geser dipotong): sheet tetap naik.
+      setTimeout(sekali, 640);
+    }
+    peta.panBy(geser, opsiPan);
+  }
+
+  const toast = window.Sheet.pasangToast({ elemen: document.getElementById("toast") });
+  kendaliSheet = window.Sheet.pasang({
+    dokumen: document,
+    akar: document.getElementById("sheet-gunung"),
+    sebelumBuka: () => {
+      kendaliMenu.tutupMenu(false);
+      kendaliMenu.tutupSheet(false);
+      legenda.tutup(false);
+    },
+    saatTutup: () => pilihMarker(null),
+    geserPeta: geserKeGunung,
+    bagikan: (g, konteks) => window.Sheet.bagikanStatus(navigator, g, konteks.waktuWib, toast.tampilkan),
+  });
+
+  function bukaGunung(t) {
+    pilihMarker(t);
+    kendaliSheet.buka(t.gunung, { waktuWib }, asalMarker(t));
+  }
+
+  // Ketuk peta di luar sheet menutup sheet (cadangan satu tangan, 5.5). Ketuk marker tidak
+  // sampai ke peta (Leaflet), jadi ganti gunung tidak menutup sheet.
+  peta.on("click", () => {
+    if (kendaliSheet.terbuka()) kendaliSheet.tutup(true);
+  });
+
+  // Kunci gunung untuk menemukan marker yang sama setelah data diperbarui.
+  const kunciGunung = (g) => g.kode || g.nama + "|" + g.lat + "|" + g.lon;
 
   function buatKlaster(butir) {
     const jumlah = butir.anggota.length;
@@ -242,8 +313,25 @@
     isiPeta = [];
     kunciSusunan = "";
     const urut = hasil.gunung.slice().sort(window.Klaster.bandingkanGunung);
-    titikGunung = urut.map((g, id) => ({ id, gunung: g, marker: buatMarker(g) }));
+    titikGunung = urut.map((g, id) => {
+      const t = { id, gunung: g, marker: null };
+      t.marker = buatMarker(t);
+      return t;
+    });
     susunMarker();
+  }
+
+  // Data baru saat sheet terbuka: gunung yang sama dipilih lagi di marker baru dan isi sheet
+  // memakai data serta waktu terbaru. Kalau gunungnya tidak ada lagi di data, sheet ditutup.
+  function pilihUlangSetelahDataBaru(kunciLama) {
+    if (!kunciLama || !kendaliSheet.terbuka()) return;
+    const t = titikGunung.find((x) => kunciGunung(x.gunung) === kunciLama);
+    if (!t) {
+      kendaliSheet.tutup(false);
+      return;
+    }
+    pilihMarker(t);
+    kendaliSheet.perbarui(t.gunung, { waktuWib }, asalMarker(t));
   }
 
   function sesuaikanTampilan(hasil) {
@@ -256,7 +344,7 @@
     );
   }
 
-  // Gambar ulang hanya kalau data baru, supaya popup yang sedang terbuka tidak tertutup.
+  // Gambar ulang hanya kalau data baru. Sheet yang sedang terbuka tetap terbuka dengan isi baru.
   function tampilkanData(baru) {
     const berubah = !payload || payload.diambil_pada !== baru.diambil_pada;
     payload = baru;
@@ -264,7 +352,10 @@
     if (!berubah) return;
 
     const hasil = Gunung.prosesDaftar(baru.data);
+    const kunciLama = terpilih ? kunciGunung(terpilih.gunung) : null;
+    terpilih = null; // marker lama dibuang bersama datanya
     gambarMarker(hasil);
+    pilihUlangSetelahDataBaru(kunciLama);
     sesuaikanTampilan(hasil);
 
     // Isi chip dan popover diganti, elemennya tetap (fokus dan aria-expanded tidak hilang).

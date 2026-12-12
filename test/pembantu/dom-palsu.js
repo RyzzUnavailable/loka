@@ -51,6 +51,9 @@ class ElemenPalsu {
   getAttribute(nama) {
     return nama in this.atribut ? this.atribut[nama] : null;
   }
+  removeAttribute(nama) {
+    delete this.atribut[nama];
+  }
 
   // Penangan peristiwa sederhana: addEventListener lalu picu("click") dari tes.
   addEventListener(jenis, fungsi) {

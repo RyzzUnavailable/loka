@@ -147,8 +147,15 @@ const PASANGAN = [
   ["tampilan.js", "legenda__jumlah", "t-catatan"],
   ["tampilan.js", "legenda__label", "t-kapital"],
   ["tampilan.js", "legenda__romawi", "t-angka"],
-  ["tampilan.js", "popup-nama", "t-judul"],
-  ["tampilan.js", "popup-sumber", "t-catatan"],
+  // Sejak P0 langkah 11a popup diganti sheet gunung (sheet.js).
+  ["sheet.js", "papan-status__level", "t-subjudul"],
+  ["sheet.js", "papan-status__waktu", "t-catatan"],
+  ["sheet.js", "sheet-gunung__wilayah", "t-catatan"],
+  ["sheet.js", "sheet-gunung__langkah", "t-kecil"],
+  ["sheet.js", "sheet-gunung__kelompok", "t-kapital"],
+  ["sheet.js", "baris-data__label", "t-kecil"],
+  ["sheet.js", "baris-data__nilai", "t-isi-tebal"],
+  ["tampilan.js", "label-nama", "t-catatan-tebal"],
   ["menu.js", "sheet-judul", "t-judul"],
   ["menu.js", "menu-utilitas-label", "t-isi"],
   ["menu.js", "menu-utilitas-nilai", "t-catatan"],
@@ -165,14 +172,16 @@ test("tipografi: elemen memakai kelas .t-* dan style.css tidak lagi mengatur uku
       assert.doesNotMatch(m[2], /font-size|font-weight|line-height|letter-spacing|font:\s*\d/, `${m[1].trim()} masih mengatur teks`);
     }
   }
-  const tampilan = bacaPublik("tampilan.js");
-  assert.match(tampilan, /"dt", "t-kecil"/, "label baris data di popup");
-  assert.match(tampilan, /"dd", "t-isi-tebal"/, "nilai data di popup");
+  // Judul sheet: ringkas 24/32 (8.8), penuh 32/40 (4.3). Tile papan status: angka besar 24/32.
+  const sheet = bacaPublik("sheet.js");
+  assert.match(sheet, /buatJudul\(dokumen, g, "t-judul"\)/);
+  assert.match(sheet, /buatJudul\(dokumen, g, "t-tampilan"\)/);
+  assert.match(sheet, /"papan-status__tile papan-status__tile--" \+ g\.level \+ " t-angka-besar"/);
 });
 
-test("tipografi: angka di penanda memakai .t-angka, tanpa bobot 500 atau 700 selain tulisan LOKA", () => {
+test("tipografi: angka di marker dan klaster memakai .t-angka, tanpa bobot 500 atau 700 selain tulisan LOKA", () => {
   const tampilan = bacaPublik("tampilan.js");
-  assert.equal((tampilan.match(/"penanda penanda-" \+ level \+ " t-angka"/g) || []).length, 1, "penanda popup (marker peta memakai .marker-gunung)");
+  assert.doesNotMatch(tampilan, /"penanda /, "lingkaran penanda popup sudah dihapus (P0 langkah 11a)");
   assert.match(tampilan, /"marker-gunung__romawi t-angka"/, "romawi di marker puncak");
   assert.match(tampilan, /"klaster__jumlah t-angka"/, "jumlah di klaster");
   const tanpaPengecualian = STYLE.replace(/\.merek\s*\{[^}]*\}/, "").replace(/@font-face\s*\{[^}]*\}/g, "");

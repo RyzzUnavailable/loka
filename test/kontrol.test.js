@@ -172,7 +172,8 @@ test("legenda CSS: popover 272, sudut 24, padding 8, baris 48 sudut 16, di atas 
 });
 
 test("legenda: tanpa nilai 4, 12, atau 20px (aturan kelipatan 8)", () => {
-  const bagian = css.slice(css.indexOf(".legenda {"), css.indexOf(".penanda {"));
+  // Batas akhir dulu ".penanda {" (lingkaran popup, dihapus di P0 langkah 11a); sekarang marker.
+  const bagian = css.slice(css.indexOf(".legenda {"), css.indexOf(".marker-gunung,"));
   assert.ok(bagian.length > 0);
   assert.doesNotMatch(bagian, /(?<![\d.])(?:4|12|20)px/);
 });

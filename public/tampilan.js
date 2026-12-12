@@ -1,4 +1,4 @@
-// LOKA - pembangun elemen tampilan (marker, popup, legenda, catatan).
+// LOKA - pembangun elemen tampilan (marker, label nama, legenda, catatan).
 //
 // ATURAN KERAS: semua teks dari API ditulis lewat createElement dan
 // textContent. Dilarang memakai innerHTML, outerHTML, insertAdjacentHTML,
@@ -26,47 +26,6 @@
 
   function kosongkan(induk) {
     while (induk.firstChild) induk.removeChild(induk.firstChild);
-  }
-
-  // Lingkaran angka level. Warna dari kelas CSS, angka selalu tertulis.
-  function buatPenanda(dokumen, level, kecil) {
-    return el(dokumen, "span", "penanda penanda-" + level + " t-angka" + (kecil ? " penanda-kecil" : ""), String(level));
-  }
-
-  function tambahBaris(dokumen, dl, label, nilai) {
-    dl.appendChild(el(dokumen, "dt", "t-kecil", label));
-    const dd = el(dokumen, "dd", "t-isi-tebal");
-    if (typeof nilai === "string") dd.textContent = nilai;
-    else dd.appendChild(nilai);
-    dl.appendChild(dd);
-  }
-
-  // Isi popup satu gunung. konteks: { waktuWib: string | null }
-  function buatPopup(dokumen, gunung, konteks) {
-    const akar = el(dokumen, "div", "popup");
-    akar.appendChild(el(dokumen, "h2", "popup-nama t-judul", gunung.nama));
-
-    const dl = el(dokumen, "dl", "popup-rinci");
-    tambahBaris(dokumen, dl, "Kabupaten", gunung.kabupaten);
-    tambahBaris(dokumen, dl, "Provinsi", gunung.provinsi);
-    tambahBaris(dokumen, dl, "Elevasi", Gunung.teksElevasi(gunung.elevasi));
-
-    const status = el(dokumen, "span", "popup-status");
-    status.appendChild(buatPenanda(dokumen, gunung.level, true));
-    status.appendChild(el(dokumen, "span", "popup-status-teks", Gunung.labelLevel(gunung.level)));
-    tambahBaris(dokumen, dl, "Status", status);
-    akar.appendChild(dl);
-
-    const waktu = konteks && konteks.waktuWib ? konteks.waktuWib : "tidak diketahui";
-    akar.appendChild(
-      el(
-        dokumen,
-        "p",
-        "popup-sumber t-catatan",
-        "Sumber: MAGMA Indonesia, PVMBG. Diambil: " + waktu + ". Bukan kanal peringatan resmi PVMBG."
-      )
-    );
-    return akar;
   }
 
   // ---- Legenda (DESIGN v1.1, 8.4 dan 8.5) ----
@@ -158,19 +117,6 @@
     return akar;
   }
 
-  // Jarak aman popup dari tepi peta saat peta bergeser otomatis (px).
-  // Margin tepi layar seragam: 8px di HP, 16px di PC.
-  // Layar lebar: legenda tetap tampil di atas, jadi ruang atas lebih besar.
-  // Layar sempit: legenda disembunyikan selama popup terbuka, hanya tersisa nama LOKA.
-  // Sisi kanan disisakan untuk tombol zoom: margin + 48 + margin (64 di HP, 80 di PC).
-  function paddingPopup(layarLebar) {
-    const tepi = layarLebar ? 16 : 8;
-    return {
-      autoPanPaddingTopLeft: [tepi, layarLebar ? 128 : 56],
-      autoPanPaddingBottomRight: [tepi + 48 + tepi, 16],
-    };
-  }
-
   // Jarak aman untuk tampilan awal peta (fitBounds), supaya gunung paling utara
   // tidak tertutup plakat, chip legenda, dan zoom (DESIGN v1.1, 5.3).
   // Atas HP: tepi 16 + plakat 48 + jarak 8 + chip legenda 48 + jarak 16 = 136.
@@ -188,9 +134,9 @@
   // ---- Marker puncak dan klaster (DESIGN v1.1, 7.4 dan 7.5) ----
   // Kotak sentuh Leaflet (iconSize) 48x48, visual di tengahnya. Titik jangkar = tengah alas puncak:
   // normal visual 32x24 di y 12..36 (jangkar y 36), terpilih 40x32 di y 8..40 (jangkar y 40).
-  // popupAnchor relatif ke jangkar: ujung popup di puncak visual.
-  const OPSI_IKON_MARKER = { iconSize: [48, 48], iconAnchor: [24, 36], popupAnchor: [0, -24] };
-  const OPSI_IKON_MARKER_TERPILIH = { iconSize: [48, 48], iconAnchor: [24, 40], popupAnchor: [0, -32] };
+  // Popup Leaflet sudah diganti sheet gunung (8.8), jadi tidak ada popupAnchor lagi.
+  const OPSI_IKON_MARKER = { iconSize: [48, 48], iconAnchor: [24, 36] };
+  const OPSI_IKON_MARKER_TERPILIH = { iconSize: [48, 48], iconAnchor: [24, 40] };
   // Klaster: kotak sentuh 64x48, visual 56x32 di tengah, jangkar di tengah.
   const OPSI_IKON_KLASTER = { iconSize: [64, 48], iconAnchor: [32, 24] };
 
@@ -227,6 +173,24 @@
     return svg;
   }
 
+  // Label nama di atas marker terpilih (8.10): "Kelimutu · Level I". Nama dari data, level dari
+  // label MAGMA ("Level I (Normal)" jadi "Level I"). Tidak ada kata tambahan.
+  function labelNamaMarker(gunung) {
+    return gunung.nama + " · Level " + romawiLevel(gunung.level);
+  }
+
+  // Isi marker terpilih: SVG puncak + label nama 32 tinggi dengan ujung segitiga 8x8 di atasnya.
+  // Pembungkus memakai display: contents (CSS), jadi tata letak SVG sama dengan marker biasa.
+  // Label info saja (pointer-events: none) dan aria-hidden: isinya sudah ada di aria-label marker.
+  function buatIsiMarkerTerpilih(dokumen, gunung) {
+    const akar = el(dokumen, "span", "marker-gunung__isi");
+    akar.appendChild(buatIsiMarkerGunung(dokumen, gunung.level));
+    const label = el(dokumen, "span", "label-nama t-catatan-tebal", labelNamaMarker(gunung));
+    label.setAttribute("aria-hidden", "true");
+    akar.appendChild(label);
+    return akar;
+  }
+
   // Isi klaster: tile 32x32 warna level tertinggi + romawi, lalu kotak 24x32 berisi jumlah anggota.
   // Hanya ringkasan data. Dekoratif: label ada di aria-label kotak sentuh (Klaster.labelKlaster).
   function buatIsiKlaster(dokumen, jumlah, levelTertinggi) {
@@ -244,17 +208,16 @@
     PATH_PUNCAK,
     kelasMarker,
     buatIsiMarkerGunung,
+    buatIsiMarkerTerpilih,
+    labelNamaMarker,
     buatIsiKlaster,
     romawiLevel,
     el,
     kosongkan,
-    buatPenanda,
-    buatPopup,
     buatIsiChipLegenda,
     labelChipLegenda,
     buatDaftarLegenda,
     buatCatatanDilewati,
-    paddingPopup,
     paddingTampilanAwal,
   };
 });

@@ -23,52 +23,25 @@ function gunungUji(ubah = {}) {
   };
 }
 
-test("popup berisi nama, kabupaten, provinsi, elevasi, label level, sumber, waktu, dan penafian", () => {
-  const popup = Tampilan.buatPopup(dokumen, gunungUji(), { waktuWib: WAKTU });
-  const teks = popup.textContent;
-
-  assert.equal(popup.cariKelas("popup-nama")[0].textContent, "Gunung Uji (sample)");
-  for (const harus of [
-    "Kabupaten Uji (sample)",
-    "Provinsi Uji (sample)",
-    "2.968 mdpl",
-    "Level III (Siaga)",
-    "Sumber: MAGMA Indonesia, PVMBG",
-    "Diambil: " + WAKTU,
-    "Bukan kanal peringatan resmi PVMBG",
-  ]) {
-    assert.ok(teks.includes(harus), `popup harus memuat "${harus}"`);
-  }
-  const label = popup.cariTag("dt").map((e) => e.textContent);
-  assert.deepEqual(label, ["Kabupaten", "Provinsi", "Elevasi", "Status"]);
-});
-
-test("popup: label tiap level persis seperti MAGMA dan angka level ikut tampil", () => {
-  const harapan = { 1: "Level I (Normal)", 2: "Level II (Waspada)", 3: "Level III (Siaga)", 4: "Level IV (Awas)" };
+// Sejak P0 langkah 11a popup Leaflet diganti sheet gunung (public/sheet.js, dites di
+// test/sheet.test.js). Di sini: label nama di atas marker terpilih (8.10).
+test("label nama marker terpilih: nama dari data + level pendek dari label MAGMA", () => {
+  const harapan = { 1: "Level I", 2: "Level II", 3: "Level III", 4: "Level IV" };
   for (const level of [1, 2, 3, 4]) {
-    const popup = Tampilan.buatPopup(dokumen, gunungUji({ level }), { waktuWib: WAKTU });
-    assert.equal(popup.cariKelas("popup-status-teks")[0].textContent, harapan[level]);
-    const penanda = popup.cariKelas("penanda")[0];
-    assert.equal(penanda.textContent, String(level));
-    assert.ok(penanda.className.split(" ").includes("penanda-" + level));
+    assert.equal(Tampilan.labelNamaMarker(gunungUji({ level })), "Gunung Uji (sample) · " + harapan[level]);
+    assert.ok(Gunung.labelLevel(level).startsWith(harapan[level] + " "), "level pendek adalah awal label MAGMA");
   }
 });
 
-test("popup: elevasi ditulis dengan satuan mdpl di baris Elevasi", () => {
-  const popup = Tampilan.buatPopup(dokumen, gunungUji({ elevasi: 2968 }), { waktuWib: WAKTU });
-  const label = popup.cariTag("dt").map((e) => e.textContent);
-  const nilai = popup.cariTag("dd").map((e) => e.textContent);
-
-  assert.equal(nilai[label.indexOf("Elevasi")], "2.968 mdpl");
-});
-
-test("popup: elevasi tidak ada tampil 'Tidak tersedia' tanpa satuan, waktu tidak ada tetap diberi keterangan", () => {
-  const popup = Tampilan.buatPopup(dokumen, gunungUji({ elevasi: null }), { waktuWib: null });
-  const label = popup.cariTag("dt").map((e) => e.textContent);
-  const nilai = popup.cariTag("dd").map((e) => e.textContent);
-
-  assert.equal(nilai[label.indexOf("Elevasi")], "Tidak tersedia");
-  assert.ok(popup.textContent.includes("Diambil: tidak diketahui"));
+test("isi marker terpilih: SVG puncak yang sama + label nama aria-hidden", () => {
+  const isi = Tampilan.buatIsiMarkerTerpilih(dokumen, gunungUji({ level: 2 }));
+  assert.equal(isi.className, "marker-gunung__isi");
+  assert.equal(isi.children[0].tag, "svg");
+  assert.equal(isi.children[0].atribut.class, "marker-gunung__ikon");
+  const label = isi.cariKelas("label-nama")[0];
+  assert.equal(label.textContent, "Gunung Uji (sample) · Level II");
+  assert.equal(label.atribut["aria-hidden"], "true", "isinya sudah ada di aria-label marker");
+  assert.ok(label.className.split(" ").includes("t-catatan-tebal"));
 });
 
 test("paddingTampilanAwal: ruang atas untuk plakat dan chip legenda, ruang bawah untuk bar fitur", () => {
@@ -97,31 +70,21 @@ test("marker lingkaran lama dan penanda zoom jauh sudah dihapus (diganti marker 
   }
 });
 
-test("paddingPopup: popup tidak mepet tepi, ruang atas menyesuaikan lebar layar, kelipatan 8", () => {
-  const lebar = Tampilan.paddingPopup(true);
-  const sempit = Tampilan.paddingPopup(false);
-
-  assert.deepEqual(lebar.autoPanPaddingTopLeft, [16, 128], "layar lebar: legenda tetap tampil di atas");
-  assert.deepEqual(sempit.autoPanPaddingTopLeft, [8, 56], "layar sempit: margin 8, legenda disembunyikan, sisa nama LOKA");
-  assert.deepEqual(sempit.autoPanPaddingBottomRight, [64, 16], "kanan: 8 + zoom 48 + 8");
-  assert.deepEqual(lebar.autoPanPaddingBottomRight, [80, 16], "kanan: 16 + zoom 48 + 16");
-  for (const angka of [...lebar.autoPanPaddingTopLeft, ...lebar.autoPanPaddingBottomRight, ...sempit.autoPanPaddingTopLeft]) {
-    assert.equal(angka % 8, 0, `${angka} bukan kelipatan 8`);
+test("popup lama sudah dihapus: tanpa buatPopup, paddingPopup, buatPenanda, popupAnchor", () => {
+  for (const nama of ["buatPopup", "paddingPopup", "buatPenanda"]) {
+    assert.equal(Tampilan[nama], undefined, nama + " harus sudah dihapus");
   }
+  assert.equal(Tampilan.OPSI_IKON_MARKER.popupAnchor, undefined);
+  assert.equal(Tampilan.OPSI_IKON_MARKER_TERPILIH.popupAnchor, undefined);
 });
 
-test("data berisi HTML ditulis sebagai teks biasa, tidak jadi elemen", () => {
+test("data berisi HTML ditulis sebagai teks biasa di label nama marker, tidak jadi elemen", () => {
   const jahat = '<img src=x onerror=alert(1)> <script>alert(2)</script> "kutip" & <b>tebal</b>';
-  const popup = Tampilan.buatPopup(
-    dokumen,
-    gunungUji({ nama: jahat, kabupaten: jahat, provinsi: "<svg onload=alert(3)>" }),
-    { waktuWib: WAKTU }
-  );
+  const isi = Tampilan.buatIsiMarkerTerpilih(dokumen, gunungUji({ nama: jahat }));
 
-  assert.equal(popup.cariKelas("popup-nama")[0].textContent, jahat);
-  assert.ok(popup.textContent.includes("<svg onload=alert(3)>"));
-  const tagTerlarang = ["img", "script", "svg", "iframe", "b", "a", "style"];
-  for (const e of popup.semua()) {
+  assert.equal(isi.cariKelas("label-nama")[0].textContent, jahat + " · Level III");
+  const tagTerlarang = ["img", "script", "iframe", "b", "a", "style"];
+  for (const e of isi.semua()) {
     assert.ok(!tagTerlarang.includes(e.tag), `tidak boleh ada elemen <${e.tag}> dari data`);
   }
 });

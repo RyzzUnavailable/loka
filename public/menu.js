@@ -179,7 +179,8 @@
   //   sheetSegera <div class="sheet sheet-segera"> untuk fitur yang belum ada (opsional)
   //   segmenFitur tombol segmen bar fitur, masing-masing ber-data-fitur = id di DAFTAR_FITUR
   // saatUbah(terbuka) dikabari tiap menu membuka atau menutup.
-  function pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, sheetSegera, segmenFitur = [], daftar = ITEM_UTILITAS, saatUbah }) {
+  // saatBukaSheet() dikabari sebelum sheet lisensi atau Segera dibuka (menutup sheet gunung).
+  function pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, sheetSegera, segmenFitur = [], daftar = ITEM_UTILITAS, saatUbah, saatBukaSheet }) {
     let fokusMenu = [];
     // Sheet yang sedang terbuka: { wadah, fokusan, asal }. asal = tombol yang membukanya,
     // tempat fokus kembali saat sheet ditutup. Hanya satu sheet yang boleh terbuka.
@@ -213,6 +214,7 @@
 
     // Satu jalan untuk semua sheet: tutup lapisan lain dulu, isi, tampilkan, fokus ke tombol tutup.
     function bukaSheet(wadah, isi, asal) {
+      if (saatBukaSheet) saatBukaSheet();
       tutupMenu(false);
       tutupSheet(false);
       kosongkan(wadah);

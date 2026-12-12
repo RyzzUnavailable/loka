@@ -27,7 +27,7 @@ test("index.html: skrip berurutan, tanpa skrip inline dan tanpa event handler in
   const html = baca("index.html");
   const skrip = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>\s*<\/script>/g)].map((m) => m[1]);
 
-  assert.deepEqual(skrip, ["/tier.js", "/vendor/leaflet/leaflet.js", "gunung.js", "tampilan.js", "klaster.js", "menu.js", "kontrol.js", "app.js"]);
+  assert.deepEqual(skrip, ["/tier.js", "/vendor/leaflet/leaflet.js", "gunung.js", "tampilan.js", "klaster.js", "menu.js", "kontrol.js", "sheet.js", "app.js"]);
   assert.ok(
     html.indexOf('<script src="/tier.js">') < html.indexOf('<link rel="stylesheet"'),
     "tier.js harus jalan sebelum CSS pertama supaya tidak ada kedip",
@@ -142,35 +142,34 @@ test("warna level: urutan hijau, kuning, oranye, merah dan semuanya berbeda jela
   assert.ok(hue[3] >= 15 && hue[3] <= 35, "level 4 merah");
 });
 
-test("layar sempit: legenda disembunyikan selama popup terbuka (hanya di bawah 768px)", () => {
+// Sejak P0 langkah 11a popup Leaflet diganti sheet gunung (8.8). Legenda tetap terlihat saat
+// gunung terpilih (9.2), jadi aturan .popup-terbuka ikut dihapus.
+test("layar sempit: legenda tidak lagi disembunyikan saat gunung terpilih (tanpa .popup-terbuka)", () => {
   const tanpaKomentarCss = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const blokSempit = /@media\s*\(max-width:\s*767\.98px\)\s*\{([\s\S]*?\n\})/.exec(tanpaKomentarCss);
   assert.ok(blokSempit, "harus ada @media (max-width: 767.98px)");
-  assert.match(blokSempit[1], /\.popup-terbuka\s+#legenda\s*\{\s*display:\s*none;\s*\}/);
-
-  // Tidak boleh bocor ke layar lebar: aturan itu hanya ada di blok layar sempit.
-  const di = (tanpaKomentarCss.match(/\.popup-terbuka/g) || []).length;
-  assert.equal(di, 1, ".popup-terbuka hanya dipakai satu kali, di blok layar sempit");
+  assert.doesNotMatch(tanpaKomentarCss, /\.popup-terbuka/);
+  assert.doesNotMatch(baca("app.js"), /popup-terbuka/);
 
   // Dua blok media saling melengkapi, tidak ada celah di lebar pecahan (misalnya 767.5px).
   assert.match(tanpaKomentarCss, /@media\s*\(min-width:\s*768px\)/);
 });
 
-test("app.js: kelas popup-terbuka mengikuti buka dan tutup popup, popup diberi padding auto-pan", () => {
+test("app.js: popup Leaflet diganti sheet gunung, tampilan awal memakai padding sesuai lebar layar", () => {
   const app = tanpaKomentar(baca("app.js"));
 
-  assert.match(app, /peta\.on\("popupopen",\s*\(\)\s*=>\s*document\.body\.classList\.add\("popup-terbuka"\)\)/);
-  assert.match(app, /peta\.on\("popupclose",\s*\(\)\s*=>\s*document\.body\.classList\.remove\("popup-terbuka"\)\)/);
-  assert.match(app, /Tampilan\.paddingPopup\(layarLebar\.matches\)/);
-  assert.match(app, /bindPopup\([^;]*opsiPopup\(\)\)/);
+  assert.doesNotMatch(app, /bindPopup|popupopen|popupclose|paddingPopup|opsiPopup|buatPopup/);
+  assert.match(app, /marker\.on\("click",\s*\(\)\s*=>\s*bukaGunung\(t\)\)/, "ketuk marker membuka sheet");
   assert.match(app, /fitBounds\([^;]*Tampilan\.paddingTampilanAwal\(layarLebar\.matches\)/, "tampilan awal memakai padding sesuai lebar layar");
   assert.doesNotMatch(app, /paddingTopLeft:\s*\[16,\s*120\]/, "tidak boleh kembali ke padding tetap 120px");
   assert.match(app, /matchMedia\("\(min-width: 768px\)"\)/, "ambang lebar harus sama dengan CSS");
 });
 
-test("style.css: kelas penanda memakai variabel warna level", () => {
+// Lingkaran .penanda hanya dipakai popup lama, jadi ikut dihapus. Tile level di papan status
+// sheet gunung (8.14) memakai token warna level.
+test("style.css: tile papan status memakai token warna level", () => {
   for (const level of [1, 2, 3, 4]) {
-    assert.match(css, new RegExp(`\\.penanda-${level}\\s*\\{[^}]*background:\\s*var\\(--level-${level}\\)[^}]*color:\\s*var\\(--level-${level}-teks\\)`));
+    assert.match(css, new RegExp(`\\.papan-status__tile--${level}\\s*\\{[^}]*background:\\s*var\\(--warna-level-${level}-latar\\)[^}]*color:\\s*var\\(--warna-level-${level}-teks\\)`));
   }
 });
 
@@ -408,11 +407,10 @@ test("kontrol zoom: tombol 48px, sudut 16, bayangan bayang-1", () => {
   assert.doesNotMatch(cssTanpaKomentar, /\.leaflet-bar\b/, "gaya kontrol zoom Leaflet lama sudah dihapus");
 });
 
-test("marker lama dihapus: tanpa .zoom-jauh dan .wadah-penanda, lingkaran .penanda tetap 32 untuk popup", () => {
-  assert.doesNotMatch(cssTanpaKomentar, /\.zoom-jauh|\.wadah-penanda/);
+test("marker lama dihapus: tanpa .zoom-jauh, .wadah-penanda, dan lingkaran .penanda popup", () => {
+  assert.doesNotMatch(cssTanpaKomentar, /\.zoom-jauh|\.wadah-penanda|\.penanda\b/);
   const app = tanpaKomentar(baca("app.js"));
-  assert.doesNotMatch(app, /zoom-jauh|penandaKecil|wadah-penanda|buatIsiMarker\(/);
-  assert.match(aturan(".penanda"), /width:\s*32px[\s\S]*height:\s*32px/);
+  assert.doesNotMatch(app, /zoom-jauh|penandaKecil|wadah-penanda|buatIsiMarker\(|buatPenanda/);
 });
 
 test("marker puncak CSS: visual 32x24, terpilih 40x32, warna dari token level, stroke zaitun-900", () => {
@@ -459,7 +457,7 @@ test("app.js: klaster grid tanpa plugin, dihitung ulang di zoomend dan moveend, 
   assert.doesNotMatch(baca("index.html"), /markercluster/i);
 });
 
-test("font: legenda memakai kelas .t-* (label 14, kapital, angka, catatan), tombol tutup popup tidak jatuh ke font sistem", () => {
+test("font: legenda memakai kelas .t-* (label 14, kapital, angka, catatan), gaya popup Leaflet sudah dihapus", () => {
   const tampilan = tanpaKomentar(baca("tampilan.js"));
   assert.match(tampilan, /"legenda__label t-kapital"/, "label Level di chip: kapital 12/16");
   assert.match(tampilan, /"legenda__romawi t-angka"/, "romawi di tile: w800 tabular");
@@ -470,8 +468,7 @@ test("font: legenda memakai kelas .t-* (label 14, kapital, angka, catatan), tomb
     assert.doesNotMatch(aturan(sel), /font-size|font-weight|line-height/, `${sel}: ukuran dan bobot dari kelas .t-*`);
   }
 
-  const tutup = aturan(".leaflet-container a.leaflet-popup-close-button");
-  assert.match(tutup, /font-family:\s*var\(--font-sans\)/, "tanpa ini jatuh ke Tahoma");
+  assert.doesNotMatch(cssTanpaKomentar, /\.leaflet-popup|\.popup-/, "popup Leaflet diganti sheet gunung");
   assert.doesNotMatch(cssTanpaKomentar, /\.leaflet-control-attribution/, "atribusi Leaflet sudah dimatikan");
 });
 
@@ -489,8 +486,7 @@ test("gerak: satu set (tekan 120ms, popup 200ms, sheet 320ms) lewat token, tanpa
     assert.match(nilai, /var\(--gerak-(?:tekan|popup|sheet|isi)\)/, `harus memakai token gerak: ${nilai}`);
   }
 
-  // Popup dan popover legenda sama durasi (popup), sheet dan tirai sama gaya (durasi sheet).
-  assert.match(aturan(".leaflet-fade-anim .leaflet-popup"), /var\(--gerak-popup\)/);
+  // Popover legenda memakai durasi popup, sheet memakai durasi sheet.
   assert.match(aturan(".legenda__panel:not([hidden])"), /animation:\s*popover-muncul var\(--gerak-popup\)/);
   assert.match(aturan(".sheet"), /animation:\s*sheet-naik var\(--gerak-sheet\)/);
   assert.match(aturan(".scrim:not([hidden])"), /var\(--gerak-popup\)/);
@@ -505,35 +501,95 @@ test("gerak: satu set (tekan 120ms, popup 200ms, sheet 320ms) lewat token, tanpa
   for (const opsi of ["zoomAnimation", "fadeAnimation", "markerZoomAnimation"]) {
     assert.match(app, new RegExp(`${opsi}:\\s*animasiPeta`), `${opsi} harus mati saat kurangi gerakan`);
   }
-  assert.match(app, /peta\.panBy\s*=[\s\S]*animate:\s*false/, "geser otomatis popup tanpa animasi");
+  assert.match(app, /peta\.panBy\s*=[\s\S]*animate:\s*false/, "geser ke gunung terpilih tanpa animasi");
   assert.match(app, /animate:\s*!kurangiGerak/, "fitBounds tanpa animasi");
 });
 
-test("popup: padding 16 di wrapper (bukan margin isi), tombol tutup sejajar judul, catatan sumber 12px jarak 8, lebar 288", () => {
-  // Margin isi menyatu keluar lewat wrapper tanpa padding, sehingga teks menempel ke tepi kartu.
-  assert.match(aturan(".leaflet-popup-content-wrapper"), /padding:\s*16px/);
-  assert.match(aturan(".leaflet-popup-content"), /margin:\s*0;/);
+test("sheet gunung CSS (8.8): ringkas 8 di atas bar, penuh dari bawah legenda, sudut 32, padding 16", () => {
+  const wadah = aturan(".sheet-gunung");
+  assert.match(wadah, /position:\s*absolute;\s*inset:\s*0/);
+  assert.match(wadah, /pointer-events:\s*none/, "peta tetap bisa diketuk di luar sheet");
+  assert.match(wadah, /overflow:\s*hidden/, "lapisan penuh yang naik tidak menutupi strip sumber");
+  assert.match(wadah, /z-index:\s*var\(--z-sheet\)/);
+  assert.match(cssTanpaKomentar, /\.sheet-gunung\[hidden\],\s*\.sheet-gunung__lapis\[hidden\]\s*\{\s*display:\s*none/);
 
-  const tutup = aturan(".leaflet-container a.leaflet-popup-close-button");
-  assert.match(tutup, /top:\s*8px/);
-  assert.match(tutup, /right:\s*8px/);
-  assert.match(tutup, /width:\s*var\(--sentuh\)/);
-  assert.match(tutup, /height:\s*var\(--sentuh\)/);
-  // Pusat tombol 8 + 24 = 32 = padding 16 + setengah baris judul (32 / 2). Baris judul 32
-  // berasal dari kelas .t-judul (24/32 di basis 360).
-  const tampilan = tanpaKomentar(baca("tampilan.js"));
-  assert.match(tampilan, /"popup-nama t-judul"/);
-  assert.doesNotMatch(aturan(".popup-nama"), /font-size|line-height/, "ukuran judul dari kelas, bukan style.css");
-  assert.match(aturan(".popup-nama"), /padding-right:\s*40px/, "judul tidak tertimpa tombol (8 + 48 - 16)");
+  const lapis = aturan(".sheet-gunung__lapis");
+  assert.match(lapis, /bottom:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-64\) \+ var\(--jarak-8\)\)/, "8 di atas bar 64");
+  assert.match(lapis, /left:\s*var\(--jarak-tepi\);\s*right:\s*var\(--jarak-tepi\)/);
+  assert.match(lapis, /max-width:\s*var\(--lebar-panel\)/, "768+: 400 di tengah, sejajar bar (9.9)");
+  assert.match(lapis, /padding:\s*var\(--jarak-16\)/);
+  assert.match(lapis, /border-radius:\s*var\(--radius-32\)/);
+  assert.match(lapis, /background:\s*var\(--warna-permukaan-dasar\)/);
+  assert.match(lapis, /pointer-events:\s*auto/);
+  assert.match(aturan(".sheet-gunung__lapis--penuh"), /top:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-56\) \+ var\(--jarak-56\)\)/, "y 128: 8 di bawah chip legenda");
 
-  const sumber = aturan(".popup .popup-sumber");
-  assert.ok(sumber, "dua kelas supaya menang atas .leaflet-popup-content p");
-  assert.match(sumber, /margin:\s*8px 0 0/);
-  assert.match(tampilan, /"popup-sumber t-catatan"/, "catatan sumber memakai gaya catatan 12/16");
-  assert.match(sumber, /font-variant-numeric:\s*tabular-nums/, "waktu di catatan sumber memakai angka tabular");
+  // Kepala 48, papan status 64 (8.14), tombol 48, baris data 48 (8.12).
+  assert.match(aturan(".sheet-gunung__kepala"), /min-height:\s*var\(--jarak-48\)/);
+  const papan = aturan(".papan-status");
+  assert.match(papan, /min-height:\s*var\(--jarak-64\)/);
+  assert.match(papan, /padding:\s*var\(--jarak-8\)/);
+  assert.match(papan, /gap:\s*var\(--jarak-16\)/);
+  assert.match(papan, /background:\s*var\(--warna-permukaan-latar\)/, "latar zaitun-100, bukan warna level");
+  assert.match(papan, /border-radius:\s*var\(--radius-16\)/);
+  assert.match(aturan(".papan-status__tile"), /width:\s*var\(--jarak-48\);\s*height:\s*var\(--jarak-48\)/);
+  assert.match(aturan(".papan-status__tile"), /border-radius:\s*var\(--radius-8\)/);
+  assert.match(aturan(".sheet-gunung__ikon"), /width:\s*var\(--jarak-48\);\s*height:\s*var\(--jarak-48\)/);
+  assert.match(aturan(".sheet-gunung__ikon--garis"), /border:\s*1px solid var\(--warna-garis-kuat\)/);
+  assert.match(aturan(".tombol-sekunder"), /height:\s*var\(--jarak-48\)/);
+  assert.match(aturan(".tombol-sekunder"), /border:\s*1px solid var\(--warna-garis-kuat\)/);
+  const baris = aturan(".baris-data__baris");
+  assert.match(baris, /min-height:\s*var\(--jarak-48\)/);
+  assert.match(baris, /border-bottom:\s*1px solid var\(--warna-garis-halus\)/);
+  assert.match(aturan(".baris-data__baris:last-child"), /border-bottom:\s*0/);
+  assert.match(aturan(".sheet-gunung__gulir"), /overflow-y:\s*auto/);
+  assert.match(aturan(".sheet-gunung__gulir"), /min-height:\s*0/);
+  for (const sel of [".sheet-gunung__judul", ".papan-status__level", ".baris-data__nilai"]) {
+    assert.doesNotMatch(aturan(sel), /font-size|font-weight|line-height/, `${sel}: ukuran dari kelas .t-*`);
+  }
+});
 
-  const app = tanpaKomentar(baca("app.js"));
-  assert.match(app, /maxWidth:\s*255/, "255 + 1 (tambahan Leaflet) + padding 32 = 288");
+test("sheet gunung CSS: gerak per tier hanya transform dan opacity, tinggi tidak dianimasikan", () => {
+  assert.match(aturan(".sheet-gunung__lapis--masuk"), /animation:\s*sheet-gunung-naik var\(--gerak-sheet\)/, "Normal 320ms");
+  assert.match(aturan('[data-tier="hemat"] .sheet-gunung__lapis--masuk'), /animation:\s*sheet-gunung-naik var\(--gerak-popup\)/, "Hemat 200ms");
+  assert.match(aturan(".sheet-gunung__lapis--penuh.sheet-gunung__lapis--masuk"), /sheet-gunung-penuh-naik var\(--gerak-sheet\)/);
+  assert.match(aturan(".sheet-gunung__isi--ganti"), /animation:\s*muncul var\(--gerak-isi\)/, "ganti gunung: fade 120ms");
+  assert.match(aturan(".sheet-gunung__lapis--pudar"), /opacity:\s*0/, "ringkas memudar saat penuh naik");
+  assert.match(cssTanpaKomentar, /@keyframes sheet-gunung-naik\s*\{\s*from\s*\{\s*opacity:\s*0;\s*transform:\s*translateY\(24px\)/);
+  assert.match(cssTanpaKomentar, /@keyframes sheet-gunung-penuh-naik\s*\{\s*from\s*\{\s*transform:\s*translateY\(100%\)/);
+  const bagian = cssTanpaKomentar.slice(cssTanpaKomentar.indexOf(".sheet-gunung {"), cssTanpaKomentar.indexOf(".baris-data {"));
+  for (const m of bagian.matchAll(/transition:\s*([^;]+);/g)) {
+    for (const p of m[1].split(",")) assert.match(p.trim(), /^(?:opacity|transform)\b/, `hanya transform dan opacity: ${p}`);
+  }
+  for (const m of bagian.matchAll(/@keyframes[^{]+\{([\s\S]*?\}\s*)\}/g)) {
+    assert.doesNotMatch(m[1], /height|top|box-shadow/, "tinggi dan bayangan tidak dianimasikan");
+  }
+  assert.match(aturan('[data-tier="penuh"] .sheet-gunung__lapis'), /box-shadow:\s*var\(--bayang-2\)/);
+});
+
+test("label nama marker terpilih (8.10): 32 tinggi, sudut 8, zaitun-50 di zaitun-900, tidak bisa diketuk", () => {
+  const label = aturan(".label-nama");
+  assert.match(label, /height:\s*var\(--jarak-32\)/);
+  assert.match(label, /padding:\s*var\(--jarak-8\)/);
+  assert.match(label, /border-radius:\s*var\(--radius-8\)/);
+  assert.match(label, /background:\s*var\(--warna-permukaan-terbalik\)/);
+  assert.match(label, /color:\s*var\(--warna-teks-terbalik\)/);
+  assert.match(label, /pointer-events:\s*none/);
+  assert.match(label, /bottom:\s*100%/, "di atas kotak sentuh, ujung segitiga di puncak terpilih (y 8)");
+  const ujung = aturan(".label-nama::after");
+  assert.match(ujung, /width:\s*var\(--jarak-8\);\s*height:\s*var\(--jarak-8\)/);
+  assert.match(aturan(".marker-gunung__isi"), /display:\s*contents/);
+});
+
+test("index.html: sheet gunung dialog non-modal setelah zoom dan sebelum bar fitur, toast status", () => {
+  const html = baca("index.html");
+  assert.match(html, /<div id="sheet-gunung" class="sheet-gunung" role="dialog" aria-modal="false" aria-labelledby="sheet-judul" hidden><\/div>/);
+  // Urutan DOM = urutan Tab (11.3): marker (di #peta), sheet, bar fitur.
+  assert.ok(html.indexOf('id="peta"') < html.indexOf('id="sheet-gunung"'));
+  assert.ok(html.indexOf('class="kontrol-zoom"') < html.indexOf('id="sheet-gunung"'));
+  assert.ok(html.indexOf('id="sheet-gunung"') < html.indexOf('<nav class="bar-fitur"'));
+  assert.match(html, /<p id="toast" class="toast t-kecil" role="status" aria-live="polite" hidden><\/p>/);
+  const main = /<main\b[\s\S]*?<\/main>/.exec(html)[0];
+  assert.ok(main.includes('id="sheet-gunung"') && main.includes('id="toast"'), "di dalam <main>, strip tetap di luar");
 });
 
 test("strip sumber: footer contentinfo, tiga baris 8.7, sumber dan waktu, penafian, link OSM", () => {
