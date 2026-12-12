@@ -491,9 +491,49 @@
     },
   });
 
+  // Pencarian layar penuh (HP dan tablet, di bawah kondisi PC). Daftarnya panel.js instans kedua tanpa Detail,
+  // awalan id "cari-hp-" supaya tidak ada id ganda. Memilih baris menutup layar lalu memakai pilihDariDaftar
+  // yang sama dengan panel PC (berujung di bukaGunung, seperti ketuk marker).
+  const elCariHp = document.getElementById("cari-hp");
+  const elCariHpInput = document.getElementById("cari-hp-input");
+  const elAplikasi = document.querySelector(".aplikasi");
+  const cariHp = window.CariHp.pasang({
+    dokumen: document,
+    dialog: elCariHp,
+    tombolBuka: document.getElementById("cari-hp-buka"),
+    tombolTutup: document.getElementById("cari-hp-tutup"),
+    input: elCariHpInput,
+    fokusan: () => [...elCariHp.querySelectorAll("button, input")].filter((e) => !e.closest("[hidden]")),
+    // Semua bagian halaman selain dialog (isi peta dan strip sumber) inert selama dialog terbuka.
+    lainnya: () => [...elAreaPeta.children, ...[...elAplikasi.children].filter((e) => e !== elAreaPeta)],
+    kataSekarang: () => panelHp.kataSekarang(),
+    hapusKata: () => panelHp.hapusPencarian(),
+    bolehBuka: () => !modePilih.aktif(),
+    saatBuka: () => {
+      kendaliMenu.tutupMenu(false);
+      kendaliMenu.tutupSheet(false);
+      legenda.tutup(false);
+    },
+  });
+  const panelHp = window.Panel.pasang({
+    dokumen: document,
+    input: elCariHpInput,
+    tombolHapus: document.getElementById("cari-hp-hapus"),
+    daftar: document.getElementById("cari-hp-daftar"),
+    kosong: document.getElementById("cari-hp-kosong"),
+    jumlah: document.getElementById("cari-hp-jumlah"),
+    awalanId: "cari-hp-",
+    saatPilih: (g) => {
+      cariHp.tutup(false); // fokus diambil sheet gunung
+      pilihDariDaftar(g);
+    },
+    gerakHalus: () => animasiPeta,
+  });
+
   // Lebar layar berpindah antara PC dan bukan PC: Detail di panel dan sheet tidak boleh terbuka sekaligus.
   layarPc.addEventListener("change", () => {
     if (layarPc.matches) {
+      cariHp.tutup(false); // layar pencarian HP tidak ada di PC
       if (kendaliSheet.terbuka()) kendaliSheet.tutup(false);
     } else if (panel.detailTerbuka()) {
       panel.kembali({ fokus: false });
@@ -768,6 +808,7 @@
     terpilih = null; // marker lama dibuang bersama datanya
     gambarMarker(hasil);
     panel.setData(hasil.gunung); // daftar dari data yang sama dengan marker, tanpa panggilan API baru
+    panelHp.setData(hasil.gunung); // daftar pencarian HP: data yang sama
     pilihUlangSetelahDataBaru(kunciLama);
     sesuaikanTampilan(hasil);
 

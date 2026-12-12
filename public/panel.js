@@ -85,8 +85,10 @@
   // Keadaan Detail (21.2): akarPanel = <aside>, wadahGulir = area gulir daftar, wadahDetail = tempat isi
   // detail. bangunDetail(g, aksi) mengembalikan { akar, judul } (isi sheet penuh dari sheet.js).
   // saatKembali(g) dipanggil setelah kembali ke Daftar.
+  // awalanId: awalan untuk id baris dan judul kelompok, supaya instans kedua (pencarian HP, tanpa Detail)
+  // tidak membuat id ganda. Kosong = id panel PC.
   // Esc di dalam kartu, tiga tahap: Detail kembali ke Daftar, lalu teks cari dihapus, lalu saatCiut().
-  function pasang({ dokumen, input, tombolHapus, daftar, kosong, jumlah, saatPilih, gerakHalus, akarPanel, wadahGulir, wadahDetail, bangunDetail, saatKembali, saatCiut }) {
+  function pasang({ dokumen, input, tombolHapus, daftar, kosong, jumlah, saatPilih, gerakHalus, akarPanel, wadahGulir, wadahDetail, bangunDetail, saatKembali, saatCiut, awalanId = "" }) {
     let semua = [];
     let kata = "";
     let terpilihKunci = null;
@@ -150,7 +152,7 @@
       if (semua.length === 0) return;
 
       for (const k of kelompokkan(hasil, { sembunyiKosong: mencari })) {
-        const idJudul = "judul-level-" + k.level;
+        const idJudul = awalanId + "judul-level-" + k.level;
         const grup = el(dokumen, "div", "panel-kelompok");
         grup.setAttribute("role", "group");
         grup.setAttribute("aria-labelledby", idJudul);
@@ -158,7 +160,7 @@
         judul.setAttribute("id", idJudul);
         grup.appendChild(judul);
         for (const g of k.gunung) {
-          const b = { g, kunci: kunciGunung(g), el: buatBaris(dokumen, g, "gunung-baris-" + baris.length) };
+          const b = { g, kunci: kunciGunung(g), el: buatBaris(dokumen, g, awalanId + "gunung-baris-" + baris.length) };
           b.el.addEventListener("click", () => saatPilih(g));
           baris.push(b);
           grup.appendChild(b.el);

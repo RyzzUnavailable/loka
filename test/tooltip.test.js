@@ -119,7 +119,7 @@ test("style.css: gaya tooltip satu sumber, reduced motion, tanpa panah, token la
   assert.match(baca("app.js"), /className: "tooltip-lokasi t-kecil"/);
 });
 
-test("sw.js: tooltip.js ada di shell dan versi naik ke 13", () => {
+test("sw.js: tooltip.js ada di shell dan versi naik ke 14", () => {
   assert.ok(SW.ASET_SHELL.includes("/tooltip.js"));
-  assert.equal(SW.VERSI, "13");
+  assert.equal(SW.VERSI, "14");
 });

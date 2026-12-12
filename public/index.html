@@ -68,6 +68,12 @@
         <h1 class="merek">LOKA</h1>
       </header>
 
+      <!-- Tombol pembuka pencarian (HP dan tablet). Di kanan plakat, sebaris dengan plakat; di PC tidak ada
+           (display none) karena kartu PC sudah punya kotak cari. Gayanya meminjam tombol Lokasiku. -->
+      <button id="cari-hp-buka" class="cari-buka kontrol-lokasiku__tombol dapat-ditekan" type="button" aria-label="Cari gunung" aria-haspopup="dialog" aria-expanded="false" aria-controls="cari-hp" data-tip="Cari gunung" data-tip-sisi="bawah">
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>
+      </button>
+
       <!-- Menu utilitas (8.2). Isi <ul> dibuat menu.js dari ITEM_UTILITAS. -->
       <nav id="menu-utilitas" class="menu-utilitas" aria-label="Menu utilitas" hidden></nav>
 
@@ -134,6 +140,32 @@
       <!-- Sheet Segera (8.9). Isi dibuat menu.js dari DAFTAR_FITUR. -->
       <div id="sheet-segera" class="sheet sheet-segera" role="dialog" aria-modal="true" aria-labelledby="segera-judul" hidden></div>
 
+      <!-- Layar pencarian HP dan tablet: panel mengambang hampir layar penuh di atas sheet gunung. Isi daftar dibuat
+           panel.js (instans kedua, awalan id "cari-hp-"). Terlihat hanya saat data-buka="true" (cari-hp.js). -->
+      <div id="cari-hp" class="cari-hp" role="dialog" aria-modal="true" aria-labelledby="cari-hp-judul">
+        <div class="cari-hp__baris">
+          <div class="panel-cari">
+            <svg class="panel-cari__ikon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>
+            <label class="info-label" for="cari-hp-input">Cari gunung</label>
+            <input id="cari-hp-input" class="panel-cari__input t-isi" type="search" role="combobox" aria-expanded="true" aria-controls="cari-hp-daftar" aria-autocomplete="list" aria-activedescendant="" placeholder="Cari nama gunung" autocomplete="off" spellcheck="false">
+            <button id="cari-hp-hapus" class="panel-cari__hapus dapat-ditekan" type="button" aria-label="Hapus pencarian" data-tip="Hapus pencarian" data-tip-sisi="bawah" hidden>
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+          <button id="cari-hp-tutup" class="cari-hp__tutup dapat-ditekan" type="button" aria-label="Tutup pencarian" data-tip="Tutup pencarian" data-tip-sisi="bawah">
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="panel-gunung__kepala">
+          <h2 id="cari-hp-judul" class="panel-gunung__judul t-subjudul">Gunung api</h2>
+          <span id="cari-hp-jumlah" class="panel-gunung__jumlah t-angka"></span>
+        </div>
+        <div class="panel-gulir">
+          <div id="cari-hp-daftar" class="panel-daftar" role="listbox" aria-label="Daftar gunung api"></div>
+          <div id="cari-hp-kosong" class="panel-kosong" hidden></div>
+        </div>
+      </div>
+
       <!-- Petunjuk mode pilih titik lokasi (M5). Teks diisi app.js saat mode mulai supaya diumumkan pembaca layar. -->
       <div id="petunjuk-titik" class="petunjuk-titik" hidden>
         <p id="petunjuk-titik-teks" class="petunjuk-titik__teks t-isi" role="status"></p>
@@ -159,6 +191,7 @@
   <script src="gunung.js"></script>
   <script src="tampilan.js"></script>
   <script src="panel.js"></script>
+  <script src="cari-hp.js"></script>
   <script src="klaster.js"></script>
   <script src="menu.js"></script>
   <script src="kontrol.js"></script>

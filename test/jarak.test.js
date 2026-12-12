@@ -328,11 +328,11 @@ test("app.js: lokasi tidak diminta otomatis, 'Hapus data saya' tersambung, tanpa
   assert.ok(!fs.existsSync(path.join(__dirname, "..", "src", "jarak.js")));
 });
 
-test("index.html dan sw.js: jarak.js dimuat sebelum sheet.js, ada di shell, versi 13", () => {
+test("index.html dan sw.js: jarak.js dimuat sebelum sheet.js, ada di shell, versi 14", () => {
   const html = baca("index.html");
   assert.ok(html.indexOf('src="jarak.js"') > -1 && html.indexOf('src="jarak.js"') < html.indexOf('src="sheet.js"'));
   assert.ok(SW.ASET_SHELL.includes("/jarak.js"));
-  assert.equal(SW.VERSI, "13");
+  assert.equal(SW.VERSI, "14");
 });
 
 test("css jarak: kelipatan 8px dan fokus terlihat", () => {

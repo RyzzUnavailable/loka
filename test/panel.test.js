@@ -347,19 +347,28 @@ function aturan(blok) {
 
 const blokPc = blokMedia(KONDISI_PC);
 const aturanPc = blokPc ? aturan(blokPc) : [];
+// Aturan di luar blok PC (daftar dan kotak cari dipakai bersama layar pencarian HP, lihat cari-hp.test.js).
+const aturanLuarPc = aturan(blokPc ? css.replace(blokPc, "") : css);
 const isiAturan = (selektor) => {
-  const a = aturanPc.find((x) => x.selektor === selektor);
-  assert.ok(a, `aturan ${selektor} harus ada di blok PC`);
+  const a = aturanPc.find((x) => x.selektor === selektor) || aturanLuarPc.find((x) => x.selektor === selektor);
+  assert.ok(a, `aturan ${selektor} harus ada (blok PC atau bagian bersama)`);
   return a.isi.replace(/\s+/g, " ");
 };
 
-test("CSS: semua aturan panel ada di media query PC, di luar itu hanya display none", () => {
+test("CSS: kartu PC hanya di media query PC; di luar itu display none dan bagian daftar yang dipakai bersama HP", () => {
   assert.ok(blokPc, "blok media PC harus ada");
   assert.equal(css.split(`@media ${KONDISI_PC} {`).length, 2, "tepat satu blok PC");
-  const luar = css.replace(blokPc, "");
-  const aturanLuar = aturan(luar).filter((a) => /\.panel-/.test(a.selektor));
-  assert.deepEqual(aturanLuar.map((a) => a.selektor), [".panel-gunung"]);
-  for (const a of aturanLuar) assert.match(a.isi, /^\s*display:\s*none;\s*$/);
+  const aturanLuar = aturanLuarPc.filter((a) => /\.panel-/.test(a.selektor));
+  const kartu = aturanLuar.find((a) => a.selektor === ".panel-gunung");
+  assert.match(kartu.isi, /^\s*display:\s*none;\s*$/, "kartu PC tidak ada di HP dan tablet");
+  // Bagian khusus kartu PC (kepala ciut, isi, tombol ciutkan, Detail) tidak bocor ke luar blok PC.
+  for (const khusus of [".panel-kepala", ".panel-isi", ".panel-ciut", ".panel-cari__buka", ".panel-detail", ".panel-terbuka .panel-gunung"]) {
+    assert.ok(!aturanLuar.some((a) => a.selektor === khusus), `${khusus} hanya di blok PC`);
+  }
+  // Yang dipakai bersama sengaja di luar blok PC.
+  for (const bersama of [".panel-cari", ".panel-gulir", ".panel-baris", ".panel-tile", ".panel-kelompok__judul", ".panel-kosong"]) {
+    assert.ok(aturanLuar.some((a) => a.selektor === bersama), `${bersama} dipakai bersama layar pencarian HP`);
+  }
 });
 
 test("CSS: kartu 400, x 24, y 88, ciut 64 (padding 8 + 48 + 8), terbuka 16 di atas strip, radius 32, lapis sheet", () => {
@@ -453,7 +462,7 @@ test("CSS: tata letak PC menyertai panel (chip x 176 y 24, area peta x 440, teng
   assert.match(chip, /left: calc\(var\(--jarak-tepi\) \+ 136px \+ var\(--jarak-16\)\)/); // 24 + 136 + 16 = 176
   // Area peta: kiri 24 + 400 + 16 = 440, kanan 24.
   const area = /left: calc\(var\(--jarak-tepi\) \+ var\(--lebar-panel\) \+ var\(--jarak-16\)\);\s*right: var\(--jarak-tepi\)/;
-  for (const s of [".toast, .sheet-gunung__lapis", ".sheet, .sheet-segera"]) {
+  for (const s of [".sheet-gunung__lapis", ".sheet, .sheet-segera"]) {
     assert.match(aturanPc.find((a) => a.selektor === s).isi, area, `${s} dipusatkan di area peta`);
   }
   assert.match(isiAturan(".sheet, .sheet-segera"), /margin: 0 auto/);
