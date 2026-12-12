@@ -121,7 +121,52 @@ Aturan tampilan: setiap tampilan info bahaya wajib memuat sumber, waktu update d
 | `MAGMA_BASE_URL` | Alamat dasar MAGMA | Alamat resmi MAGMA |
 | `DATA_DIR` | Folder token dan cache | `data/` di folder proyek |
 | `PORT` | Port server | 3000 |
+| `LOKA_MODE` | `arsip` untuk mode arsip, lihat bagian Mode arsip | Kosong: mode biasa |
 | `TRUST_PROXY` | Jumlah proxy di depan server (angka), lihat bagian Keamanan | Kosong: proxy tidak dipercaya |
+
+## Mode arsip
+
+Mode arsip menjalankan server **tanpa pernah login atau memanggil MAGMA**. Server hanya menyajikan berkas cache yang sudah ada di `DATA_DIR`.
+
+**Cara menjalankan**
+
+```
+npm run arsip
+```
+
+Atau isi `LOKA_MODE=arsip` di environment server (misalnya di `.env` atau di pengaturan hosting). Argumen `--arsip` dan `LOKA_MODE=arsip` sama saja. Nilai lain dianggap mode biasa.
+
+**Kapan dipakai**
+
+- Development lokal tanpa risiko token: kredensial tidak dibaca sama sekali, walau ada di `.env`.
+- Setelah kredensial MAGMA tidak berlaku: aplikasi tetap tampil dengan data terakhir yang tersimpan.
+
+**Yang terjadi di mode ini**
+
+- Tidak ada klien login, tidak ada penjadwal, dan tidak ada token yang ditulis. Server mencetak satu baris log tetap: `[LOKA] mode arsip: tidak memanggil MAGMA`.
+- Tiga berkas cache dimuat dari `DATA_DIR`: `cache-gunung.json`, `cache-status.json`, `cache-laporan.json`.
+- Kalau ada yang tidak ada, endpoint terkait membalas 503 (seperti cache kosong) dan log menyebut nama berkasnya saja. Server tidak crash.
+- Pengaturan peta KRB dibaca seperti biasa.
+- Label waktu tetap memakai `diambil_pada` asli di berkas. Data lama tampil sebagai data lama, tidak menyamar sebagai data terkini.
+
+**Mengambil snapshot**
+
+Jalankan server biasa (mode live) sampai ketiga cache terisi, lalu simpan balasan endpoint publik server LOKA sendiri ke `data/`:
+
+| Endpoint LOKA | Simpan sebagai |
+| --- | --- |
+| `/api/gunung` | `data/cache-gunung.json` |
+| `/api/status-gunung` | `data/cache-status.json` |
+| `/api/laporan-gunung` | `data/cache-laporan.json` |
+
+Isi berkas sama dengan balasan endpoint LOKA sendiri (`sumber`, `diambil_pada`, `data`), bukan balasan endpoint MAGMA. Cara paling mudah: salin berkas `cache-*.json` dari `DATA_DIR` server live, atau unduh ketiga endpoint di atas dari server sendiri.
+
+**Yang tidak ikut**
+
+- Folder `data/` tidak masuk git dan tidak masuk image Docker.
+- `token.json` dan `login-state.json` tidak pernah disalin ke arsip. Mode arsip tidak membutuhkannya.
+
+Tesnya di `test/mode-arsip.test.js`: server dijalankan sebagai proses dengan kredensial sentinel dan alamat MAGMA yang menunjuk ke listener lokal penghitung sambungan. Hasil yang diharapkan: sambungan masuk nol.
 
 ## Log
 
