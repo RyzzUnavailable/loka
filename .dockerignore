@@ -1,0 +1,19 @@
+# Rahasia dan data lokal: tidak boleh masuk image.
+.env
+.env.*
+!.env.example
+data/
+*.db
+
+# Bukan untuk runtime.
+node_modules/
+.git/
+.claude/
+.impeccable/
+docs/
+test/
+scripts/
+*.md
+npm-debug.log
+Dockerfile
+.dockerignore

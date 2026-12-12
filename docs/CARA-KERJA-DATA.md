@@ -157,6 +157,21 @@ X-Powered-By dimatikan. HSTS tidak dikirim lewat http biasa, jadi localhost tida
 
 **Di balik proxy (Fly.io).** Di balik proxy, IP pengunjung ada di header yang dikirim proxy. Isi `TRUST_PROXY` di `.env` dengan jumlah proxy di depan server, misalnya `TRUST_PROXY=1` untuk Fly.io. Efeknya: batas laju menghitung IP pengunjung yang asli (bukan IP proxy), dan HSTS dikirim karena permintaan dikenali aman. Kalau kosong atau bukan angka, proxy tidak dipercaya. Jangan diisi kalau server dibuka langsung tanpa proxy, karena header itu bisa dipalsukan pengunjung.
 
+## Deploy dengan Docker
+
+Berkas `Dockerfile` dan `.dockerignore` ada di akar proyek. Tesnya di `test/docker.test.js` (hanya membaca berkas, tidak menjalankan Docker).
+
+```
+docker build -t loka .
+```
+
+- Image memakai Node versi yang sama dengan `engines` di `package.json`, varian slim. Hanya `server.js`, `src/`, dan `public/` yang disalin, dependensi dipasang dengan `npm ci --omit=dev`.
+- **Rahasia tidak ada di image.** `.env` dan folder `data/` dikecualikan oleh `.dockerignore`. Kredensial dan pengaturan lain diberikan lewat variabel lingkungan saat kontainer jalan (di Fly.io lewat `fly secrets`).
+- Server di kontainer memakai port 8080 dan jalan sebagai user `node` (bukan root).
+- Token dan cache disimpan di `/data`. Pasang volume di folder itu supaya tidak hilang saat kontainer diganti, jadi server tidak perlu login ulang setiap deploy. Pastikan volume bisa ditulis user `node`.
+- Isi `TRUST_PROXY=1` saat di balik proxy Fly.io, lihat bagian Keamanan.
+- Pemeriksaan kesehatan kontainer memanggil `/api/health` memakai Node.
+
 ## Cara mengetes
 
 ```
@@ -173,5 +188,6 @@ Tes memakai **server MAGMA tiruan** di komputer sendiri, folder data sementara, 
 | `test/api.test.js` | `/api/gunung` dan `/api/status-gunung` hanya membaca cache, Leaflet dari server sendiri, tanpa CDN, favicon |
 | `test/laporan-server.test.js` | Cache laporan (valid, tidak valid, 401, 403, 429, jaringan putus), urutan penjadwal tiga cache, log bersih |
 | `test/log.test.js` | Log bersih dari URL, token, dan secret |
+| `test/docker.test.js` | Dockerfile dan .dockerignore: tanpa rahasia, tanpa salin semua, user non-root |
 | `test/server.test.js` | `server.js` sungguhan sebagai proses terpisah, tanpa `.env` asli |
 | `test/gunung.test.js`, `test/tampilan.test.js`, `test/halaman.test.js` | Logika tampilan peta, lihat [PETA.md](PETA.md) |
