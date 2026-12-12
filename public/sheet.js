@@ -16,6 +16,8 @@
   const NS_SVG = "http://www.w3.org/2000/svg";
 
   const ID_JUDUL = "sheet-judul";
+  // Judul detail di panel kiri PC (21.2). Id berbeda supaya tetap satu id per halaman.
+  const ID_JUDUL_PANEL = "panel-detail-judul";
   const SUMBER = "MAGMA Indonesia, PVMBG";
   const PENAFIAN = "Bukan kanal peringatan resmi PVMBG.";
   const LANGKAH = "Cek lagi sebelum berangkat.";
@@ -31,6 +33,7 @@
     bagikan: ["M12 15V3", "M7 8l5-5 5 5", "M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"],
     muat: ["M20 12a8 8 0 1 1-2.34-5.66", "M20 4v5h-5"],
     jam: ["M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0", "M12 7v5l3 2"],
+    kembali: ["M19 12H5", "M11 6l-6 6 6 6"],
   };
 
   // ukuran 24 (tombol) atau 16 (ikon jam di pita dan papan status, 8.19).
@@ -133,9 +136,9 @@
     return p;
   }
 
-  function buatJudul(dokumen, g, kelasTeks) {
+  function buatJudul(dokumen, g, kelasTeks, id = ID_JUDUL) {
     const judul = el(dokumen, "h2", "sheet-gunung__judul " + kelasTeks, g.nama);
-    judul.setAttribute("id", ID_JUDUL);
+    judul.setAttribute("id", id);
     // Bisa difokus lewat kode (saat sheet dibuka atau isi berganti), tidak masuk urutan Tab.
     judul.setAttribute("tabindex", "-1");
     return judul;
@@ -260,19 +263,36 @@
   // bagian DATA bergulir; baris aksi tetap di bawah.
   // Bagian "KETERANGAN RESMI" dan tombol "Sumber di MAGMA" belum ada: data /api/gunung tidak
   // memuat teks keterangan, dan belum ada alamat halaman publik per gunung. Tidak diisi karangan.
-  function buatIsiPenuh(dokumen, g, konteks, aksi) {
+  // opsi.panel (21.2): dipakai di panel kiri PC. Baris atas berisi tombol "Daftar" (aksi.kembali) di
+  // kiri dan tombol tutup di kanan; judul turun ke bawahnya. Isi lainnya sama persis dengan sheet.
+  function buatIsiPenuh(dokumen, g, konteks, aksi, opsi) {
+    const diPanel = Boolean(opsi && opsi.panel);
     const akar = el(dokumen, "div", "sheet-gunung__isi sheet-gunung__isi--penuh");
 
     const kepala = el(dokumen, "div", "sheet-gunung__kepala");
-    const ciutkan = tombolIkon(dokumen, "ciutkan", "Ciutkan detail");
-    ciutkan.addEventListener("click", aksi.ciutkan);
-    kepala.appendChild(ciutkan);
-    const judul = buatJudul(dokumen, g, "t-tampilan");
-    kepala.appendChild(judul);
+    let judul;
+    if (diPanel) {
+      const kembali = el(dokumen, "button", "panel-kembali dapat-ditekan");
+      kembali.setAttribute("type", "button");
+      kembali.setAttribute("aria-label", "Kembali ke Daftar");
+      kembali.setAttribute("data-aksi", "kembali");
+      kembali.appendChild(buatIkon(dokumen, "kembali"));
+      kembali.appendChild(el(dokumen, "span", "t-isi-tebal", "Daftar"));
+      kembali.addEventListener("click", aksi.kembali);
+      kepala.appendChild(kembali);
+      judul = buatJudul(dokumen, g, "t-tampilan", ID_JUDUL_PANEL);
+    } else {
+      const ciutkan = tombolIkon(dokumen, "ciutkan", "Ciutkan detail");
+      ciutkan.addEventListener("click", aksi.ciutkan);
+      kepala.appendChild(ciutkan);
+      judul = buatJudul(dokumen, g, "t-tampilan");
+      kepala.appendChild(judul);
+    }
     const tutup = tombolIkon(dokumen, "tutup", "Tutup detail " + g.nama);
     tutup.addEventListener("click", aksi.tutup);
     kepala.appendChild(tutup);
     akar.appendChild(kepala);
+    if (diPanel) akar.appendChild(judul);
     akar.appendChild(buatWilayah(dokumen, g));
     akar.appendChild(buatPapanStatus(dokumen, g, konteks.waktuWib));
 
@@ -660,6 +680,7 @@
 
   return {
     ID_JUDUL,
+    ID_JUDUL_PANEL,
     SUMBER,
     PENAFIAN,
     LANGKAH,

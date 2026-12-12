@@ -2317,6 +2317,71 @@ body {
     margin-top: var(--jarak-16);
   }
 
+  /* Fokus kode ke baris (kembali dari Detail): cincin sama dengan baris aktif keyboard. */
+  .panel-baris:focus-visible {
+    outline: 2px solid var(--warna-fokus-cincin);
+    outline-offset: -2px;
+  }
+
+  .panel-baris--terpilih:focus-visible {
+    outline-color: var(--warna-fokus-cincin-terbalik);
+  }
+
+  /* Keadaan Detail (21.2): header, Cari, dan daftar disembunyikan (tidak dibuang dari DOM, jadi kata
+     cari tetap). Isi detail memakai tinggi panel penuh; hanya bagian DATA yang digulir. */
+  .panel-gunung--detail > .panel-gunung__kepala,
+  .panel-gunung--detail > .panel-cari,
+  .panel-gunung--detail > .panel-gulir {
+    display: none;
+  }
+
+  .panel-detail {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .panel-detail[hidden] {
+    display: none;
+  }
+
+  /* Baris atas 48: "Daftar" di kiri, tutup di kanan. Judul di bawahnya, 8 dari baris atas. */
+  .panel-detail .sheet-gunung__kepala {
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-detail .sheet-gunung__judul {
+    flex: none;
+    margin-top: var(--jarak-8);
+  }
+
+  .panel-kembali {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--jarak-8);
+    height: var(--jarak-48);
+    margin: 0;
+    padding: 0 var(--jarak-16) 0 var(--jarak-8);
+    background: transparent;
+    color: var(--warna-teks-utama);
+    border: 0;
+    border-radius: var(--radius-16);
+    font-family: var(--font-teks);
+    cursor: pointer;
+  }
+
+  .panel-kembali:hover {
+    background: color-mix(in oklab, var(--warna-zaitun-900) 8%, transparent);
+  }
+
+  .panel-kembali:focus-visible {
+    outline: 2px solid var(--warna-fokus-cincin);
+    outline-offset: 2px;
+  }
+
   /* Tata letak PC yang menyertai panel (21.7, 9.11). */
 
   /* Chip legenda sejajar plakat, x 176 (24 + plakat 136 + 16), y 24. Legenda terbuka sebagai

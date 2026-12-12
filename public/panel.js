@@ -66,6 +66,8 @@
     baris.setAttribute("role", "option");
     baris.setAttribute("id", id);
     baris.setAttribute("aria-selected", "false");
+    // Bisa difokus lewat kode (kembali dari Detail), tidak masuk urutan Tab: fokus Tab tetap di kolom Cari.
+    baris.setAttribute("tabindex", "-1");
     const tile = el(dokumen, "span", "panel-tile panel-tile--" + g.level + " t-angka", Tampilan.romawiLevel(g.level));
     tile.setAttribute("aria-hidden", "true");
     baris.appendChild(tile);
@@ -80,7 +82,10 @@
   // akar: { dokumen, input, tombolHapus, daftar, kosong, jumlah }
   // opsi: saatPilih(gunung) dipanggil saat baris dipilih (klik atau Enter);
   //       gerakHalus() true kalau gulir boleh smooth (bukan Hemat, bukan reduced motion).
-  function pasang({ dokumen, input, tombolHapus, daftar, kosong, jumlah, saatPilih, gerakHalus }) {
+  // Keadaan Detail (21.2): akarPanel = <aside>, wadahGulir = area gulir daftar, wadahDetail = tempat isi
+  // detail. bangunDetail(g, aksi) mengembalikan { akar, judul } (isi sheet penuh dari sheet.js).
+  // saatKembali(g) dipanggil setelah kembali ke Daftar.
+  function pasang({ dokumen, input, tombolHapus, daftar, kosong, jumlah, saatPilih, gerakHalus, akarPanel, wadahGulir, wadahDetail, bangunDetail, saatKembali }) {
     let semua = [];
     let kata = "";
     let terpilihKunci = null;
@@ -191,7 +196,91 @@
 
     tombolHapus.hidden = true;
 
+    // ---- Keadaan Detail ----
+    const LABEL_DAFTAR = "Daftar gunung api";
+    const KELAS_DETAIL = "panel-gunung--detail";
+    let detailAktif = null; // gunung yang detailnya tampil, null = keadaan Daftar
+    let gulirDaftar = 0; // posisi gulir daftar saat masuk Detail
+
+    function setKelasDetail(nyala) {
+      if (!akarPanel) return;
+      const sisa = String(akarPanel.className || "").split(" ").filter((k) => k && k !== KELAS_DETAIL);
+      if (nyala) sisa.push(KELAS_DETAIL);
+      akarPanel.className = sisa.join(" ");
+    }
+
+    function fokusTanpaGulir(elemen) {
+      if (elemen && typeof elemen.focus === "function") elemen.focus({ preventScroll: true });
+    }
+
+    function isiDetail(g, ganti) {
+      const isi = bangunDetail(g, { kembali: () => kembali(), tutup: () => kembali() });
+      kosongkan(wadahDetail);
+      if (ganti) isi.akar.className += " sheet-gunung__isi--ganti"; // fade 120ms saat gunung berganti
+      wadahDetail.appendChild(isi.akar);
+      akarPanel.setAttribute("aria-label", "Detail " + g.nama);
+      return isi;
+    }
+
+    // Buka Detail, atau ganti isinya kalau Detail gunung lain sedang terbuka. Fokus ke judul.
+    function tampilkanDetail(g) {
+      const dariDaftar = detailAktif === null;
+      if (dariDaftar) gulirDaftar = wadahGulir.scrollTop;
+      detailAktif = g;
+      const isi = isiDetail(g, !dariDaftar);
+      if (dariDaftar) {
+        setKelasDetail(true);
+        wadahDetail.hidden = false;
+      }
+      fokusTanpaGulir(isi.judul);
+    }
+
+    // Data baru: isi diganti. Fokus pindah ke judul hanya kalau fokus tadi ada di dalam Detail.
+    function perbaruiDetail(g) {
+      if (detailAktif === null) return;
+      const fokusDiDalam = typeof wadahDetail.contains === "function" && wadahDetail.contains(dokumen.activeElement);
+      detailAktif = g;
+      const isi = isiDetail(g, false);
+      if (fokusDiDalam) fokusTanpaGulir(isi.judul);
+    }
+
+    // Kembali ke Daftar: kata cari tidak disentuh, gulir dikembalikan, baris tadi mendapat fokus.
+    function kembali(opsi) {
+      if (detailAktif === null) return;
+      const g = detailAktif;
+      detailAktif = null;
+      kosongkan(wadahDetail);
+      wadahDetail.hidden = true;
+      setKelasDetail(false);
+      akarPanel.setAttribute("aria-label", LABEL_DAFTAR);
+      wadahGulir.scrollTop = gulirDaftar;
+      if (!opsi || opsi.fokus !== false) {
+        const b = baris.find((x) => x.kunci === kunciGunung(g));
+        if (b) {
+          fokusTanpaGulir(b.el);
+          gulirKeTerlihat(b.el);
+        } else {
+          fokusTanpaGulir(input);
+        }
+      }
+      if (saatKembali) saatKembali(g);
+    }
+
+    if (akarPanel && typeof akarPanel.addEventListener === "function") {
+      akarPanel.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && detailAktif !== null) {
+          if (typeof e.preventDefault === "function") e.preventDefault();
+          kembali();
+        }
+      });
+    }
+
     return {
+      tampilkanDetail,
+      perbaruiDetail,
+      kembali,
+      detailTerbuka: () => detailAktif !== null,
+      gunungDetail: () => detailAktif,
       // Data gunung yang sama dengan marker. Kata cari dan gunung terpilih dipertahankan.
       setData(daftarGunung) {
         semua = daftarGunung.slice();

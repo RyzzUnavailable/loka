@@ -243,7 +243,8 @@
     if (layarL3.matches) batasAtas = elPlakat.getBoundingClientRect().bottom;
     else if (!elLegenda.hidden) batasAtas = elLegenda.getBoundingClientRect().bottom;
     const atas = batasAtas - kotakPeta.top;
-    const bawah = lapis.getBoundingClientRect().top - kotakPeta.top;
+    // Tanpa lapis (Detail di panel PC): batas bawah adalah atas bar fitur.
+    const bawah = (lapis ? lapis.getBoundingClientRect().top : elBar.getBoundingClientRect().top) - kotakPeta.top;
     // PC: area peta ada di kanan panel (dari 440 sampai lebar dikurangi 24), bukan seluruh lebar.
     const kiri = layarPc.matches ? Tampilan.PADDING_KIRI_PANEL : 0;
     const kanan = layarPc.matches ? Tampilan.TEPI_PC : 0;
@@ -319,6 +320,15 @@
 
   function bukaGunung(t) {
     pilihMarker(t);
+    if (layarPc.matches) {
+      // PC (21.2): detail tampil di dalam panel kiri, bukan sheet. Menu dan legenda ditutup seperti saat sheet buka.
+      kendaliMenu.tutupMenu(false);
+      kendaliMenu.tutupSheet(false);
+      legenda.tutup(false);
+      panel.tampilkanDetail(t.gunung);
+      geserKeGunung(null, null);
+      return;
+    }
     kendaliSheet.buka(t.gunung, konteksSheet(), asalMarker(t));
   }
 
@@ -344,8 +354,35 @@
     kosong: document.getElementById("panel-kosong"),
     jumlah: document.getElementById("panel-jumlah"),
     saatPilih: pilihDariDaftar,
+    akarPanel: document.getElementById("panel-gunung"),
+    wadahGulir: document.querySelector(".panel-gulir"),
+    wadahDetail: document.getElementById("panel-detail"),
+    // Isi detail memakai pembuat isi sheet penuh (sheet.js), dengan baris atas "Daftar" dan tutup.
+    bangunDetail: (g, aksi) =>
+      window.Sheet.buatIsiPenuh(
+        document,
+        g,
+        konteksSheet(),
+        { kembali: aksi.kembali, tutup: aksi.tutup, bagikan: () => window.Sheet.bagikanStatus(navigator, g, waktuWib, toast.tampilkan) },
+        { panel: true }
+      ),
+    // Kembali ke Daftar melepas marker terpilih. Baris tetap ditandai sampai gunung lain dipilih.
+    saatKembali: () => {
+      if (!terpilih) return;
+      aturTerpilih(terpilih, false);
+      terpilih = null;
+    },
     // Gulir smooth hanya kalau bukan Hemat dan bukan "kurangi gerakan".
     gerakHalus: () => animasiPeta,
+  });
+
+  // Lebar layar berpindah antara PC dan bukan PC: Detail di panel dan sheet tidak boleh terbuka sekaligus.
+  layarPc.addEventListener("change", () => {
+    if (layarPc.matches) {
+      if (kendaliSheet.terbuka()) kendaliSheet.tutup(false);
+    } else if (panel.detailTerbuka()) {
+      panel.kembali({ fokus: false });
+    }
   });
 
   // Ketuk peta di luar sheet menutup sheet (cadangan satu tangan, 5.5). Ketuk marker tidak
@@ -421,14 +458,17 @@
   // Data baru saat sheet terbuka: gunung yang sama dipilih lagi di marker baru dan isi sheet
   // memakai data serta waktu terbaru. Kalau gunungnya tidak ada lagi di data, sheet ditutup.
   function pilihUlangSetelahDataBaru(kunciLama) {
-    if (!kunciLama || !kendaliSheet.terbuka()) return;
+    const diPanel = panel.detailTerbuka();
+    if (!kunciLama || (!diPanel && !kendaliSheet.terbuka())) return;
     const t = titikGunung.find((x) => kunciGunung(x.gunung) === kunciLama);
     if (!t) {
-      kendaliSheet.tutup(false);
+      if (diPanel) panel.kembali({ fokus: false });
+      else kendaliSheet.tutup(false);
       return;
     }
     pilihMarker(t);
-    kendaliSheet.perbarui(t.gunung, konteksSheet(), asalMarker(t));
+    if (diPanel) panel.perbaruiDetail(t.gunung);
+    else kendaliSheet.perbarui(t.gunung, konteksSheet(), asalMarker(t));
   }
 
   function sesuaikanTampilan(hasil) {
