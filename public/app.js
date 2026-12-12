@@ -574,6 +574,10 @@
   function isiPopupLokasi(gps) {
     const wadah = document.createElement("div");
     wadah.className = "lokasi-tips__isi";
+    const judul = document.createElement("h2");
+    judul.className = "lokasi-tips__judul t-kapital";
+    judul.textContent = window.Jarak.TEKS.judulTitik;
+    wadah.appendChild(judul);
     if (gps) {
       const tips = document.createElement("p");
       tips.className = "lokasi-tips__teks t-kecil";

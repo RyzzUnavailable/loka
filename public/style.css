@@ -175,9 +175,11 @@ body {
 .leaflet-tile-pane { filter: grayscale(0.85) sepia(0.35) hue-rotate(15deg) contrast(0.92) brightness(1.02); }
 [data-tier="hemat"] .leaflet-tile-pane { filter: none; opacity: 0.85; }
 
-/* Plakat atas (DESIGN v1.1, 8.1): hamburger 48 + celah 8 (pembatas di tengah) + LOKA 64 +
-   kanan 16 = 136 x 48. Border digambar ::after di atas isi, supaya latar tekan hamburger tidak
-   menutupinya dan ukuran isi tetap 48 penuh (tanpa dipotong border 1px). */
+/* Plakat atas (DESIGN v1.1, 8.1): 144 x 48 (--lebar-plakat) tanpa padding. Hamburger 48, pembatas 4
+   (garis 1px di tengah, x 50), lalu LOKA mengisi sisanya dan dipusatkan. Ukuran tinta diukur dari
+   tangkapan layar: tepi kiri ke tinta hamburger 15, tinta LOKA ke tepi kanan 15,5; hamburger ke
+   garis 17,25, garis ke LOKA 17,25. Border digambar ::after di atas isi, supaya latar tekan hamburger
+   tidak menutupinya dan ukuran isi tetap 48 penuh (tanpa dipotong border 1px). */
 .plakat {
   position: absolute;
   top: var(--jarak-tepi);
@@ -185,8 +187,9 @@ body {
   z-index: var(--z-popover);
   display: flex;
   align-items: center;
+  width: var(--lebar-plakat);
   height: var(--jarak-48);
-  padding: 0 var(--jarak-16) 0 0;
+  padding: 0;
   background: var(--warna-permukaan-dasar);
   border-radius: var(--radius-16);
   box-shadow: var(--bayang-1);
@@ -251,10 +254,10 @@ body {
   display: block;
 }
 
-/* Garis vertikal 1px setinggi 24 di tengah celah 8. */
+/* Garis vertikal 1px setinggi 24, di tengah vertikal plakat (align-items center) dan di tengah celah 4. */
 .plakat-pembatas {
   flex: none;
-  width: var(--jarak-8);
+  width: 4px;
   height: var(--jarak-24);
   background: linear-gradient(var(--warna-garis-halus), var(--warna-garis-halus)) center / 1px 100% no-repeat;
 }
@@ -268,14 +271,16 @@ body {
   position: relative;
   top: 2px;
   display: flex;
+  flex: 1 1 auto;
   justify-content: center;
-  width: var(--jarak-64);
   margin: 0;
   font-family: var(--font-logo);
   font-size: 24px;
   font-weight: 700;
   line-height: 48px;
   letter-spacing: 0.04em;
+  /* Spasi huruf juga jatuh setelah huruf terakhir; text-indent sama besar mengembalikan tinta ke tengah. */
+  text-indent: 0.04em;
   white-space: nowrap;
   color: var(--warna-teks-utama);
   cursor: default;
@@ -599,7 +604,7 @@ body {
   color: var(--warna-zaitun-700);
 }
 
-/* Legenda terbuka (8.5): popover 272 x 256 di posisi chip, sudut 24, padding 8.
+/* Legenda terbuka (8.5): popover 272 x 256 di posisi chip, sudut 16 (sama dengan chip), padding 8.
    Kepala 48 (judul + tombol tutup 48) + 4 baris 48 + padding 8 + 8 = 256.
    Di atas scrim, seperti menu utilitas. Bayangan bayang-2 seperti popover menu. */
 .legenda__panel {
@@ -610,7 +615,7 @@ body {
   width: 272px;
   padding: var(--jarak-8);
   background: var(--warna-permukaan-dasar);
-  border-radius: var(--radius-24);
+  border-radius: var(--radius-16);
   box-shadow: var(--bayang-1);
   transform-origin: top left;
 }
@@ -641,7 +646,7 @@ body {
   color: var(--warna-zaitun-600);
 }
 
-/* Tombol tutup 48, sudut 16 (24 - 8). */
+/* Tombol tutup 48, sudut 8 (16 - 8). */
 .legenda__tutup {
   display: flex;
   flex: none;
@@ -654,7 +659,7 @@ body {
   background: none;
   color: var(--warna-zaitun-900);
   border: 0;
-  border-radius: var(--radius-16);
+  border-radius: var(--radius-8);
   cursor: pointer;
 }
 
@@ -669,13 +674,13 @@ body {
   list-style: none;
 }
 
-/* Baris 48, sudut 16 (24 - 8), padding 8. Tidak bisa diketuk: tanpa latar tekan. */
+/* Baris 48, sudut 8 (16 - 8), padding 8. Tidak bisa diketuk: tanpa latar tekan. */
 .legenda__baris {
   display: flex;
   align-items: center;
   height: var(--jarak-48);
   padding: 0 var(--jarak-8);
-  border-radius: var(--radius-16);
+  border-radius: var(--radius-8);
 }
 
 .legenda__nama {
@@ -1153,7 +1158,7 @@ body {
   max-width: 400px;
   margin: 0 auto;
   padding: var(--jarak-16);
-  background: var(--permukaan);
+  background: var(--warna-permukaan-dasar);
   border-radius: var(--sudut-32) var(--sudut-32) 0 0;
   box-shadow: var(--bayang-1);
   animation: sheet-naik var(--gerak-sheet) var(--kurva-standar);
@@ -2257,7 +2262,8 @@ body {
   color: var(--warna-teks-redup);
 }
 
-/* Cari (21.3): 328 x 48 di kepala (kartu 400 - padding 16 - jarak 8 - tombol ciutkan 48), sudut 16,
+/* Cari (21.3): 328 x 48 di kepala (kartu 400 - padding 16 - jarak 8 - tombol ciutkan 48), sudut 8
+   (kolom isian, satu tingkat di bawah sudut 16 kontrol melayang: 16 - 8 padding),
    garis 1px digambar ::after supaya isi tetap 48 penuh (tombol hapus 48). Hover: garis zaitun-500.
    Fokus: cincin 2px zaitun-900 offset 2px. */
 .panel-cari {
@@ -2270,7 +2276,7 @@ body {
   height: var(--jarak-48);
   padding-left: var(--jarak-16);
   background: var(--warna-permukaan-dasar);
-  border-radius: var(--radius-16);
+  border-radius: var(--radius-8);
 }
 
 .panel-cari::after {
@@ -2339,7 +2345,7 @@ body {
   background: transparent;
   color: var(--warna-teks-utama);
   border: 0;
-  border-radius: var(--radius-16);
+  border-radius: var(--radius-8);
   cursor: pointer;
 }
 
@@ -2482,12 +2488,12 @@ body {
   outline-color: var(--warna-fokus-cincin-terbalik);
 }
 
-/* Tombol pembuka: 48 x 48 di baris plakat, 8 di kanan plakat (tepi + 136 + 8). Gaya kotaknya dari
+/* Tombol pembuka: 48 x 48 di baris plakat, 8 di kanan plakat (tepi + 144 + 8). Gaya kotaknya dari
    .kontrol-lokasiku__tombol (kelas ikut dipasang di HTML). Di 320: x 160 sampai 208, zoom mulai 256. */
 .cari-buka {
   position: absolute;
   top: var(--jarak-tepi);
-  left: calc(var(--jarak-tepi) + 136px + var(--jarak-8));
+  left: calc(var(--jarak-tepi) + var(--lebar-plakat) + var(--jarak-8));
   z-index: var(--z-atas);
 }
 
@@ -2728,7 +2734,7 @@ body {
     background: transparent;
     color: var(--warna-teks-redup);
     border: 0;
-    border-radius: var(--radius-16);
+    border-radius: var(--radius-8);
     font-family: var(--font-teks);
     text-align: left;
     cursor: pointer;
@@ -2800,12 +2806,12 @@ body {
 
   /* Tata letak PC yang menyertai panel (21.7, 9.11). */
 
-  /* Chip legenda sejajar plakat, x 176 (24 + plakat 136 + 16), y 24. Legenda terbuka sebagai
+  /* Chip legenda sejajar plakat, x 184 (24 + plakat 144 + 16), y 24. Legenda terbuka sebagai
      popover di posisi yang sama (tanpa scrim gelap, lihat .scrim-legenda di atas). */
   .legenda,
   .legenda__panel {
     top: var(--jarak-tepi);
-    left: calc(var(--jarak-tepi) + 136px + var(--jarak-16));
+    left: calc(var(--jarak-tepi) + var(--lebar-plakat) + var(--jarak-16));
   }
 
   /* Area peta = dari tepi kanan panel + 16 (x 440) sampai 24 dari tepi kanan layar. Bar fitur,
@@ -2996,13 +3002,14 @@ body {
   color: oklch(100% 0 0);
 }
 
-/* Popup tips titik lokasi (popup Leaflet kecil). Lebar maksimum 240 diatur di app.js. */
+/* Popup titik lokasi (popup Leaflet kecil). Lebar maksimum 240 diatur di app.js. Satu keluarga dengan
+   menu utilitas dan legenda terbuka: latar token melayang, garis halus, sudut 24, padding 8, isi 16 (24 - 8). */
 .lokasi-tips .leaflet-popup-content-wrapper {
   padding: 0;
   background: var(--warna-permukaan-dasar);
   color: var(--warna-teks-utama);
-  border: 1px solid var(--warna-garis-kuat);
-  border-radius: var(--radius-16);
+  border: 1px solid var(--warna-garis-halus);
+  border-radius: var(--radius-24);
   box-shadow: var(--bayang-1);
 }
 
@@ -3019,11 +3026,22 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--jarak-8);
-  padding: var(--jarak-16);
+  padding: var(--jarak-8);
+}
+
+/* Judul kecil seperti judul legenda: kapital, zaitun-600, sejajar dengan teks di dalam tombol (padding 8). */
+.lokasi-tips__judul {
+  display: flex;
+  align-items: center;
+  height: var(--jarak-32);
+  margin: 0;
+  padding: 0 var(--jarak-8);
+  color: var(--warna-zaitun-600);
 }
 
 .lokasi-tips__teks {
   margin: 0;
+  padding: 0 var(--jarak-8);
 }
 
 .lokasi-tips__tombol {

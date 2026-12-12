@@ -41,6 +41,7 @@
     tips: "Titik kurang pas? Pilih titik manual.",
     petunjukGagal: "Lokasi tidak tersedia. Ketuk peta untuk menandai lokasimu",
     lokasiGps: "Lokasimu",
+    judulTitik: "Titik lokasi",
     ubahTitik: "Ubah titik",
     pakaiGps: "Pakai GPS",
     lokasiTidakAda: "Lokasi tidak tersedia",

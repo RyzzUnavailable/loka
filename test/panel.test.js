@@ -400,7 +400,7 @@ test("CSS: header 48, Cari 48 sudut 16 border zaitun-300, hover zaitun-500, foku
   assert.match(isiAturan(".panel-gunung__jumlah"), /color: var\(--warna-teks-redup\)/);
   const cari = isiAturan(".panel-cari");
   assert.match(cari, /height: var\(--jarak-48\)/);
-  assert.match(cari, /border-radius: var\(--radius-16\)/);
+  assert.match(cari, /border-radius: var\(--radius-8\)/);
   assert.match(cari, /padding-left: var\(--jarak-16\)/);
   assert.match(cari, /gap: var\(--jarak-8\)/);
   assert.match(isiAturan(".panel-cari::after"), /border: 1px solid var\(--warna-garis-kuat\)/);
@@ -459,7 +459,7 @@ test("CSS: jarak dan ukuran aturan panel kelipatan 8 (kecuali garis 1px dan 2px)
 test("CSS: tata letak PC menyertai panel (chip x 176 y 24, area peta x 440, tengah area peta)", () => {
   const chip = isiAturan(".legenda, .legenda__panel");
   assert.match(chip, /top: var\(--jarak-tepi\)/); // y 24
-  assert.match(chip, /left: calc\(var\(--jarak-tepi\) \+ 136px \+ var\(--jarak-16\)\)/); // 24 + 136 + 16 = 176
+  assert.match(chip, /left: calc\(var\(--jarak-tepi\) \+ var\(--lebar-plakat\) \+ var\(--jarak-16\)\)/); // 24 + 144 + 16 = 184
   // Area peta: kiri 24 + 400 + 16 = 440, kanan 24.
   const area = /left: calc\(var\(--jarak-tepi\) \+ var\(--lebar-panel\) \+ var\(--jarak-16\)\);\s*right: var\(--jarak-tepi\)/;
   for (const s of [".sheet-gunung__lapis", ".sheet, .sheet-segera"]) {

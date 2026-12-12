@@ -156,14 +156,14 @@ test("legenda CSS: chip 272 x 48 (224 di bawah 360), x sama dengan plakat, tile 
   }
 });
 
-test("legenda CSS: popover 272, sudut 24, padding 8, baris 48 sudut 16, di atas scrim, gerak popup", () => {
+test("legenda CSS: popover 272, sudut 16, padding 8, baris 48 sudut 8, di atas scrim, gerak popup", () => {
   const p = aturan(".legenda__panel");
   assert.match(p, /width:\s*272px/);
   assert.match(p, /padding:\s*var\(--jarak-8\)/);
-  assert.match(p, /border-radius:\s*var\(--radius-24\)/);
+  assert.match(p, /border-radius:\s*var\(--radius-16\)/);
   assert.match(p, /z-index:\s*var\(--z-popover\)/);
   assert.match(aturan(".legenda__baris"), /height:\s*var\(--jarak-48\)/);
-  assert.match(aturan(".legenda__baris"), /border-radius:\s*var\(--radius-16\)/, "24 - 8 = 16");
+  assert.match(aturan(".legenda__baris"), /border-radius:\s*var\(--radius-8\)/, "16 - 8 = 8");
   assert.match(aturan(".legenda__tutup"), /width:\s*var\(--jarak-48\);\s*height:\s*var\(--jarak-48\)/);
   assert.match(aturan(".legenda__nama"), /margin-left:\s*var\(--jarak-16\)/, "tile ke nama 16");
   assert.match(aturan(".legenda__panel:not([hidden])"), /animation:\s*popover-muncul var\(--gerak-popup\)/);

@@ -285,11 +285,11 @@ test("cari-hp.js dan sambungannya: tanpa storage, tanpa jaringan, tanpa innerHTM
 
 // ---- CSS ----
 
-test("CSS: tombol pembuka di baris plakat (tepi + 136 + 8), hanya di bawah kondisi PC", () => {
+test("CSS: tombol pembuka di baris plakat (tepi + 144 + 8), hanya di bawah kondisi PC", () => {
   const b = isiLuar(".cari-buka");
   assert.match(b, /position: absolute/);
   assert.match(b, /top: var\(--jarak-tepi\)/);
-  assert.match(b, /left: calc\(var\(--jarak-tepi\) \+ 136px \+ var\(--jarak-8\)\)/);
+  assert.match(b, /left: calc\(var\(--jarak-tepi\) \+ var\(--lebar-plakat\) \+ var\(--jarak-8\)\)/);
   assert.match(isiPc(".cari-buka, .cari-hp"), /display: none/);
   assert.ok(!aturan(luarPc).some((a) => a.selektor === ".cari-buka, .cari-hp"), "display none hanya di blok PC");
 });

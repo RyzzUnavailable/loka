@@ -345,11 +345,12 @@ function aturan(selektor) {
   return m ? m[1] : null;
 }
 
-test("plakat: 48 + 8 + 64 + 16 = 136 x 48, sudut 16, bayang-1, garis halus, di --jarak-tepi", () => {
+test("plakat: 144 x 48 (hamburger 48, pembatas 4, LOKA sisanya), sudut 16, bayang-1, garis halus, di --jarak-tepi", () => {
   const p = aturan(".plakat");
   assert.match(p, /top:\s*var\(--jarak-tepi\);\s*left:\s*var\(--jarak-tepi\)/);
   assert.match(p, /height:\s*var\(--jarak-48\)/);
-  assert.match(p, /padding:\s*0 var\(--jarak-16\) 0 0/, "kanan 16");
+  assert.match(p, /width:\s*var\(--lebar-plakat\)/);
+  assert.match(p, /padding:\s*0;/, "padding kiri dan kanan sama (0)");
   assert.match(p, /background:\s*var\(--warna-permukaan-dasar\)/);
   assert.match(p, /border-radius:\s*var\(--radius-16\)/);
   assert.match(p, /box-shadow:\s*var\(--bayang-1\)/);
@@ -357,8 +358,8 @@ test("plakat: 48 + 8 + 64 + 16 = 136 x 48, sudut 16, bayang-1, garis halus, di -
   const tombol = aturan(".plakat-menu");
   assert.match(tombol, /width:\s*var\(--jarak-48\);\s*height:\s*var\(--jarak-48\)/, "area tekan 48x48");
   assert.match(tombol, /border-radius:\s*var\(--radius-16\) 0 0 var\(--radius-16\)/, "radius 16 di kiri, 0 di kanan");
-  assert.match(aturan(".plakat-pembatas"), /width:\s*var\(--jarak-8\);\s*height:\s*var\(--jarak-24\)/);
-  assert.match(aturan(".merek"), /width:\s*var\(--jarak-64\)/);
+  assert.match(aturan(".plakat-pembatas"), /width:\s*4px;\s*height:\s*var\(--jarak-24\)/);
+  assert.match(aturan(".merek"), /flex:\s*1 1 auto/, "LOKA mengisi sisa dan dipusatkan");
   // Kapital League Spartan 0,672 em (diukur di Chrome): 24px -> tinggi kapital 16, lebar sekitar 64.
   assert.match(aturan(".merek"), /font-size:\s*24px/);
   assert.match(aturan(".merek"), /letter-spacing:\s*0\.04em/);

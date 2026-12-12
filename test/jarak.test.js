@@ -544,7 +544,7 @@ test("app.js: tombol Lokasiku, geser tanpa zoom berlebihan, gagal membuka mode p
   assert.doesNotMatch(app, /getCurrentPosition|watchPosition/);
   assert.equal(Jarak.TEKS.petunjukGagal, "Lokasi tidak tersedia. Ketuk peta untuk menandai lokasimu");
   const html = baca("index.html");
-  assert.match(html, /id="lokasiku-tombol"[^>]*type="button" aria-label="Tampilkan lokasiku"/);
+  assert.match(html, /id="lokasiku-tombol"[^>]*type="button" aria-label="Lokasi kamu"/);
   assert.ok(html.indexOf("lokasiku-tombol") < html.indexOf('id="krb-tombol"'), "satu kolom, di atas KRB");
   const css = baca("style.css").replace(/\r\n/g, "\n");
   assert.match(css, /\.kontrol-lokasiku \{[^}]*width: var\(--jarak-48\);[^}]*height: var\(--jarak-48\)/);
@@ -589,8 +589,12 @@ test("app.js: tooltip satu baris tanpa tombol, popup tips dengan DOM, lingkaran 
   assert.match(blok, /peta\.closePopup\(\);\s*lapisanLokasi\.eachLayer/, "ganti atau hapus titik menutup popup dan tooltip");
   const css = baca("style.css").replace(/\r\n/g, "\n");
   assert.match(css, /\.lokasi-tips__tombol \{[^}]*white-space: nowrap/);
-  assert.match(css, /\.lokasi-tips__isi \{[^}]*padding: var\(--jarak-16\)/);
+  assert.match(css, /\.lokasi-tips__isi \{[^}]*padding: var\(--jarak-8\)/);
   assert.doesNotMatch(css, /tooltip-lokasi__/);
+  // Popup titik punya judul singkat "Titik lokasi" di atas tombol, dengan gaya satu keluarga (24, padding 8).
+  assert.match(baca("jarak.js"), /judulTitik: "Titik lokasi"/);
+  assert.match(blok, /lokasi-tips__judul t-kapital/);
+  assert.match(css, /\.lokasi-tips \.leaflet-popup-content-wrapper \{[^}]*border-radius: var\(--radius-24\)/);
 });
 
 test("teks popup: tips dan dua label tombol", () => {

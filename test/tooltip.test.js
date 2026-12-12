@@ -87,7 +87,7 @@ test("index.html: setiap tombol ikon punya data-tip atau aria-label, tooltip.js 
   const tip = (id) => new RegExp(`<button id="${id}"[^>]*data-tip="([^"]*)"`).exec(html);
   assert.equal(tip("zoom-masuk")[1], "Perbesar peta");
   assert.equal(tip("zoom-keluar")[1], "Perkecil peta");
-  assert.equal(tip("lokasiku-tombol")[1], "Ke lokasiku");
+  assert.equal(tip("lokasiku-tombol")[1], "Lokasi kamu");
   assert.equal(tip("krb-tombol")[1], "Layer KRB gunung api: nyalakan atau matikan");
   assert.equal(tip("tombol-menu")[1], "Menu");
   assert.equal(tip("legenda-chip")[1], "Legenda level aktivitas");
