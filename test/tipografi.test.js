@@ -172,7 +172,9 @@ test("tipografi: elemen memakai kelas .t-* dan style.css tidak lagi mengatur uku
 
 test("tipografi: angka di penanda memakai .t-angka, tanpa bobot 500 atau 700 selain tulisan LOKA", () => {
   const tampilan = bacaPublik("tampilan.js");
-  assert.equal((tampilan.match(/"penanda penanda-" \+ level \+ " t-angka"/g) || []).length, 2, "penanda legenda/popup dan marker peta");
+  assert.equal((tampilan.match(/"penanda penanda-" \+ level \+ " t-angka"/g) || []).length, 1, "penanda popup (marker peta memakai .marker-gunung)");
+  assert.match(tampilan, /"marker-gunung__romawi t-angka"/, "romawi di marker puncak");
+  assert.match(tampilan, /"klaster__jumlah t-angka"/, "jumlah di klaster");
   const tanpaPengecualian = STYLE.replace(/\.merek\s*\{[^}]*\}/, "").replace(/@font-face\s*\{[^}]*\}/g, "");
   assert.doesNotMatch(tanpaPengecualian, /font(?:-weight)?:\s*(?:500|700)\b/);
   assert.doesNotMatch(STYLE, /\.penanda[^{]*\{[^}]*font-size/, "ukuran angka penanda dari .t-angka");

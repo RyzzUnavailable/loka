@@ -33,10 +33,6 @@
     return el(dokumen, "span", "penanda penanda-" + level + " t-angka" + (kecil ? " penanda-kecil" : ""), String(level));
   }
 
-  function buatIsiMarker(dokumen, level) {
-    return el(dokumen, "div", "penanda penanda-" + level + " t-angka", String(level));
-  }
-
   function tambahBaris(dokumen, dl, label, nilai) {
     dl.appendChild(el(dokumen, "dt", "t-kecil", label));
     const dd = el(dokumen, "dd", "t-isi-tebal");
@@ -189,21 +185,70 @@
     };
   }
 
-  // Penanda di peta mengecil (24px) saat zoom jauh, supaya angkanya tetap terbaca
-  // ketika banyak gunung berdekatan. Dari zoom ini ke atas ukurannya penuh (32px).
-  // Area ketuk tetap 48px. Warna level tidak berubah.
-  const ZOOM_PENANDA_BESAR = 8;
-  function penandaKecil(zoom) {
-    return zoom < ZOOM_PENANDA_BESAR;
+  // ---- Marker puncak dan klaster (DESIGN v1.1, 7.4 dan 7.5) ----
+  // Kotak sentuh Leaflet (iconSize) 48x48, visual di tengahnya. Titik jangkar = tengah alas puncak:
+  // normal visual 32x24 di y 12..36 (jangkar y 36), terpilih 40x32 di y 8..40 (jangkar y 40).
+  // popupAnchor relatif ke jangkar: ujung popup di puncak visual.
+  const OPSI_IKON_MARKER = { iconSize: [48, 48], iconAnchor: [24, 36], popupAnchor: [0, -24] };
+  const OPSI_IKON_MARKER_TERPILIH = { iconSize: [48, 48], iconAnchor: [24, 40], popupAnchor: [0, -32] };
+  // Klaster: kotak sentuh 64x48, visual 56x32 di tengah, jangkar di tengah.
+  const OPSI_IKON_KLASTER = { iconSize: [64, 48], iconAnchor: [32, 24] };
+
+  // Path puncak dengan takik kawah, persis 7.4 (viewBox 0 0 32 24, koordinat bagian dalam ikon, E3).
+  const PATH_PUNCAK = "M1 23 L12 1 H14 L16 4 L18 1 H20 L31 23 Z";
+
+  function kelasMarker(level, terpilih) {
+    return "marker-gunung marker-gunung--level-" + level + (terpilih ? " marker-gunung--terpilih" : "");
+  }
+
+  // Isi marker: SVG puncak + angka romawi level. Warna isi dan teks dari kelas level di CSS
+  // (token --warna-level-N-latar dan -teks). Dekoratif: label ada di aria-label kotak sentuh.
+  function buatIsiMarkerGunung(dokumen, level) {
+    const svg = dokumen.createElementNS(NS_SVG, "svg");
+    svg.setAttribute("class", "marker-gunung__ikon");
+    svg.setAttribute("viewBox", "0 0 32 24");
+    // Saat terpilih (40x32) bentuk tetap proporsional dan alasnya tetap di bawah (di jangkar).
+    svg.setAttribute("preserveAspectRatio", "xMidYMax meet");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    const p = dokumen.createElementNS(NS_SVG, "path");
+    p.setAttribute("class", "marker-gunung__bentuk");
+    p.setAttribute("d", PATH_PUNCAK);
+    p.setAttribute("stroke-width", "2");
+    p.setAttribute("stroke-linejoin", "round");
+    svg.appendChild(p);
+    const t = dokumen.createElementNS(NS_SVG, "text");
+    t.setAttribute("class", "marker-gunung__romawi t-angka");
+    t.setAttribute("x", "16");
+    t.setAttribute("y", "20");
+    t.setAttribute("text-anchor", "middle");
+    t.textContent = romawiLevel(level);
+    svg.appendChild(t);
+    return svg;
+  }
+
+  // Isi klaster: tile 32x32 warna level tertinggi + romawi, lalu kotak 24x32 berisi jumlah anggota.
+  // Hanya ringkasan data. Dekoratif: label ada di aria-label kotak sentuh (Klaster.labelKlaster).
+  function buatIsiKlaster(dokumen, jumlah, levelTertinggi) {
+    const akar = el(dokumen, "span", "klaster__isi");
+    akar.setAttribute("aria-hidden", "true");
+    akar.appendChild(el(dokumen, "span", "klaster__tile klaster__tile--level-" + levelTertinggi + " t-angka", romawiLevel(levelTertinggi)));
+    akar.appendChild(el(dokumen, "span", "klaster__jumlah t-angka", String(jumlah)));
+    return akar;
   }
 
   return {
-    ZOOM_PENANDA_BESAR,
-    penandaKecil,
+    OPSI_IKON_MARKER,
+    OPSI_IKON_MARKER_TERPILIH,
+    OPSI_IKON_KLASTER,
+    PATH_PUNCAK,
+    kelasMarker,
+    buatIsiMarkerGunung,
+    buatIsiKlaster,
+    romawiLevel,
     el,
     kosongkan,
     buatPenanda,
-    buatIsiMarker,
     buatPopup,
     buatIsiChipLegenda,
     labelChipLegenda,

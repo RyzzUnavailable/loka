@@ -123,16 +123,10 @@
   }
   if (layarLebar.addEventListener) {
     layarLebar.addEventListener("change", () => {
-      lapisanMarker.eachLayer((m) => Object.assign(m.getPopup().options, Tampilan.paddingPopup(layarLebar.matches)));
+      // Hanya marker gunung yang punya popup (klaster tidak), termasuk yang sedang di dalam klaster.
+      for (const t of titikGunung) Object.assign(t.marker.getPopup().options, Tampilan.paddingPopup(layarLebar.matches));
     });
   }
-
-  // Penanda mengecil di zoom jauh (kelas diatur di sini, ukurannya di CSS).
-  function aturUkuranPenanda() {
-    peta.getContainer().classList.toggle("zoom-jauh", Tampilan.penandaKecil(peta.getZoom()));
-  }
-  peta.on("zoomend", aturUkuranPenanda);
-  aturUkuranPenanda();
 
   // Di layar sempit, legenda disembunyikan (lewat CSS) selama popup terbuka.
   peta.on("popupopen", () => document.body.classList.add("popup-terbuka"));
@@ -145,30 +139,111 @@
   let sudahMenyesuaikan = false;
   let sedangMemuat = false;
 
+  // ---- Marker puncak dan klaster grid (DESIGN v1.1, 7.4 dan 7.5) ----
+  // Marker dibuat sekali per data. Setiap zoomend dan moveend semua gunung diproyeksikan ke
+  // piksel, dikelompokkan per sel (Klaster.kelompokkan), lalu peta diisi ulang hanya kalau
+  // susunannya berubah. Geser tanpa zoom tidak mengubah susunan, jadi popup tetap terbuka.
+  const { SEL_KLASTER, ZOOM_KLASTER_MAKS } = window.Klaster.pengaturanTier(tier);
+  let titikGunung = []; // [{ id, gunung, marker }], urut level tertinggi lalu nama A-Z
+  let kunciSusunan = "";
+  let isiPeta = []; // layer yang sedang ada di lapisanMarker, urut sama dengan DOM
+
+  function ikonMarker(level, terpilih) {
+    return L.divIcon(
+      Object.assign(
+        { html: Tampilan.buatIsiMarkerGunung(document, level), className: Tampilan.kelasMarker(level, terpilih) },
+        terpilih ? Tampilan.OPSI_IKON_MARKER_TERPILIH : Tampilan.OPSI_IKON_MARKER
+      )
+    );
+  }
+
+  // aria-label dipasang tiap kali ikon masuk peta (ikon dibuat ulang setelah keluar dari klaster).
+  function pasangLabel(layer, label) {
+    layer.on("add", () => {
+      const e = layer.getElement();
+      if (e) e.setAttribute("aria-label", label);
+    });
+  }
+
+  function buatMarker(g) {
+    const nama = g.nama + ", " + Gunung.labelLevel(g.level);
+    const marker = L.marker([g.lat, g.lon], {
+      icon: ikonMarker(g.level, false),
+      title: nama,
+      zIndexOffset: window.Klaster.zIndexGunung(g.level, false),
+    });
+    // Isi popup dibuat saat dibuka, jadi selalu memakai waktu terbaru.
+    marker.bindPopup(() => Tampilan.buatPopup(document, g, { waktuWib }), opsiPopup());
+    pasangLabel(marker, nama);
+    // Keadaan terpilih (7.4) selama popup gunung ini terbuka. Ikon lama dipakai ulang oleh
+    // Leaflet (elemen sama), jadi fokus keyboard dan aria-label tidak hilang.
+    marker.on("popupopen", () => {
+      marker.setIcon(ikonMarker(g.level, true)).setZIndexOffset(window.Klaster.zIndexGunung(g.level, true));
+      marker.getPopup().update();
+    });
+    marker.on("popupclose", () => {
+      marker.setIcon(ikonMarker(g.level, false)).setZIndexOffset(window.Klaster.zIndexGunung(g.level, false));
+    });
+    return marker;
+  }
+
+  function buatKlaster(butir) {
+    const jumlah = butir.anggota.length;
+    const klaster = L.marker([butir.lat, butir.lon], {
+      icon: L.divIcon(
+        Object.assign(
+          { html: Tampilan.buatIsiKlaster(document, jumlah, butir.levelTertinggi), className: "klaster" },
+          Tampilan.OPSI_IKON_KLASTER
+        )
+      ),
+      zIndexOffset: window.Klaster.zIndexGunung(butir.levelTertinggi, false),
+    });
+    pasangLabel(klaster, window.Klaster.labelKlaster(jumlah, butir.levelTertinggi));
+    // Ketuk (atau Enter): perbesar sampai semua anggota terlihat, padding sama dengan tampilan awal (5.3).
+    // Kasus langka belum ditangani: anggota di titik yang sama tetap bertumpuk setelah zoom maksimum klaster.
+    const batas = L.latLngBounds(butir.anggota.map((a) => [a.gunung.lat, a.gunung.lon]));
+    klaster.on("click", () => {
+      peta.fitBounds(batas, Object.assign({ animate: animasiPeta }, Tampilan.paddingTampilanAwal(layarLebar.matches)));
+    });
+    return klaster;
+  }
+
+  function susunMarker() {
+    if (titikGunung.length === 0) return;
+    const titik = titikGunung.map((t) => {
+      const p = peta.latLngToLayerPoint([t.gunung.lat, t.gunung.lon]);
+      return { id: t.id, gunung: t.gunung, x: p.x, y: p.y };
+    });
+    const susunan = window.Klaster.kelompokkan(titik, { sel: SEL_KLASTER, zoom: peta.getZoom(), zoomMaks: ZOOM_KLASTER_MAKS });
+    const kunci = susunan.map(window.Klaster.kunciButir).join("|");
+    if (kunci === kunciSusunan) return;
+    kunciSusunan = kunci;
+
+    // Urutan tambah = urutan DOM = urutan Tab: level tertinggi dulu, lalu nama A-Z.
+    // Semua diisi ulang supaya urutan DOM selalu benar; marker yang tetap tampil dipakai ulang.
+    const baru = susunan.map((b) => (b.jenis === "gunung" ? titikGunung[b.id].marker : buatKlaster(b)));
+    for (const layer of isiPeta) {
+      if (!baru.includes(layer)) lapisanMarker.removeLayer(layer);
+    }
+    for (const layer of baru) {
+      if (lapisanMarker.hasLayer(layer)) {
+        const e = layer.getElement();
+        if (e && e.parentNode) e.parentNode.appendChild(e); // pindah ke belakang, urutan DOM ikut susunan
+      } else {
+        lapisanMarker.addLayer(layer);
+      }
+    }
+    isiPeta = baru;
+  }
+  peta.on("zoomend moveend", susunMarker);
+
   function gambarMarker(hasil) {
     lapisanMarker.clearLayers();
-    for (const g of hasil.gunung) {
-      const ikon = L.divIcon({
-        html: Tampilan.buatIsiMarker(document, g.level),
-        className: "wadah-penanda",
-        iconSize: [48, 48],
-        iconAnchor: [24, 24],
-        popupAnchor: [0, -24],
-      });
-      const nama = g.nama + ", " + Gunung.labelLevel(g.level);
-      const marker = L.marker([g.lat, g.lon], {
-        icon: ikon,
-        title: nama,
-        zIndexOffset: g.level * 1000, // level lebih tinggi di atas kalau bertumpuk
-      });
-      // Isi popup dibuat saat dibuka, jadi selalu memakai waktu terbaru.
-      marker.bindPopup(() => Tampilan.buatPopup(document, g, { waktuWib }), opsiPopup());
-      marker.on("add", () => {
-        const e = marker.getElement();
-        if (e) e.setAttribute("aria-label", nama);
-      });
-      marker.addTo(lapisanMarker);
-    }
+    isiPeta = [];
+    kunciSusunan = "";
+    const urut = hasil.gunung.slice().sort(window.Klaster.bandingkanGunung);
+    titikGunung = urut.map((g, id) => ({ id, gunung: g, marker: buatMarker(g) }));
+    susunMarker();
   }
 
   function sesuaikanTampilan(hasil) {

@@ -27,7 +27,7 @@ test("index.html: skrip berurutan, tanpa skrip inline dan tanpa event handler in
   const html = baca("index.html");
   const skrip = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>\s*<\/script>/g)].map((m) => m[1]);
 
-  assert.deepEqual(skrip, ["/tier.js", "/vendor/leaflet/leaflet.js", "gunung.js", "tampilan.js", "menu.js", "kontrol.js", "app.js"]);
+  assert.deepEqual(skrip, ["/tier.js", "/vendor/leaflet/leaflet.js", "gunung.js", "tampilan.js", "klaster.js", "menu.js", "kontrol.js", "app.js"]);
   assert.ok(
     html.indexOf('<script src="/tier.js">') < html.indexOf('<link rel="stylesheet"'),
     "tier.js harus jalan sebelum CSS pertama supaya tidak ada kedip",
@@ -408,18 +408,55 @@ test("kontrol zoom: tombol 48px, sudut 16, bayangan bayang-1", () => {
   assert.doesNotMatch(cssTanpaKomentar, /\.leaflet-bar\b/, "gaya kontrol zoom Leaflet lama sudah dihapus");
 });
 
-test("penanda: 24px di zoom jauh hanya untuk penanda peta, 32px bawaan, warna level tidak diubah", () => {
-  const jauh = aturan(".zoom-jauh .wadah-penanda .penanda");
-  assert.ok(jauh, "harus ada aturan zoom-jauh khusus penanda di peta");
-  assert.match(jauh, /width:\s*24px/);
-  assert.match(jauh, /height:\s*24px/);
-  assert.doesNotMatch(jauh, /background|color/, "warna level tidak boleh diubah di sini");
-  assert.match(aturan(".penanda"), /width:\s*32px[\s\S]*height:\s*32px/);
-  assert.equal((cssTanpaKomentar.match(/\.zoom-jauh/g) || []).length, 1);
-
+test("marker lama dihapus: tanpa .zoom-jauh dan .wadah-penanda, lingkaran .penanda tetap 32 untuk popup", () => {
+  assert.doesNotMatch(cssTanpaKomentar, /\.zoom-jauh|\.wadah-penanda/);
   const app = tanpaKomentar(baca("app.js"));
-  assert.match(app, /peta\.on\("zoomend",\s*aturUkuranPenanda\)/);
-  assert.match(app, /classList\.toggle\("zoom-jauh",\s*Tampilan\.penandaKecil\(peta\.getZoom\(\)\)\)/);
+  assert.doesNotMatch(app, /zoom-jauh|penandaKecil|wadah-penanda|buatIsiMarker\(/);
+  assert.match(aturan(".penanda"), /width:\s*32px[\s\S]*height:\s*32px/);
+});
+
+test("marker puncak CSS: visual 32x24, terpilih 40x32, warna dari token level, stroke zaitun-900", () => {
+  assert.match(aturan(".marker-gunung__ikon"), /width:\s*var\(--jarak-32\)[\s\S]*height:\s*var\(--jarak-24\)/);
+  assert.match(aturan(".marker-gunung--terpilih .marker-gunung__ikon"), /width:\s*var\(--jarak-40\)[\s\S]*height:\s*var\(--jarak-32\)/);
+  assert.match(aturan(".marker-gunung__bentuk"), /stroke:\s*var\(--warna-garis-marker\)/);
+  for (const level of [1, 2, 3, 4]) {
+    assert.match(aturan(`.marker-gunung--level-${level} .marker-gunung__bentuk`), new RegExp(`fill:\\s*var\\(--warna-level-${level}-latar\\)`));
+    assert.match(aturan(`.marker-gunung--level-${level} .marker-gunung__romawi`), new RegExp(`fill:\\s*var\\(--warna-level-${level}-teks\\)`));
+    assert.match(aturan(`.klaster__tile--level-${level}`), new RegExp(`background:\\s*var\\(--warna-level-${level}-latar\\)`));
+  }
+  const cincin = aturan(".marker-gunung--terpilih::before");
+  assert.match(cincin, /width:\s*var\(--jarak-40\)/);
+  assert.match(cincin, /height:\s*var\(--jarak-8\)/);
+  assert.match(cincin, /color-mix\(in oklch, var\(--warna-zaitun-900\) 24%, transparent\)/);
+  assert.match(aturan('[data-tier="hemat"] .marker-gunung--terpilih::before'), /content:\s*none/, "Hemat tanpa elips");
+  const fokus = aturan(".marker-gunung:focus-visible,\n.klaster:focus-visible");
+  assert.match(fokus, /outline:\s*2px solid var\(--warna-fokus-cincin\)/);
+  assert.match(fokus, /outline-offset:\s*2px/);
+});
+
+test("klaster CSS: visual 56x32, tile 32 + jumlah 24 zaitun-50, sudut 8, stroke 2px, bayang-1", () => {
+  const isi = aturan(".klaster__isi");
+  assert.match(isi, /width:\s*var\(--jarak-56\)/);
+  assert.match(isi, /height:\s*var\(--jarak-32\)/);
+  assert.match(isi, /background:\s*var\(--warna-permukaan-dasar\)/);
+  assert.match(isi, /border-radius:\s*var\(--radius-8\)/);
+  assert.match(isi, /box-shadow:\s*var\(--bayang-1\)/);
+  assert.match(aturan(".klaster__isi::after"), /border:\s*2px solid var\(--warna-garis-marker\)/);
+  assert.match(aturan(".klaster__tile"), /width:\s*var\(--jarak-32\)/);
+  assert.match(aturan(".klaster__jumlah"), /width:\s*var\(--jarak-24\)/);
+});
+
+test("app.js: klaster grid tanpa plugin, dihitung ulang di zoomend dan moveend, nilai per tier", () => {
+  const app = tanpaKomentar(baca("app.js"));
+  assert.match(app, /window\.Klaster\.pengaturanTier\(tier\)/);
+  assert.match(app, /peta\.on\("zoomend moveend",\s*susunMarker\)/);
+  assert.match(app, /peta\.latLngToLayerPoint\(/);
+  assert.match(app, /L\.divIcon\(/);
+  assert.match(app, /className:\s*"klaster"/);
+  assert.match(app, /peta\.fitBounds\(batas,[^)]*Tampilan\.paddingTampilanAwal\(layarLebar\.matches\)/);
+  assert.match(app, /pasangLabel\(klaster,\s*window\.Klaster\.labelKlaster\(/);
+  assert.doesNotMatch(app, /markercluster|MarkerCluster/i, "tanpa plugin");
+  assert.doesNotMatch(baca("index.html"), /markercluster/i);
 });
 
 test("font: legenda memakai kelas .t-* (label 14, kapital, angka, catatan), tombol tutup popup tidak jatuh ke font sistem", () => {

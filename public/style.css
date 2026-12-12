@@ -746,7 +746,7 @@ body {
   animation: muncul var(--gerak-isi) var(--kurva-standar);
 }
 
-/* Lingkaran angka level (marker, legenda, popup) */
+/* Lingkaran angka level (popup). Marker peta memakai .marker-gunung. */
 .penanda {
   display: inline-flex;
   align-items: center;
@@ -769,30 +769,108 @@ body {
 .penanda-3 { background: var(--level-3); color: var(--level-3-teks); }
 .penanda-4 { background: var(--level-4); color: var(--level-4-teks); }
 
-/* Zoom jauh: penanda di peta 24px supaya tidak saling menutupi. Hanya penanda di peta,
-   bukan legenda atau popup. Ukuran penuh 32px dari zoom 8. Angka tetap .t-angka. */
-.zoom-jauh .wadah-penanda .penanda {
-  width: 24px;
-  height: 24px;
-}
-
-/* Wadah ikon Leaflet: area ketuk 48px, lingkaran 32px di tengah */
-.wadah-penanda {
+/* Marker puncak (DESIGN v1.1, 7.4). Elemen .marker-gunung adalah kotak sentuh 48x48 dari Leaflet
+   (iconSize). Visual di tengah kotak: normal 32x24 (y 12..36), terpilih 40x32 (y 8..40), jadi alas
+   puncak tepat di titik jangkar [24, 36] dan [24, 40]. Warna dari token level, stroke 2px zaitun-900. */
+.marker-gunung,
+.klaster {
   display: flex;
   align-items: center;
   justify-content: center;
   background: none;
   border: 0;
+  border-radius: var(--radius-8);
 }
 
-.wadah-penanda:focus-visible {
-  outline: none;
+.marker-gunung__ikon {
+  position: relative; /* di atas cincin terpilih (::before) */
+  width: var(--jarak-32);
+  height: var(--jarak-24);
+  overflow: visible;
 }
 
-.wadah-penanda:focus-visible .penanda {
-  outline: 3px solid var(--utama);
+.marker-gunung__bentuk { stroke: var(--warna-garis-marker); }
+.marker-gunung--level-1 .marker-gunung__bentuk { fill: var(--warna-level-1-latar); }
+.marker-gunung--level-2 .marker-gunung__bentuk { fill: var(--warna-level-2-latar); }
+.marker-gunung--level-3 .marker-gunung__bentuk { fill: var(--warna-level-3-latar); }
+.marker-gunung--level-4 .marker-gunung__bentuk { fill: var(--warna-level-4-latar); }
+.marker-gunung--level-1 .marker-gunung__romawi { fill: var(--warna-level-1-teks); }
+.marker-gunung--level-2 .marker-gunung__romawi { fill: var(--warna-level-2-teks); }
+.marker-gunung--level-3 .marker-gunung__romawi { fill: var(--warna-level-3-teks); }
+.marker-gunung--level-4 .marker-gunung__romawi { fill: var(--warna-level-4-teks); }
+
+.marker-gunung--terpilih .marker-gunung__ikon {
+  width: var(--jarak-40);
+  height: var(--jarak-32);
+}
+
+/* Cincin bawah marker terpilih: elips 40x8 zaitun-900 24%, tepat di bawah alas (y 40..48).
+   Hemat tanpa elips (19.3). */
+.marker-gunung--terpilih::before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: var(--jarak-40);
+  height: var(--jarak-8);
+  margin: 0 auto;
+  border-radius: 50%;
+  background: color-mix(in oklch, var(--warna-zaitun-900) 24%, transparent);
+}
+
+[data-tier="hemat"] .marker-gunung--terpilih::before {
+  content: none;
+}
+
+/* Fokus keyboard di kotak sentuh (11.1). */
+.marker-gunung:focus-visible,
+.klaster:focus-visible {
+  outline: 2px solid var(--warna-fokus-cincin);
   outline-offset: 2px;
 }
+
+/* Klaster (7.5): kotak sentuh 64x48, visual 56x32 di tengah. Kiri tile 32x32 warna level
+   tertinggi + romawi, kanan 24x32 zaitun-50 berisi jumlah. Stroke 2px digambar ::after di atas
+   isi, supaya ukuran tile tetap 32 dan 24 penuh (pola sama dengan plakat). */
+.klaster__isi {
+  position: relative;
+  display: flex;
+  width: var(--jarak-56);
+  height: var(--jarak-32);
+  overflow: hidden;
+  background: var(--warna-permukaan-dasar);
+  border-radius: var(--radius-8);
+  box-shadow: var(--bayang-1);
+}
+
+.klaster__isi::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--warna-garis-marker);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+[data-tier="hemat"] .klaster__isi {
+  box-shadow: var(--bayang-hemat);
+}
+
+.klaster__tile,
+.klaster__jumlah {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--jarak-32);
+}
+
+.klaster__tile { width: var(--jarak-32); }
+.klaster__jumlah { width: var(--jarak-24); color: var(--warna-teks-utama); }
+.klaster__tile--level-1 { background: var(--warna-level-1-latar); color: var(--warna-level-1-teks); }
+.klaster__tile--level-2 { background: var(--warna-level-2-latar); color: var(--warna-level-2-teks); }
+.klaster__tile--level-3 { background: var(--warna-level-3-latar); color: var(--warna-level-3-teks); }
+.klaster__tile--level-4 { background: var(--warna-level-4-latar); color: var(--warna-level-4-teks); }
 
 /* Popup: kartu melayang. Sudut luar 24, padding 16, jadi sudut kotak di dalamnya 8. */
 /* Padding 16 ada di wrapper, bukan sebagai margin isi: margin isi menyatu keluar lewat wrapper

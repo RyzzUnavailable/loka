@@ -91,10 +91,10 @@ test("paddingTampilanAwal: ruang atas untuk plakat dan chip legenda, ruang bawah
   }
 });
 
-test("penandaKecil: mengecil di zoom jauh, ukuran penuh dari zoom 8", () => {
-  assert.equal(Tampilan.ZOOM_PENANDA_BESAR, 8);
-  for (const zoom of [3, 4, 5, 6, 7, 7.9]) assert.equal(Tampilan.penandaKecil(zoom), true, `zoom ${zoom} harus kecil`);
-  for (const zoom of [8, 9, 12, 19]) assert.equal(Tampilan.penandaKecil(zoom), false, `zoom ${zoom} harus penuh`);
+test("marker lingkaran lama dan penanda zoom jauh sudah dihapus (diganti marker puncak dan klaster)", () => {
+  for (const nama of ["buatIsiMarker", "penandaKecil", "ZOOM_PENANDA_BESAR"]) {
+    assert.equal(Tampilan[nama], undefined, nama + " harus sudah dihapus");
+  }
 });
 
 test("paddingPopup: popup tidak mepet tepi, ruang atas menyesuaikan lebar layar, kelipatan 8", () => {
@@ -135,12 +135,55 @@ test("catatan gunung dilewati: nama berisi HTML tetap teks biasa", () => {
   assert.equal(catatan.cariTag("img").length, 0);
 });
 
-test("isi marker: angka level tertulis, kelas warna sesuai level", () => {
+test("marker puncak: SVG viewBox 0 0 32 24, path 7.4, stroke 2, romawi di tengah alas, dekoratif", () => {
+  const ROMAWI = { 1: "I", 2: "II", 3: "III", 4: "IV" };
   for (const level of [1, 2, 3, 4]) {
-    const marker = Tampilan.buatIsiMarker(dokumen, level);
-    assert.equal(marker.textContent, String(level));
-    assert.ok(marker.className.split(" ").includes("penanda-" + level));
+    const svg = Tampilan.buatIsiMarkerGunung(dokumen, level);
+    assert.equal(svg.tag, "svg");
+    assert.equal(svg.ns, "http://www.w3.org/2000/svg");
+    assert.equal(svg.atribut.viewBox, "0 0 32 24");
+    assert.equal(svg.atribut.preserveAspectRatio, "xMidYMax meet", "alas tetap di jangkar saat terpilih 40x32");
+    assert.equal(svg.atribut["aria-hidden"], "true");
+    assert.equal(svg.atribut.focusable, "false");
+
+    const [path, teks] = svg.children;
+    assert.equal(path.tag, "path");
+    assert.equal(path.ns, "http://www.w3.org/2000/svg");
+    assert.equal(path.atribut.d, "M1 23 L12 1 H14 L16 4 L18 1 H20 L31 23 Z");
+    assert.equal(path.atribut["stroke-width"], "2");
+    assert.equal(path.atribut["stroke-linejoin"], "round");
+    assert.equal(path.atribut.fill, undefined, "warna isi dari CSS kelas level, bukan atribut");
+
+    assert.equal(teks.tag, "text");
+    assert.equal(teks.atribut.x, "16");
+    assert.equal(teks.atribut.y, "20");
+    assert.equal(teks.atribut["text-anchor"], "middle");
+    assert.equal(teks.atribut.class, "marker-gunung__romawi t-angka");
+    assert.equal(teks.textContent, ROMAWI[level]);
   }
+});
+
+test("marker puncak: kelas level dan terpilih, ukuran dan jangkar per keadaan (7.4)", () => {
+  assert.equal(Tampilan.kelasMarker(2, false), "marker-gunung marker-gunung--level-2");
+  assert.equal(Tampilan.kelasMarker(4, true), "marker-gunung marker-gunung--level-4 marker-gunung--terpilih");
+  assert.deepEqual(Tampilan.OPSI_IKON_MARKER.iconSize, [48, 48]);
+  assert.deepEqual(Tampilan.OPSI_IKON_MARKER.iconAnchor, [24, 36]);
+  assert.deepEqual(Tampilan.OPSI_IKON_MARKER_TERPILIH.iconSize, [48, 48]);
+  assert.deepEqual(Tampilan.OPSI_IKON_MARKER_TERPILIH.iconAnchor, [24, 40]);
+  assert.deepEqual(Tampilan.OPSI_IKON_KLASTER.iconSize, [64, 48]);
+  assert.deepEqual(Tampilan.OPSI_IKON_KLASTER.iconAnchor, [32, 24]);
+});
+
+test("klaster: tile romawi level tertinggi lalu jumlah anggota, isi dekoratif", () => {
+  const isi = Tampilan.buatIsiKlaster(dokumen, 12, 2);
+  assert.equal(isi.className, "klaster__isi");
+  assert.equal(isi.atribut["aria-hidden"], "true", "pembaca layar memakai aria-label klaster");
+  const [tile, jumlah] = isi.children;
+  assert.equal(tile.className, "klaster__tile klaster__tile--level-2 t-angka");
+  assert.equal(tile.textContent, "II");
+  assert.equal(jumlah.className, "klaster__jumlah t-angka");
+  assert.equal(jumlah.textContent, "12");
+  assert.equal(isi.children.length, 2);
 });
 
 const LABEL_MAGMA = ["Level I (Normal)", "Level II (Waspada)", "Level III (Siaga)", "Level IV (Awas)"];
