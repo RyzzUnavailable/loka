@@ -28,7 +28,7 @@
           <svg class="panel-cari__ikon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>
           <label class="info-label" for="panel-cari-input">Cari gunung</label>
           <input id="panel-cari-input" class="panel-cari__input t-isi" type="search" role="combobox" aria-expanded="true" aria-controls="daftar-gunung" aria-autocomplete="list" aria-activedescendant="" placeholder="Cari nama gunung" autocomplete="off" spellcheck="false">
-          <button id="panel-cari-hapus" class="panel-cari__hapus dapat-ditekan" type="button" aria-label="Hapus pencarian" hidden>
+          <button id="panel-cari-hapus" class="panel-cari__hapus dapat-ditekan" type="button" aria-label="Hapus pencarian" data-tip="Hapus pencarian" data-tip-sisi="bawah" hidden>
             <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
         </div>
@@ -42,7 +42,7 @@
 
       <!-- Tombol sembunyikan atau tampilkan panel (hanya PC, CSS). Di luar <aside> supaya tetap terlihat saat panel tersembunyi.
            Keadaan hanya di memori halaman (app.js), tidak disimpan. -->
-      <button id="panel-toggle" class="panel-toggle" type="button" aria-label="Sembunyikan panel gunung" aria-expanded="true" aria-controls="panel-gunung">
+      <button id="panel-toggle" class="panel-toggle" type="button" aria-label="Sembunyikan panel gunung" data-tip="" data-tip-sisi="kanan" aria-expanded="true" aria-controls="panel-gunung">
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
       </button>
 
@@ -52,7 +52,7 @@
 
       <!-- Plakat atas (DESIGN v1.1, 8.1): hamburger 48, pembatas, tulisan LOKA. 136 x 48. -->
       <header class="plakat">
-        <button id="tombol-menu" class="plakat-menu dapat-ditekan" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="menu-utilitas">
+        <button id="tombol-menu" class="plakat-menu dapat-ditekan" type="button" aria-label="Buka menu" data-tip="Menu" data-tip-sisi="bawah" aria-expanded="false" aria-controls="menu-utilitas">
           <svg class="plakat-ikon plakat-ikon-buka" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
           <svg class="plakat-ikon plakat-ikon-tutup" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
@@ -68,14 +68,14 @@
       <!-- Chip legenda (8.4), di bawah plakat. Disembunyikan sampai data pertama masuk, supaya
            tidak tampil jumlah 0 seolah data. Isi dan aria-label dibuat tampilan.js. -->
       <div id="legenda" class="legenda" hidden>
-        <button id="legenda-chip" class="legenda__chip dapat-ditekan" type="button" aria-expanded="false" aria-controls="legenda-panel" aria-label="Legenda level"></button>
+        <button id="legenda-chip" class="legenda__chip dapat-ditekan" type="button" aria-expanded="false" aria-controls="legenda-panel" aria-label="Legenda level" data-tip="Legenda level aktivitas" data-tip-sisi="bawah"></button>
       </div>
       <!-- Legenda terbuka (8.5): popover di posisi chip. Scrim sendiri, di dalam <main>. -->
       <button id="legenda-scrim" class="scrim scrim-legenda" type="button" aria-label="Tutup legenda" tabindex="-1" hidden></button>
       <div id="legenda-panel" class="legenda__panel" role="dialog" aria-labelledby="legenda-judul" hidden>
         <div class="legenda__kepala">
           <h2 id="legenda-judul" class="legenda__judul t-kapital">Level aktivitas</h2>
-          <button id="legenda-tutup" class="legenda__tutup dapat-ditekan" type="button" aria-label="Tutup legenda">
+          <button id="legenda-tutup" class="legenda__tutup dapat-ditekan" type="button" aria-label="Tutup legenda" data-tip="Tutup" data-tip-sisi="bawah">
             <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 15l6-6 6 6"/></svg>
           </button>
         </div>
@@ -84,17 +84,17 @@
 
       <!-- Kontrol zoom (8.3): pengganti kontrol bawaan Leaflet. 48 x 96, kanan atas. -->
       <div class="kontrol-zoom" role="group" aria-label="Zoom peta">
-        <button id="zoom-masuk" class="kontrol-zoom__tombol dapat-ditekan" type="button" aria-label="Perbesar peta" aria-disabled="false">
+        <button id="zoom-masuk" class="kontrol-zoom__tombol dapat-ditekan" type="button" aria-label="Perbesar peta" data-tip="Perbesar peta" data-tip-sisi="kiri" aria-disabled="false">
           <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
         </button>
-        <button id="zoom-keluar" class="kontrol-zoom__tombol dapat-ditekan" type="button" aria-label="Perkecil peta" aria-disabled="false">
+        <button id="zoom-keluar" class="kontrol-zoom__tombol dapat-ditekan" type="button" aria-label="Perkecil peta" data-tip="Perkecil peta" data-tip-sisi="kiri" aria-disabled="false">
           <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg>
         </button>
       </div>
 
       <!-- Tombol Lokasiku: tepat di bawah kontrol zoom. Mengetuk meminta lokasi satu kali (jarak.js). -->
       <div class="kontrol-lokasiku">
-        <button id="lokasiku-tombol" class="kontrol-lokasiku__tombol dapat-ditekan" type="button" aria-label="Tampilkan lokasiku">
+        <button id="lokasiku-tombol" class="kontrol-lokasiku__tombol dapat-ditekan" type="button" aria-label="Tampilkan lokasiku" data-tip="Ke lokasiku (titik GPS atau titik manual)" data-tip-sisi="kiri">
           <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
         </button>
       </div>
@@ -102,7 +102,7 @@
       <!-- Layer KRB (WMS publik). Disembunyikan sampai /api/konfigurasi memberi alamat dan nama layer.
            Default mati. Layer dan gambar legenda baru dibuat krb.js saat tombol dinyalakan. -->
       <div id="krb" class="kontrol-krb" hidden>
-        <button id="krb-tombol" class="kontrol-krb__tombol dapat-ditekan" type="button" aria-pressed="false" aria-label="Layer KRB gunung api"><span class="t-label">KRB</span></button>
+        <button id="krb-tombol" class="kontrol-krb__tombol dapat-ditekan" type="button" aria-pressed="false" aria-label="Layer KRB gunung api" data-tip="Layer KRB gunung api: nyalakan atau matikan" data-tip-sisi="kiri"><span class="t-label">KRB</span></button>
         <div id="krb-info" class="kontrol-krb__info" hidden>
           <p class="kontrol-krb__catatan t-catatan">Layer KRB: MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi PVMBG.</p>
           <div id="krb-legenda" class="kontrol-krb__legenda"></div>
@@ -159,6 +159,7 @@
   <script src="krb.js"></script>
   <script src="jarak.js"></script>
   <script src="sheet.js"></script>
+  <script src="tooltip.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

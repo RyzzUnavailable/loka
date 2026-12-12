@@ -98,6 +98,8 @@
     const b = el(dokumen, "button", "sheet-tutup", "×");
     b.setAttribute("type", "button");
     b.setAttribute("aria-label", "Tutup");
+    b.setAttribute("data-tip", "Tutup");
+    b.setAttribute("data-tip-sisi", "bawah");
     b.addEventListener("click", tutup);
     return b;
   }

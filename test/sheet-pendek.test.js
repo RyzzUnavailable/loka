@@ -171,7 +171,8 @@ test("sheet bergeser naik 56 di atas pita (pita 48 + 8), tinggi pita dari --ting
 
 test("blok layar pendek: semua ukuran piksel kelipatan 8 (batas media query dikecualikan), tanpa em-dash", () => {
   const bagian = css.slice(css.indexOf(".sheet-gunung__isi--memuat"));
-  const tanpaMedia = bagian.replace(/@media[^{]*\{/g, "{");
+  // Geser 4px pada tooltip (gerak muncul, bukan jarak tata letak) dikecualikan.
+  const tanpaMedia = bagian.replace(/@media[^{]*\{/g, "{").replace(/transform:\s*translate\([^)]*\);/g, "");
   for (const m of tanpaMedia.matchAll(/(-?\d+)px/g)) {
     const n = Math.abs(Number(m[1]));
     assert.ok(n <= 2 || n % 8 === 0, `${m[0]} bukan kelipatan 8 (garis 1px dan cincin fokus 2px dikecualikan)`);

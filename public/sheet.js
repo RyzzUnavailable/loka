@@ -188,6 +188,7 @@
     const b = el(dokumen, "button", "sheet-gunung__ikon dapat-ditekan" + (garis ? " sheet-gunung__ikon--garis" : ""));
     b.setAttribute("type", "button");
     b.setAttribute("aria-label", label);
+    b.setAttribute("data-tip", nama === "tutup" ? "Tutup" : "Bagikan status");
     b.setAttribute("data-aksi", nama);
     b.appendChild(buatIkon(dokumen, nama));
     return b;
@@ -341,6 +342,7 @@
       const kembali = el(dokumen, "button", "panel-kembali dapat-ditekan");
       kembali.setAttribute("type", "button");
       kembali.setAttribute("aria-label", "Kembali ke Daftar");
+      kembali.setAttribute("data-tip", "Kembali ke daftar");
       kembali.setAttribute("data-aksi", "kembali");
       kembali.appendChild(buatIkon(dokumen, "kembali"));
       kembali.appendChild(el(dokumen, "span", "t-isi-tebal", "Daftar"));

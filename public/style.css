@@ -2754,17 +2754,69 @@ body {
   cursor: crosshair;
 }
 
-/* Tooltip penanda lokasi pengguna: satu baris, netral, bukan warna level. */
+/* Tooltip (satu gaya): tombol ikon (tooltip.js) dan penanda lokasi pengguna (tooltip Leaflet).
+   Pil kecil zaitun-900, teks 14/24 (t-kecil), tinggi 32, maks lebar 240, boleh 2 baris, tanpa panah,
+   netral (bukan warna level). */
+.tooltip-tombol,
 .tooltip-lokasi {
-  min-height: var(--jarak-24);
-  padding: 0 var(--jarak-8);
-  background: var(--warna-permukaan-dasar);
-  color: var(--warna-teks-utama);
-  border: 1px solid var(--warna-garis-kuat);
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: var(--jarak-32);
+  max-width: 240px;
+  padding: 0 var(--jarak-16);
+  background: var(--warna-zaitun-900);
+  color: var(--warna-zaitun-50);
+  border: 0;
   border-radius: var(--radius-8);
-  box-shadow: none;
-  white-space: nowrap;
+  box-shadow: var(--bayang-1);
+  white-space: normal;
   pointer-events: none;
+}
+
+.tooltip-lokasi {
+  width: max-content;
+  opacity: 1;
+}
+
+.tooltip-lokasi::before {
+  display: none;
+}
+
+/* Tooltip tombol: posisi lewat left dan top (diatur tooltip.js), gerak muncul lewat opacity dan geser 4px. */
+.tooltip-tombol {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: max-content;
+  z-index: var(--z-dialog);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(0, 4px);
+  transition: opacity var(--gerak-tekan) var(--kurva-standar), transform var(--gerak-tekan) var(--kurva-standar), visibility var(--gerak-tekan) linear;
+}
+
+.tooltip-tombol[data-sisi="bawah"] { transform: translate(0, -4px); }
+.tooltip-tombol[data-sisi="kiri"] { transform: translate(4px, 0); }
+.tooltip-tombol[data-sisi="kanan"] { transform: translate(-4px, 0); }
+
+.tooltip-tombol.tooltip-tombol--tampil {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tooltip-tombol {
+    transition: none;
+  }
+}
+
+/* Tombol bertanda data-tip: tanpa menu konteks dan pilih teks saat ditekan lama di HP. */
+[data-tip] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* Penanda lokasi pengguna: bulatan zaitun dengan cincin putih (kontras di atas peta). Titik GPS tanpa
