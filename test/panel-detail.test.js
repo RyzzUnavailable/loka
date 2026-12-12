@@ -231,7 +231,7 @@ test("index.html: wadah Detail ada di dalam panel, tersembunyi, tanpa live regio
 });
 
 test("app.js: di PC bukaGunung membuka Detail di panel dan bukan sheet; di bawah PC tetap sheet", () => {
-  const badan = app.match(/function bukaGunung\(t\) \{([\s\S]*?)\n  \}/)[1];
+  const badan = app.match(/function bukaGunung\(t, penuhDulu = false\) \{([\s\S]*?)\n  \}/)[1];
   const iPc = badan.indexOf("if (layarPc.matches)");
   const iDetail = badan.indexOf("panel.tampilkanDetail(t.gunung)");
   const iSheet = badan.indexOf("kendaliSheet.buka(");
@@ -284,7 +284,7 @@ test("CSS Detail: hanya di media query PC, jarak kelipatan 8", () => {
 
 test("CSS Detail: bar fitur, legenda, dan zoom tidak disembunyikan saat Detail terbuka", () => {
   assert.doesNotMatch(css, /panel-gunung--detail[^{}]*(bar-fitur|legenda|kontrol-zoom)/);
-  const detail = app.match(/function bukaGunung\(t\) \{([\s\S]*?)\n  \}/)[1].split("kendaliSheet.buka(")[0];
+  const detail = app.match(/function bukaGunung\(t, penuhDulu = false\) \{([\s\S]*?)\n  \}/)[1].split("kendaliSheet.buka(")[0];
   assert.doesNotMatch(detail, /gunung-terbuka/, "kelas penyembunyi bar hanya milik sheet");
 });
 

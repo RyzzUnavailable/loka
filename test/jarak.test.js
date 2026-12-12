@@ -332,7 +332,7 @@ test("index.html dan sw.js: jarak.js dimuat sebelum sheet.js, ada di shell, vers
   const html = baca("index.html");
   assert.ok(html.indexOf('src="jarak.js"') > -1 && html.indexOf('src="jarak.js"') < html.indexOf('src="sheet.js"'));
   assert.ok(SW.ASET_SHELL.includes("/jarak.js"));
-  assert.equal(SW.VERSI, "5");
+  assert.equal(SW.VERSI, "6");
 });
 
 test("css jarak: kelipatan 8px dan fokus terlihat", () => {
@@ -455,7 +455,7 @@ test("Batal dan Esc tidak mengubah posisi dan membuka lagi Detail yang sama", ()
 test("selama mode pilih, ketukan peta dipakai mode (tidak menutup sheet atau memilih gunung); mode ganda diabaikan", () => {
   const app = tanpaKomentar(baca("app.js"));
   // bukaGunung langsung keluar saat mode aktif, ketukan peta bertanya ke mode lebih dulu.
-  assert.match(app, /function bukaGunung\(t\) \{\s*[^\n]*\n\s*if \(modePilih\.aktif\(\)\) return;\s*pilihMarker\(t\);/);
+  assert.match(app, /function bukaGunung\(t, penuhDulu = false\) \{\s*[^\n]*\n\s*if \(modePilih\.aktif\(\)\) return;\s*pilihMarker\(t\);/);
   assert.match(app, /peta\.on\("click",\s*\(e\)\s*=>\s*\{\s*if \(modePilih\.pilih\([^\n]*\)\) return;\s*if \(kendaliSheet\.terbuka\(\)\) kendaliSheet\.tutup\(true\);/);
   const { catatan, mode } = siapkanM5();
   mode.mulai("a");
@@ -537,4 +537,68 @@ test("index.html dan css: petunjuk pilih titik role status, tombol Batal, kelipa
   assert.match(css, /\.petunjuk-titik \{[^}]*min-height: var\(--jarak-48\)/);
   const kode = tanpaKomentar(baca("jarak.js"));
   assert.doesNotMatch(kode, /innerHTML/);
+});
+
+// ---- Detail penuh terbuka lagi setelah mode pilih titik (sheet HP dan tablet) ----
+
+// Rangkaian sama dengan app.js: akhiri mode membuka Detail lagi lewat sheet; layar sheet memakai bukaPenuh.
+function siapkanSheetM5(layarPc) {
+  const dokumen = buatDokumenPalsu();
+  const akar = new ElemenPalsu("div");
+  akar.hidden = true;
+  ElemenPalsu.fokus = null;
+  const sheet = Sheet.pasang({ dokumen, akar });
+  const kendali = Jarak.buatPengendali({ saatPilihTitik: (g) => mode.mulai(g.kode) });
+  const marker = new ElemenPalsu("div");
+  const bukaGunung = (g, penuhDulu = false) => {
+    if (mode.aktif()) return;
+    if (layarPc) return; // PC: Detail di panel kiri, sheet tidak dipakai
+    sheet.buka(g, { waktuWib: null, jarak: kendali }, marker);
+    if (penuhDulu) sheet.bukaPenuh();
+  };
+  const mode = Jarak.buatModePilih({
+    pengendali: kendali,
+    saatMulai: () => sheet.tutup(false),
+    saatAkhir: (kunci) => { if (kunci) bukaGunung(GUNUNG, true); },
+  });
+  return { sheet, mode, bukaGunung, dokumen };
+}
+
+test("sheet: titik ditetapkan, Detail gunung yang sama terbuka penuh dengan baris jarak, fokus ke judul", () => {
+  const { sheet, mode, bukaGunung } = siapkanSheetM5(false);
+  bukaGunung(GUNUNG);
+  assert.equal(sheet.mode(), "ringkas");
+  mode.mulai(GUNUNG.kode);
+  assert.equal(sheet.terbuka(), false, "Detail ditutup selama mode pilih");
+  mode.pilih(-7.0, 110.0);
+  assert.equal(sheet.mode(), "penuh");
+  assert.equal(sheet.gunungAktif().kode, "UJ1");
+  assert.equal(sheet.lapisPenuh.cariKelas("jarak__angka").length, 1, "jarak langsung terlihat");
+  assert.equal(ElemenPalsu.fokus, sheet.lapisPenuh.cariTag("h2")[0]);
+  assert.equal(sheet.lapisRingkas.hidden, true);
+});
+
+test("sheet: Batal dan Esc (batal) juga membuka Detail penuh; buka biasa tetap ringkas", () => {
+  const { sheet, mode, bukaGunung } = siapkanSheetM5(false);
+  bukaGunung(GUNUNG);
+  mode.mulai(GUNUNG.kode);
+  mode.batal();
+  assert.equal(sheet.mode(), "penuh");
+  sheet.tutup(false);
+  bukaGunung(GUNUNG);
+  assert.equal(sheet.mode(), "ringkas", "ketuk marker biasa tidak berubah");
+});
+
+test("PC: perilaku lama tidak berubah, sheet tidak dibuka setelah mode pilih", () => {
+  const { sheet, mode } = siapkanSheetM5(true);
+  mode.mulai(GUNUNG.kode);
+  mode.pilih(-7.0, 110.0);
+  assert.equal(sheet.terbuka(), false);
+});
+
+test("app.js: akhiri mode pilih membuka Detail penuh lewat bukaPenuh sheet yang sudah ada", () => {
+  const app = tanpaKomentar(baca("app.js"));
+  assert.match(app, /bukaGunung\(t, true\);/);
+  assert.match(app, /kendaliSheet\.buka\(t\.gunung, konteksSheet\(\), asalMarker\(t\)\);\s*if \(penuhDulu\) kendaliSheet\.bukaPenuh\(\);/);
+  assert.match(app, /marker\.on\("click", \(\) => bukaGunung\(t\)\)/, "ketuk marker tetap ringkas");
 });

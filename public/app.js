@@ -385,7 +385,8 @@
     muatUlang: () => muat(),
   });
 
-  function bukaGunung(t) {
+  // penuhDulu: Detail langsung berbentuk penuh (dipakai setelah mode pilih titik, supaya jarak terlihat).
+  function bukaGunung(t, penuhDulu = false) {
     // Selama mode pilih titik, ketuk marker gunung diabaikan.
     if (modePilih.aktif()) return;
     pilihMarker(t);
@@ -399,6 +400,7 @@
       return;
     }
     kendaliSheet.buka(t.gunung, konteksSheet(), asalMarker(t));
+    if (penuhDulu) kendaliSheet.bukaPenuh();
   }
 
   // Pilih baris di daftar (21.2): memakai bukaGunung yang sama dengan ketuk marker. Kalau marker
@@ -504,7 +506,7 @@
     elPetunjuk.hidden = true;
     if (!kunci) return;
     const t = titikGunung.find((x) => kunciGunung(x.gunung) === kunci);
-    if (t && !(layarPc.matches && panel.detailTerbuka())) bukaGunung(t);
+    if (t && !(layarPc.matches && panel.detailTerbuka())) bukaGunung(t, true);
   }
 
   elPetunjukBatal.addEventListener("click", () => modePilih.batal());
