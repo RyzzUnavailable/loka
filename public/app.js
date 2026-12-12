@@ -294,6 +294,9 @@
   const opsiPan = hemat ? { animate: false } : { duration: 0.32, easeLinearity: 0.25 };
   const GESER_MINIMUM = 48; // 10.1: kalau geser kurang dari 48, pan dilewati
   const layarL3 = window.matchMedia("(max-height: 607px)"); // sama dengan L3 di style.css (20.2)
+  // Landscape HP (20.5): detail gunung jadi panel di kiri. Sama dengan blok landscape di style.css.
+  const layarLandscape = window.matchMedia("(max-height: 479px) and (orientation: landscape) and (max-width: 1023.98px)");
+  const TEPI_LANDSCAPE = 16; // jarak tepi dan jarak ke panel; bar fitur dan zoom sedang tersembunyi
   const elPlakat = document.querySelector(".plakat");
   // Pusat visual marker terpilih (40x32) ada 16 di atas titik jangkar (alas puncak).
   const PUSAT_VISUAL_TERPILIH = 16;
@@ -320,10 +323,16 @@
     else if (!elLegenda.hidden) batasAtas = elChipLegenda.getBoundingClientRect().bottom;
     const atas = batasAtas - kotakPeta.top;
     // Tanpa lapis (Detail di panel PC): batas bawah adalah atas bar fitur.
-    const bawah = (lapis ? lapis.getBoundingClientRect().top : elBar.getBoundingClientRect().top) - kotakPeta.top;
+    let bawah = (lapis ? lapis.getBoundingClientRect().top : elBar.getBoundingClientRect().top) - kotakPeta.top;
     // PC: area peta ada di kanan panel (dari 440 sampai lebar dikurangi 24), bukan seluruh lebar.
-    const kiri = panelTampil() ? Tampilan.PADDING_KIRI_PANEL : 0;
+    let kiri = panelTampil() ? Tampilan.PADDING_KIRI_PANEL : 0;
     const kanan = layarPc.matches ? Tampilan.TEPI_PC : 0;
+    // Landscape HP: panel ada di kiri dan bar fitur tersembunyi, jadi area terlihat adalah kolom di kanan
+    // panel, dari bawah plakat sampai 16 di atas strip. Titik tengah kolom itu, bukan tengah di atas panel.
+    if (lapis && layarLandscape.matches) {
+      kiri = lapis.getBoundingClientRect().right - kotakPeta.left + TEPI_LANDSCAPE;
+      bawah = kotakPeta.height - TEPI_LANDSCAPE;
+    }
     const tujuan = L.point(kiri + (kotakPeta.width - kiri - kanan) / 2, (atas + bawah) / 2);
     const titik = peta.latLngToContainerPoint([terpilih.gunung.lat, terpilih.gunung.lon]).subtract([0, PUSAT_VISUAL_TERPILIH]);
     const geser = titik.subtract(tujuan);

@@ -510,7 +510,7 @@ test("app.js: daftar memakai data yang sama dengan marker, tanpa panggilan API b
 
 test("app.js: geser ke gunung dan tampilan awal memberi ruang untuk panel di PC", () => {
   assert.match(app, /layarPc\s*=\s*window\.matchMedia\("\(min-width: 1024px\) and \(hover: hover\) and \(pointer: fine\)"\)/);
-  assert.match(app, /const kiri = panelTampil\(\) \? Tampilan\.PADDING_KIRI_PANEL : 0/);
+  assert.match(app, /let kiri = panelTampil\(\) \? Tampilan\.PADDING_KIRI_PANEL : 0/);
   assert.match(app, /L\.point\(kiri \+ \(kotakPeta\.width - kiri - kanan\) \/ 2/);
   assert.equal([...app.matchAll(/paddingAwal\(\)/g)].length, 2, "tampilan awal dan klaster");
 });

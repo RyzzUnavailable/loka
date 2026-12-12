@@ -693,11 +693,11 @@ test("margin tepi layar: zoom dan legenda di --jarak-tepi (16 HP, 24 di 768+), l
   assert.doesNotMatch(css2, /\.chip\b|\.menu-kartu|\.chip-segera|\.menu-tirai/, "CSS chip Menu, kartu fitur, dan tirai lama sudah dihapus");
 });
 
-test("menu terbuka: legenda disembunyikan hanya di layar sempit, dan app.js mengatur kelasnya", () => {
+test("menu terbuka: legenda disembunyikan di layar sempit dan landscape HP, dan app.js mengatur kelasnya", () => {
   const css2 = cssTanpaKomentar.replace(/\r/g, "");
   const blokSempit = /@media\s*\(max-width:\s*767\.98px\)\s*\{([\s\S]*?\n\})/.exec(css2);
   assert.match(blokSempit[1], /\.menu-terbuka\s+#legenda\s*\{\s*display:\s*none;\s*\}/);
-  assert.equal((css2.match(/\.menu-terbuka/g) || []).length, 1, "aturan hanya ada di blok layar sempit");
+  assert.equal((css2.match(/\.menu-terbuka/g) || []).length, 2, "aturan hanya di blok layar sempit dan blok landscape HP (U7)");
 
   const app = tanpaKomentar(baca("app.js"));
   assert.match(app, /saatUbah:\s*\(terbuka\)\s*=>\s*\{\s*document\.body\.classList\.toggle\("menu-terbuka",\s*terbuka\);/);

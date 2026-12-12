@@ -52,13 +52,15 @@ const L1 = "(max-height: 711px)";
 const L2 = "(max-height: 679px)";
 const L3 = "(max-height: 607px)";
 const L5 = "(max-height: 551px) and (orientation: portrait)";
+const LANDSCAPE = "(max-height: 479px) and (orientation: landscape) and (max-width: 1023.98px)";
+const KRB_PENDEK = "(min-width: 640px) and (max-height: 719px)";
 
 // ---- CSS: batas dan urutan pelepasan (20.2) ----
 
 test("20.2: batas media query L1 711, L2 679, L3 607, L4 679 (pita aktif), L5 551 potret", () => {
   for (const k of [L1, L2, L3, L5]) assert.ok(blokMedia(k), `blok ${k} harus ada`);
   const tinggi = [...css.matchAll(/@media \(max-height: (\d+)px\)/g)].map((m) => Number(m[1]));
-  assert.deepEqual([...new Set(tinggi)].sort((a, b) => b - a), [711, 679, 607, 551], "tanpa batas tinggi lain (551 hanya bersama potret)");
+  assert.deepEqual([...new Set(tinggi)].sort((a, b) => b - a), [711, 679, 607, 551, 479], "tanpa batas tinggi lain (551 hanya bersama potret, 479 hanya bersama landscape)");
   // Hitung ulang batas dari kasus terburuk (strip 80, strip 20.3): H - 552 + hemat >= 160.
   assert.equal(552 + 160, 712);
   assert.equal(552 + 160 - 32, 680);
@@ -429,4 +431,78 @@ test("sheet penuh: geser di dalam bagian DATA tetap menggulir", () => {
   lapis.picu("pointerdown", { clientX: 100, clientY: 400, target: { closest: (s) => (s === ".sheet-gunung__gulir" ? {} : null) } });
   lapis.picu("pointerup", { clientX: 100, clientY: 500 });
   assert.equal(kendali.terbuka(), true);
+});
+
+// ---- Landscape HP dan kartu KRB di layar pendek (U7, 20.5) ----
+
+test("U7 landscape: blok ada, tidak berlaku di PC (lebar < 1024) dan sama dengan app.js", () => {
+  assert.ok(blokMedia(LANDSCAPE), "blok landscape harus ada");
+  assert.ok(app.includes(`window.matchMedia("${LANDSCAPE}")`), "app.js memakai kondisi yang sama dengan CSS");
+});
+
+test("U7 landscape: panel gunung di kiri selebar --lebar-panel-landscape, bawah 8, atas y 72", () => {
+  const b = blokMedia(LANDSCAPE);
+  const lapis = /\.sheet-gunung__lapis,\s*\.ada-pita \.sheet-gunung__lapis\s*\{([^}]*)\}/.exec(b);
+  assert.ok(lapis, "aturan kotak panel");
+  assert.match(lapis[1], /left:\s*var\(--jarak-tepi\)/);
+  assert.match(lapis[1], /right:\s*auto/);
+  assert.match(lapis[1], /bottom:\s*var\(--jarak-8\)/);
+  assert.match(lapis[1], /width:\s*var\(--lebar-panel-landscape\)/);
+  assert.match(lapis[1], /max-width:\s*none/);
+  const ringkas = aturan(".sheet-gunung__lapis--ringkas", b);
+  assert.match(ringkas, /max-height:\s*calc\(100% - var\(--jarak-tepi\) - var\(--jarak-48\) - var\(--jarak-8\) - var\(--jarak-8\)\)/);
+  assert.match(ringkas, /overflow-y:\s*auto/, "isi yang meluap digulir, bukan keluar layar");
+  assert.match(aturan(".sheet-gunung__lapis--penuh", b), /top:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-48\) \+ var\(--jarak-8\)\)/);
+});
+
+test("U7 landscape: bar fitur 272 di kolom kanan, strip dua baris, legenda terbuka dibatasi dan digulir", () => {
+  const b = blokMedia(LANDSCAPE);
+  const bar = aturan(".bar-fitur", b);
+  assert.match(bar, /right:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-48\) \+ var\(--jarak-8\)\)/);
+  assert.match(bar, /left:\s*auto/);
+  assert.match(bar, /width:\s*272px/);
+  assert.match(aturan(".pita-data", b), /width:\s*272px/);
+  assert.match(aturan(".strip", b), /flex-wrap:\s*wrap/);
+  assert.match(aturan(".legenda[data-terbuka]", b), /max-height:\s*calc\(100% - var\(--jarak-tepi\) - var\(--jarak-56\) - var\(--jarak-16\)\)/);
+  assert.match(aturan(".legenda[data-terbuka] .legenda__panel", b), /overflow-y:\s*auto/);
+});
+
+test("U7 landscape: sheet Segera turun ke 8 di atas strip dan atasnya dibatasi y 72 (tidak menimpa plakat)", () => {
+  assert.match(aturan(".menu-terbuka #legenda", blokMedia(LANDSCAPE)), /display:\s*none/, "menu terbuka menyembunyikan chip legenda di landscape");
+  const segera = aturan(".sheet-segera", blokMedia(LANDSCAPE));
+  assert.match(segera, /bottom:\s*var\(--jarak-8\)/);
+  assert.match(segera, /max-height:\s*calc\(100% - var\(--jarak-tepi\) - var\(--jarak-48\) - var\(--jarak-8\) - var\(--jarak-8\)\)/);
+});
+
+test("U7 landscape: tidak menyembunyikan strip sumber dan tidak mengubah teks wajib", () => {
+  const b = blokMedia(LANDSCAPE);
+  assert.doesNotMatch(b, /\.strip[^{]*\{[^}]*(display:\s*none|visibility:\s*hidden|opacity:\s*0)/);
+  assert.doesNotMatch(b, /content:\s*"[^"]*(MAGMA|PVMBG|WIB|OpenStreetMap)/);
+});
+
+test("U7 KRB: kartu dibatasi sampai 8 di atas bar dan digulir di dalamnya, tidak menangkap ketukan di wadah", () => {
+  const wadah = aturan(".kontrol-krb", css);
+  assert.match(wadah, /bottom:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-64\) \+ var\(--jarak-8\) \+ var\(--jarak-8\)\)/);
+  assert.match(wadah, /pointer-events:\s*none/);
+  assert.match(aturan(".kontrol-krb__tombol", css), /pointer-events:\s*auto/);
+  const kartu = aturan(".kontrol-krb__info", css);
+  assert.match(kartu, /max-height:\s*max\(calc\(100% - var\(--jarak-48\) - var\(--jarak-8\)\), 96px\)/);
+  assert.match(kartu, /overflow-y:\s*auto/);
+  assert.match(kartu, /pointer-events:\s*auto/);
+  assert.match(aturan(".ada-pita .kontrol-krb", css), /var\(--tinggi-pita, 48px\)/, "pita data di atas bar ikut dihitung");
+});
+
+test("U7 KRB: layar lebar pendek menaruh kartu di kiri tombol, rata atas dengan zoom", () => {
+  const b = blokMedia(KRB_PENDEK);
+  assert.ok(b, "blok ada");
+  assert.match(aturan(".kontrol-krb", b), /top:\s*var\(--jarak-tepi\)/);
+  assert.match(aturan(".kontrol-krb__tombol", b), /top:\s*calc\(var\(--jarak-48\) \+ var\(--jarak-48\) \+ var\(--jarak-8\) \+ var\(--jarak-48\) \+ var\(--jarak-8\)\)/);
+  const kartu = aturan(".kontrol-krb__info", b);
+  assert.match(kartu, /right:\s*calc\(100% \+ var\(--jarak-8\)\)/);
+  assert.match(kartu, /max-height:\s*100%/);
+});
+
+test("U7 app.js: geser ke gunung di landscape memakai kolom di kanan panel dan bawah tanpa bar", () => {
+  const badan = app.match(/function geserKeGunung\(lapis, lanjut\) \{([\s\S]*?)\n  \}\n/)[1];
+  assert.match(badan, /if \(lapis && layarLandscape\.matches\) \{[\s\S]*?kiri = lapis\.getBoundingClientRect\(\)\.right - kotakPeta\.left \+ TEPI_LANDSCAPE;[\s\S]*?bawah = kotakPeta\.height - TEPI_LANDSCAPE;/);
 });

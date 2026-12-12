@@ -259,7 +259,7 @@ test("app.js: di PC bukaGunung membuka Detail di panel dan bukan sheet; di bawah
   assert.match(badan.slice(iPc, iSheet), /return;/);
   assert.doesNotMatch(badan.slice(iPc, iSheet), /kendaliSheet\.buka/);
   assert.match(app, /geserKeGunung\(null, null\)/, "peta digeser ke area kanan panel");
-  assert.match(app, /const kiri = panelTampil\(\) \? Tampilan\.PADDING_KIRI_PANEL : 0;/);
+  assert.match(app, /let kiri = panelTampil\(\) \? Tampilan\.PADDING_KIRI_PANEL : 0;/);
 });
 
 test("app.js: marker terpilih selama Detail, dilepas saat kembali, baris tetap ditandai", () => {

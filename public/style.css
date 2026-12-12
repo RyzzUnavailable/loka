@@ -847,9 +847,16 @@ body {
   position: absolute;
   top: calc(var(--jarak-tepi) + var(--jarak-48) + var(--jarak-48) + var(--jarak-8) + var(--jarak-48) + var(--jarak-8));
   right: var(--jarak-tepi);
+  bottom: calc(var(--jarak-tepi) + var(--jarak-64) + var(--jarak-8) + var(--jarak-8));
   z-index: var(--z-atas);
   width: var(--jarak-48);
-  height: var(--jarak-48);
+  pointer-events: none;
+}
+
+/* Wadah membentang sampai 8 di atas bar fitur (U7): batas tinggi kartu info tidak lebih rendah dari itu,
+   jadi kartu tidak pernah tertimpa bar atau strip. Wadah tidak menangkap ketukan, hanya tombol dan kartu. */
+.ada-pita .kontrol-krb {
+  bottom: calc(var(--jarak-tepi) + var(--jarak-64) + var(--jarak-8) + var(--tinggi-pita, 48px) + var(--jarak-8) + var(--jarak-8));
 }
 
 .kontrol-krb[hidden],
@@ -858,6 +865,7 @@ body {
 }
 
 .kontrol-krb__tombol {
+  pointer-events: auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -885,17 +893,21 @@ body {
 }
 
 /* Kartu 272 (sama dengan chip legenda), padding 16, jarak antar isi 8. Gambar legenda tidak diperbesar
-   dan tidak lebih lebar dari kartu; kalau tinggi melebihi 240 kartu bergulir di dalam. */
+   dan tidak lebih lebar dari kartu; kalau tinggi melebihi ruang di atas bar fitur kartu bergulir di dalam (U7). */
 .kontrol-krb__info {
   position: absolute;
-  top: calc(100% + var(--jarak-8));
+  top: calc(var(--jarak-48) + var(--jarak-8));
   right: 0;
   display: flex;
   flex-direction: column;
   gap: var(--jarak-8);
   width: 272px;
   max-width: calc(100vw - var(--jarak-tepi) - var(--jarak-tepi));
+  max-height: max(calc(100% - var(--jarak-48) - var(--jarak-8)), 96px);
   padding: var(--jarak-16);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
   background: var(--warna-permukaan-dasar);
   color: var(--warna-teks-redup);
   border: 1px solid var(--warna-garis-halus);
@@ -911,9 +923,9 @@ body {
   margin: 0;
 }
 
+/* Kartu yang bergulir (max-height di .kontrol-krb__info), bukan gambarnya: satu gulir saja, tanpa gulir bersarang. */
 .kontrol-krb__legenda {
-  max-height: 240px;
-  overflow: auto;
+  flex: none;
 }
 
 .kontrol-krb__legenda img {
@@ -2295,6 +2307,128 @@ body {
 
   .sheet-gunung__lapis--ringkas .sheet-gunung__kepala {
     touch-action: none;
+  }
+}
+
+/* Kartu KRB di layar lebar tapi pendek (U7): ke kiri tombol KRB, rata atas dengan zoom, sampai 8 di atas
+   bar fitur. Di bawah tombol kartu akan menabrak bar (kolom kanan penuh: zoom 96, Lokasiku 48, KRB 48).
+   Tombol KRB tetap di kolom yang sama (160 di bawah zoom), hanya kartunya yang pindah sisi. */
+@media (min-width: 640px) and (max-height: 719px) {
+  .kontrol-krb {
+    top: var(--jarak-tepi);
+  }
+
+  .kontrol-krb__tombol {
+    position: absolute;
+    top: calc(var(--jarak-48) + var(--jarak-48) + var(--jarak-8) + var(--jarak-48) + var(--jarak-8));
+    right: 0;
+  }
+
+  .kontrol-krb__info {
+    top: 0;
+    right: calc(100% + var(--jarak-8));
+    max-height: 100%;
+  }
+}
+
+/* Landscape HP (U7, DESIGN 20.5): tinggi < 480, lebar < 1024. Detail gunung jadi panel kiri selebar
+   --lebar-panel-landscape (bukan sheet bawah 400 yang menutupi plakat dan marker), bar fitur pindah ke
+   kolom kanan (tepat di kiri kolom kontrol), dan strip sumber dua baris. Bar dan panel tidak pernah
+   tampil bersamaan: L2 menyembunyikan bar selama panel terbuka. Atas panel y 72 (di bawah plakat),
+   bawah 8 di atas strip. Radius dalam = luar - padding tetap: panel 24, padding 16, isi 8. */
+@media (max-height: 479px) and (orientation: landscape) and (max-width: 1023.98px) {
+  /* Strip: bagian mengalir ke samping (seperti 768+) supaya dua baris (48), bukan tiga (64). */
+  .strip {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .strip-baris {
+    white-space: nowrap;
+  }
+
+  .strip-baris:not(:last-child)::after {
+    content: "\00a0·\00a0";
+    content: "\00a0·\00a0" / "";
+    color: var(--warna-teks-redup);
+  }
+
+  .strip-osm::before {
+    top: -8px;
+    bottom: -16px;
+  }
+
+  /* Panel gunung di kiri. Ringkas dan penuh memakai kotak yang sama; penuh hanya menambah isi (digulir). */
+  .sheet-gunung__lapis,
+  .ada-pita .sheet-gunung__lapis {
+    right: auto;
+    bottom: var(--jarak-8);
+    left: var(--jarak-tepi);
+    width: var(--lebar-panel-landscape);
+    max-width: none;
+    margin: 0;
+  }
+
+  /* Ringkas dibatasi sampai y 72 di atas. Kalau isinya lebih tinggi (layar 360 dengan pesan data tertinggal
+     di atas strip) seluruh panel digulir, jadi papan status dan tombol Bagikan tetap terjangkau. */
+  .sheet-gunung__lapis--ringkas {
+    max-height: calc(100% - var(--jarak-tepi) - var(--jarak-48) - var(--jarak-8) - var(--jarak-8));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: auto;
+  }
+
+  /* Anak tidak boleh ikut mengecil (akan saling menimpa): yang meluap menggulir panel. */
+  .sheet-gunung__lapis--ringkas > * {
+    flex: none;
+  }
+
+  .sheet-gunung__lapis--ringkas .sheet-gunung__kepala {
+    touch-action: none;
+  }
+
+  .sheet-gunung__lapis--penuh {
+    top: calc(var(--jarak-tepi) + var(--jarak-48) + var(--jarak-8));
+  }
+
+  /* Bar fitur 272 x 64 di kolom kanan, 8 di kiri kolom kontrol (zoom, Lokasiku, KRB). Pita data sejajar di atasnya. */
+  .bar-fitur {
+    right: calc(var(--jarak-tepi) + var(--jarak-48) + var(--jarak-8));
+    left: auto;
+    width: 272px;
+    max-width: none;
+    margin: 0;
+  }
+
+  .pita-data {
+    right: calc(var(--jarak-tepi) + var(--jarak-48) + var(--jarak-8));
+    left: auto;
+    width: 272px;
+    max-width: none;
+    margin: 0;
+  }
+
+  /* Menu terbuka menutupi chip legenda (sama lebar dan titik awalnya): disembunyikan seperti di lebar < 768. */
+  .menu-terbuka #legenda {
+    display: none;
+  }
+
+  /* Sheet Segera (dialog modal dengan scrim): turun ke 8 di atas strip, tidak lagi duduk di atas bar (bar
+     pindah ke kanan). Atas dibatasi y 72 supaya tidak menimpa plakat. Bar boleh tertutup scrim. */
+  .sheet-segera {
+    bottom: var(--jarak-8);
+    max-height: calc(100% - var(--jarak-tepi) - var(--jarak-48) - var(--jarak-8) - var(--jarak-8));
+  }
+
+  /* Legenda terbuka: tinggi dibatasi sampai 16 di atas strip, daftar digulir di dalam kartu. */
+  .legenda[data-terbuka] {
+    max-height: calc(100% - var(--jarak-tepi) - var(--jarak-56) - var(--jarak-16));
+  }
+
+  .legenda[data-terbuka] .legenda__panel {
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 
