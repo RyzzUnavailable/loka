@@ -28,7 +28,18 @@
 
   // Jarak ke gunung (jarak.js). Posisi pengguna hanya di memori halaman ini. Lokasi diminta hanya
   // saat tombol "Lihat jarak" diketuk, tidak pernah otomatis.
-  const kendaliJarak = window.Jarak.buatPengendali({ geolokasi: navigator.geolocation });
+  // Penanda di peta dan mode pilih titik ada di bagian "Titik lokasi pengguna" di bawah (fungsi hoisted).
+  const kendaliJarak = window.Jarak.buatPengendali({
+    geolokasi: navigator.geolocation,
+    saatPosisiBerubah: (posisi, asal) => gambarTitikLokasi(posisi, asal),
+    saatPilihTitik: (g) => modePilih.mulai(kunciGunung(g)),
+  });
+  // Mode pilih titik (logika di jarak.js). Tampilannya ada di bagian "Titik lokasi pengguna" di bawah.
+  const modePilih = window.Jarak.buatModePilih({
+    pengendali: kendaliJarak,
+    saatMulai: () => tampilkanPetunjukPilih(),
+    saatAkhir: (kunci) => akhiriPetunjukPilih(kunci),
+  });
 
   // Penyimpanan browser bisa melempar error (diblokir), jadi diambil lewat try.
   const ambilPenyimpanan = (nama) => {
@@ -60,6 +71,7 @@
     // "Hapus data saya": lupakan posisi, hapus kunci LOKA di penyimpanan browser, lalu beri tahu.
     // Cache shell dan cache API (data publik) dan service worker tidak disentuh.
     saatHapusData: () => {
+      modePilih.batal(false);
       kendaliJarak.hapus();
       window.Jarak.hapusPenyimpanan(ambilPenyimpanan("localStorage"));
       window.Jarak.hapusPenyimpanan(ambilPenyimpanan("sessionStorage"));
@@ -374,6 +386,8 @@
   });
 
   function bukaGunung(t) {
+    // Selama mode pilih titik, ketuk marker gunung diabaikan.
+    if (modePilih.aktif()) return;
     pilihMarker(t);
     if (layarPc.matches) {
       // PC (21.2): detail tampil di dalam panel kiri, bukan sheet. Menu dan legenda ditutup seperti saat sheet buka.
@@ -442,8 +456,60 @@
 
   // Ketuk peta di luar sheet menutup sheet (cadangan satu tangan, 5.5). Ketuk marker tidak
   // sampai ke peta (Leaflet), jadi ganti gunung tidak menutup sheet.
-  peta.on("click", () => {
+  // Selama mode pilih titik, ketukan pertama menetapkan titik dan tidak menutup sheet.
+  peta.on("click", (e) => {
+    if (modePilih.pilih(e.latlng.wrap().lat, e.latlng.wrap().lng)) return;
     if (kendaliSheet.terbuka()) kendaliSheet.tutup(true);
+  });
+
+  // ---- Titik lokasi pengguna (M5) ----
+  // Posisi hanya di memori (jarak.js). Penanda digambar di layerGroup sendiri supaya tidak ikut
+  // terhapus saat klaster digambar ulang, dan tidak pernah menggeser atau memperbesar peta.
+  const lapisanLokasi = L.layerGroup().addTo(peta);
+  const warnaGaris = getComputedStyle(document.documentElement).getPropertyValue("--warna-zaitun-900").trim() || "#1D2114";
+
+  function gambarTitikLokasi(posisi, asal) {
+    lapisanLokasi.clearLayers();
+    if (!posisi) return;
+    L.circleMarker([posisi.lat, posisi.lon], {
+      radius: 8,
+      fillColor: "#FFFFFF",
+      fillOpacity: 1,
+      color: warnaGaris,
+      weight: 4,
+      interactive: false,
+    })
+      .bindTooltip(asal === "manual" ? "Titik pilihanmu" : "Lokasimu", { permanent: true, direction: "top", offset: [0, -8], className: "tooltip-lokasi t-kecil" })
+      .addTo(lapisanLokasi);
+  }
+
+  // Tampilan mode pilih titik: petunjuk di dekat atas peta dan kursor silang.
+  const elPetunjuk = document.getElementById("petunjuk-titik");
+  const elPetunjukTeks = document.getElementById("petunjuk-titik-teks");
+  const elPetunjukBatal = document.getElementById("petunjuk-titik-batal");
+
+  function tampilkanPetunjukPilih() {
+    // HP dan tablet: sheet ditutup sementara. Di PC panel tetap tampil.
+    kendaliSheet.tutup(false);
+    peta.getContainer().classList.add("mode-pilih-titik");
+    elPetunjukTeks.textContent = "Ketuk peta untuk menandai lokasimu";
+    elPetunjuk.hidden = false;
+    elPetunjukBatal.focus();
+  }
+
+  // kunci: gunung yang Detailnya dibuka lagi (titik terpilih, Batal, atau Esc), null kalau tidak.
+  function akhiriPetunjukPilih(kunci) {
+    peta.getContainer().classList.remove("mode-pilih-titik");
+    elPetunjukTeks.textContent = "";
+    elPetunjuk.hidden = true;
+    if (!kunci) return;
+    const t = titikGunung.find((x) => kunciGunung(x.gunung) === kunci);
+    if (t && !(layarPc.matches && panel.detailTerbuka())) bukaGunung(t);
+  }
+
+  elPetunjukBatal.addEventListener("click", () => modePilih.batal());
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && modePilih.aktif()) modePilih.batal();
   });
 
 

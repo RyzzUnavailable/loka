@@ -1751,7 +1751,18 @@ body {
 .jarak__catatan {
   margin-top: var(--jarak-8);
   color: var(--warna-teks-redup);
-  font-weight: normal;
+}
+
+.jarak__asal {
+  margin: 0;
+  color: var(--warna-teks-redup);
+}
+
+.jarak__aksi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--jarak-8);
 }
 
 .jarak__aksi:not(:empty) {
@@ -2182,6 +2193,12 @@ body {
 }
 
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  /* Petunjuk mode pilih titik: di area peta, di kanan panel kiri. */
+  .petunjuk-titik {
+    left: calc(var(--jarak-tepi) + var(--lebar-panel) + var(--jarak-16));
+    margin: 0;
+  }
+
   /* Panel: x 24, y 88 (24 + 48 + 16), lebar 400, sampai 16 di atas strip. Tinggi ikut area peta:
      624 (1024x768), 656 (1280x800), 756 (1440x900). Lapis sama dengan sheet. */
   .panel-gunung {
@@ -2558,4 +2575,54 @@ body {
 .rekomendasi__lama {
   margin: var(--jarak-16) 0 0;
   color: var(--warna-teks-redup);
+}
+
+/* Mode pilih titik lokasi: petunjuk di dekat atas peta (di bawah plakat), tombol Batal 48. */
+.petunjuk-titik {
+  position: absolute;
+  top: calc(var(--jarak-tepi) + var(--jarak-56));
+  left: var(--jarak-tepi);
+  right: var(--jarak-tepi);
+  z-index: var(--z-popover);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jarak-16);
+  max-width: var(--lebar-panel);
+  min-height: var(--jarak-48);
+  margin: 0 auto;
+  padding: var(--jarak-8) var(--jarak-8) var(--jarak-8) var(--jarak-16);
+  background: var(--warna-permukaan-dasar);
+  color: var(--warna-teks-utama);
+  border-radius: var(--radius-16);
+  box-shadow: var(--bayang-1);
+}
+
+.petunjuk-titik[hidden] {
+  display: none;
+}
+
+.petunjuk-titik__teks {
+  margin: 0;
+}
+
+.petunjuk-titik__batal {
+  flex: none;
+  padding: 0 var(--jarak-16);
+}
+
+.leaflet-container.mode-pilih-titik,
+.leaflet-container.mode-pilih-titik.leaflet-grab {
+  cursor: crosshair;
+}
+
+/* Tooltip penanda lokasi pengguna: netral, bukan warna level. */
+.tooltip-lokasi {
+  min-height: var(--jarak-24);
+  padding: 0 var(--jarak-8);
+  background: var(--warna-permukaan-dasar);
+  color: var(--warna-teks-utama);
+  border: 1px solid var(--warna-garis-kuat);
+  border-radius: var(--radius-8);
+  box-shadow: none;
 }

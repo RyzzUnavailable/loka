@@ -7,6 +7,8 @@
 //      hilang saat halaman dimuat ulang atau saat "Hapus data saya" dipilih.
 //
 // Lokasi hanya diminta saat pengguna mengetuk tombol "Lihat jarak" (getCurrentPosition, sekali).
+// Kalau lokasi ditolak atau gagal, pengguna bisa memilih titik sendiri di peta (asal "manual").
+// Penanda di peta dan mode pilih titik digambar app.js lewat callback di bawah, bukan di sini.
 // Jarak hanya angka dan catatan. Tidak diberi warna level, tidak dibandingkan dengan zona atau
 // radius, dan tidak disertai penilaian apa pun. Semua teks lewat createElement dan textContent.
 // Parameter "dokumen" dan "geolokasi" diberikan dari luar supaya bisa dites di Node.
@@ -25,12 +27,16 @@
     label: "Jarak dari lokasimu",
     tombol: "Lihat jarak",
     ulang: "Coba lagi",
+    pilihTitik: "Pilih titik di peta",
+    ubahTitik: "Ubah titik",
+    asalGps: "Titik dari GPS",
+    asalManual: "Titik pilihanmu",
     memuat: "Mencari lokasi...",
     ditolak: "Izin lokasi ditolak. Aktifkan lewat pengaturan browser jika ingin melihat jarak.",
     tidakTersedia: "Lokasi tidak tersedia saat ini.",
     tidakDidukung: "Browser ini tidak mendukung lokasi.",
     tidakTerhitung: "Jarak tidak dapat dihitung.",
-    catatan: "Jarak garis lurus dari lokasimu ke titik gunung. Bukan tingkat bahaya.",
+    catatan: "Jarak garis lurus dari titik lokasimu ke titik gunung. Bukan tingkat bahaya.",
     dihapus: "Data lokal LOKA di browser ini sudah dihapus. LOKA tidak menyimpan lokasi atau data pribadi di server.",
   };
 
@@ -87,9 +93,12 @@
 
   // ---- Pengendali ----
   // geolokasi: navigator.geolocation (boleh undefined kalau browser tidak mendukung).
+  // saatPosisiBerubah(posisi, asal): posisi { lat, lon } atau null, asal "gps" | "manual" | null.
+  //   Dipanggil saat posisi diketahui, diganti, atau dihapus.
+  // saatPilihTitik(gunung): tombol "Pilih titik di peta" atau "Ubah titik" diketuk (app.js memulai mode pilih).
   // Keadaan: awal | memuat | berhasil | ditolak | tidak-tersedia | tidak-didukung.
-  function buatPengendali({ geolokasi } = {}) {
-    let posisi = null; // { lat, lon }, hanya di memori
+  function buatPengendali({ geolokasi, saatPosisiBerubah, saatPilihTitik } = {}) {
+    let posisi = null; // { lat, lon, asal }, hanya di memori
     let keadaan = "awal";
     let nomor = 0; // jawaban lokasi yang basi (sebelum hapus) diabaikan
     const baris = new Set(); // fungsi penyegar tiap baris yang sedang tampil
@@ -107,6 +116,12 @@
       segarkan();
     }
 
+    function kabari() {
+      if (!saatPosisiBerubah) return;
+      if (posisi) saatPosisiBerubah({ lat: posisi.lat, lon: posisi.lon }, posisi.asal);
+      else saatPosisiBerubah(null, null);
+    }
+
     function minta() {
       if (keadaan === "memuat" || posisi) return;
       if (!geolokasi || typeof geolokasi.getCurrentPosition !== "function") {
@@ -122,8 +137,9 @@
           atur("tidak-tersedia");
           return;
         }
-        posisi = { lat: c.latitude, lon: c.longitude };
+        posisi = { lat: c.latitude, lon: c.longitude, asal: "gps" };
         atur("berhasil");
+        kabari();
       };
       const gagal = (galat) => {
         if (saya !== nomor) return;
@@ -136,11 +152,23 @@
       }
     }
 
+    // Titik pilihan pengguna di peta. Mengganti posisi apa pun, juga membatalkan permintaan GPS yang masih jalan.
+    // Mengembalikan false kalau koordinat tidak valid.
+    function tetapkanManual(lat, lon) {
+      if (!lintangValid(lat) || !bujurValid(lon)) return false;
+      nomor++;
+      posisi = { lat, lon, asal: "manual" };
+      atur("berhasil");
+      kabari();
+      return true;
+    }
+
     // Lupakan posisi dan kembalikan semua baris ke keadaan awal.
     function hapus() {
       nomor++;
       posisi = null;
       atur("awal");
+      kabari();
     }
 
     // Tambah satu baris "Jarak dari lokasimu" ke <dl> bagian DATA (pola sama dengan baris lain).
@@ -170,6 +198,16 @@
         return b;
       }
 
+      function tombolPilih(teks) {
+        const b = el(dokumen, "button", "jarak__tombol tombol-sekunder dapat-ditekan t-isi-tebal", teks);
+        b.setAttribute("type", "button");
+        b.setAttribute("data-aksi", "pilih-titik");
+        b.addEventListener("click", () => {
+          if (saatPilihTitik) saatPilihTitik(g);
+        });
+        return b;
+      }
+
       function gambar() {
         kosongkan(status);
         kosongkan(tempatTombol);
@@ -180,15 +218,19 @@
           const teks = posisi ? teksJarak(hitungJarakKm(posisi.lat, posisi.lon, g.lat, g.lon)) : "";
           if (teks) {
             status.appendChild(el(dokumen, "p", "jarak__angka t-isi-tebal", teks));
+            status.appendChild(el(dokumen, "p", "jarak__asal t-kecil", posisi.asal === "manual" ? TEKS.asalManual : TEKS.asalGps));
             status.appendChild(el(dokumen, "p", "jarak__catatan t-kecil", TEKS.catatan));
+            tempatTombol.appendChild(tombolPilih(TEKS.ubahTitik));
           } else {
             status.appendChild(el(dokumen, "p", "jarak__pesan t-isi", TEKS.tidakTerhitung));
           }
         } else if (keadaan === "ditolak" || keadaan === "tidak-tersedia") {
           status.appendChild(el(dokumen, "p", "jarak__pesan t-isi", keadaan === "ditolak" ? TEKS.ditolak : TEKS.tidakTersedia));
           tempatTombol.appendChild(tombol(TEKS.ulang));
+          tempatTombol.appendChild(tombolPilih(TEKS.pilihTitik));
         } else if (keadaan === "tidak-didukung") {
           status.appendChild(el(dokumen, "p", "jarak__pesan t-isi", TEKS.tidakDidukung));
+          tempatTombol.appendChild(tombolPilih(TEKS.pilihTitik));
         } else {
           tempatTombol.appendChild(tombol(TEKS.tombol));
         }
@@ -199,8 +241,44 @@
       return barisEl;
     }
 
-    return { minta, hapus, pasangBaris, keadaan: () => keadaan, adaPosisi: () => posisi !== null };
+    return { minta, hapus, tetapkanManual, pasangBaris, keadaan: () => keadaan, adaPosisi: () => posisi !== null };
   }
 
-  return { TEKS, OPSI_LOKASI, hitungJarakKm, teksJarak, hapusPenyimpanan, buatPengendali };
+  // ---- Mode pilih titik ----
+  // Logika mode ada di sini (bisa dites di Node); app.js hanya memasang tampilan dan peta lewat callback.
+  //   pengendali  hasil buatPengendali (tetapkanManual dipanggil saat peta diketuk)
+  //   saatMulai() tutup Detail sementara dan tampilkan petunjuk
+  //   saatAkhir(kunci) sembunyikan petunjuk; kunci = gunung yang Detailnya dibuka lagi, atau null
+  function buatModePilih({ pengendali, saatMulai, saatAkhir }) {
+    let aktif = null; // { kunci } selama mode berjalan
+
+    function akhiri(bukaLagi) {
+      if (!aktif) return;
+      const { kunci } = aktif;
+      aktif = null;
+      saatAkhir(bukaLagi ? kunci : null);
+    }
+
+    return {
+      aktif: () => aktif !== null,
+      mulai(kunci) {
+        if (aktif) return;
+        aktif = { kunci };
+        saatMulai();
+      },
+      // Ketukan peta. Mengembalikan true kalau ketukan dipakai mode (pemanggil tidak boleh menutup sheet).
+      pilih(lat, lon) {
+        if (!aktif) return false;
+        pengendali.tetapkanManual(lat, lon);
+        akhiri(true);
+        return true;
+      },
+      // Batal atau Esc: posisi tidak berubah. bukaLagi false dipakai "Hapus data saya" (tanpa membuka Detail).
+      batal(bukaLagi = true) {
+        akhiri(bukaLagi);
+      },
+    };
+  }
+
+  return { TEKS, OPSI_LOKASI, buatModePilih, hitungJarakKm, teksJarak, hapusPenyimpanan, buatPengendali };
 });

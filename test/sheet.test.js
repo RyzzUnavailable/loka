@@ -495,7 +495,7 @@ const app = fs.readFileSync(path.join(__dirname, "..", "public", "app.js"), "utf
 
 test("app.js: ketuk marker membuka sheet, ketuk peta menutup, marker terpilih selama sheet terbuka", () => {
   assert.match(app, /marker\.on\("click",\s*\(\)\s*=>\s*bukaGunung\(t\)\)/);
-  assert.match(app, /peta\.on\("click",\s*\(\)\s*=>\s*\{\s*if \(kendaliSheet\.terbuka\(\)\) kendaliSheet\.tutup\(true\);/);
+  assert.match(app, /peta\.on\("click",\s*\(e\)\s*=>\s*\{[\s\S]*?if \(kendaliSheet\.terbuka\(\)\) kendaliSheet\.tutup\(true\);/);
   assert.match(app, /saatTutup:\s*\(\)\s*=>\s*pilihMarker\(null\)/, "marker dilepas saat sheet ditutup");
   assert.match(app, /Tampilan\.buatIsiMarkerTerpilih\(document, g\)/, "label nama di marker terpilih");
   assert.match(app, /saatBukaSheet:\s*tutupSheetGunung/);
