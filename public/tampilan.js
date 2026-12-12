@@ -30,16 +30,16 @@
 
   // Lingkaran angka level. Warna dari kelas CSS, angka selalu tertulis.
   function buatPenanda(dokumen, level, kecil) {
-    return el(dokumen, "span", "penanda penanda-" + level + (kecil ? " penanda-kecil" : ""), String(level));
+    return el(dokumen, "span", "penanda penanda-" + level + " t-angka" + (kecil ? " penanda-kecil" : ""), String(level));
   }
 
   function buatIsiMarker(dokumen, level) {
-    return el(dokumen, "div", "penanda penanda-" + level, String(level));
+    return el(dokumen, "div", "penanda penanda-" + level + " t-angka", String(level));
   }
 
   function tambahBaris(dokumen, dl, label, nilai) {
-    dl.appendChild(el(dokumen, "dt", "", label));
-    const dd = el(dokumen, "dd", "");
+    dl.appendChild(el(dokumen, "dt", "t-kecil", label));
+    const dd = el(dokumen, "dd", "t-isi-tebal");
     if (typeof nilai === "string") dd.textContent = nilai;
     else dd.appendChild(nilai);
     dl.appendChild(dd);
@@ -48,7 +48,7 @@
   // Isi popup satu gunung. konteks: { waktuWib: string | null }
   function buatPopup(dokumen, gunung, konteks) {
     const akar = el(dokumen, "div", "popup");
-    akar.appendChild(el(dokumen, "h2", "popup-nama", gunung.nama));
+    akar.appendChild(el(dokumen, "h2", "popup-nama t-judul", gunung.nama));
 
     const dl = el(dokumen, "dl", "popup-rinci");
     tambahBaris(dokumen, dl, "Kabupaten", gunung.kabupaten);
@@ -66,7 +66,7 @@
       el(
         dokumen,
         "p",
-        "popup-sumber",
+        "popup-sumber t-catatan",
         "Sumber: MAGMA Indonesia, PVMBG. Diambil: " + waktu + ". Bukan kanal peringatan resmi PVMBG."
       )
     );
@@ -82,14 +82,14 @@
     akar.setAttribute("role", "list");
     for (const level of Gunung.DAFTAR_LEVEL) {
       const jumlah = hitung && hitung[level] ? hitung[level] : 0;
-      const item = el(dokumen, "div", "legenda-item" + (jumlah === 0 ? " legenda-kosong" : ""));
+      const item = el(dokumen, "div", "legenda-item t-label" + (jumlah === 0 ? " legenda-kosong" : ""));
       item.setAttribute("role", "listitem");
       item.appendChild(buatPenanda(dokumen, level, true));
       const pendek = el(dokumen, "span", "legenda-pendek", Gunung.namaPendek(level));
       pendek.setAttribute("aria-hidden", "true");
       item.appendChild(pendek);
       item.appendChild(el(dokumen, "span", "legenda-label", Gunung.labelLevel(level)));
-      item.appendChild(el(dokumen, "span", "legenda-jumlah", String(jumlah)));
+      item.appendChild(el(dokumen, "span", "legenda-jumlah t-angka", String(jumlah)));
       akar.appendChild(item);
     }
     return akar;

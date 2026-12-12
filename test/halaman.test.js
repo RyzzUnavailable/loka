@@ -351,12 +351,14 @@ test("penanda: 24px di zoom jauh hanya untuk penanda peta, 32px bawaan, warna le
   assert.match(app, /classList\.toggle\("zoom-jauh",\s*Tampilan\.penandaKecil\(peta\.getZoom\(\)\)\)/);
 });
 
-test("font: legenda HP 2x2 huruf 14px (tidak mengecilkan huruf), font ikut token, tombol tutup popup tidak jatuh ke font sistem", () => {
+test("font: legenda HP 2x2 memakai kelas .t-label (14px), font ikut token, tombol tutup popup tidak jatuh ke font sistem", () => {
   const legenda = aturan(".legenda");
   assert.match(legenda, /grid-template-columns:\s*repeat\(2,\s*max-content\);/, "HP: 2x2");
   const item = aturan(".legenda-item");
-  assert.match(item, /font-size:\s*14px/, "label legenda 14px, gaya label");
-  assert.match(item, /font-weight:\s*400/);
+  const tampilan = tanpaKomentar(baca("tampilan.js"));
+  assert.match(tampilan, /"legenda-item t-label"/, "label legenda memakai gaya label 14/16/600");
+  assert.match(tampilan, /"legenda-jumlah t-angka"/, "jumlah di legenda memakai gaya angka");
+  assert.doesNotMatch(item, /font-size|font-weight|line-height/, "ukuran dan bobot dari kelas .t-label, bukan style.css");
   assert.match(item, /padding:\s*0 8px;/, "padding 8 kiri dan kanan supaya Level I tiga digit muat di 360px");
   assert.match(aturan(".legenda-pendek"), /white-space:\s*nowrap/, "nama pendek tidak pecah jadi dua baris");
   const label = aturan(".legenda-label");
@@ -417,14 +419,18 @@ test("popup: padding 16 di wrapper (bukan margin isi), tombol tutup sejajar judu
   assert.match(tutup, /right:\s*8px/);
   assert.match(tutup, /width:\s*var\(--sentuh\)/);
   assert.match(tutup, /height:\s*var\(--sentuh\)/);
-  // Pusat tombol 8 + 24 = 32 = padding 16 + setengah baris judul (32 / 2).
-  assert.match(aturan(".popup-nama"), /line-height:\s*32px/);
+  // Pusat tombol 8 + 24 = 32 = padding 16 + setengah baris judul (32 / 2). Baris judul 32
+  // berasal dari kelas .t-judul (24/32 di basis 360).
+  const tampilan = tanpaKomentar(baca("tampilan.js"));
+  assert.match(tampilan, /"popup-nama t-judul"/);
+  assert.doesNotMatch(aturan(".popup-nama"), /font-size|line-height/, "ukuran judul dari kelas, bukan style.css");
   assert.match(aturan(".popup-nama"), /padding-right:\s*40px/, "judul tidak tertimpa tombol (8 + 48 - 16)");
 
   const sumber = aturan(".popup .popup-sumber");
   assert.ok(sumber, "dua kelas supaya menang atas .leaflet-popup-content p");
   assert.match(sumber, /margin:\s*8px 0 0/);
-  assert.match(sumber, /font-size:\s*12px/);
+  assert.match(tampilan, /"popup-sumber t-catatan"/, "catatan sumber memakai gaya catatan 12/16");
+  assert.match(sumber, /font-variant-numeric:\s*tabular-nums/, "waktu di catatan sumber memakai angka tabular");
 
   const app = tanpaKomentar(baca("app.js"));
   assert.match(app, /maxWidth:\s*255/, "255 + 1 (tambahan Leaflet) + padding 32 = 288");

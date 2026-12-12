@@ -227,9 +227,6 @@ body {
   border: 1px solid var(--garis);
   border-radius: var(--sudut-bulat);
   box-shadow: var(--bayang-1);
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 16px;
   font-variant-numeric: tabular-nums;
   pointer-events: auto;
 }
@@ -250,11 +247,6 @@ body {
   white-space: nowrap;
 }
 
-.legenda-jumlah {
-  font-weight: 800;
-  font-size: 14px;
-}
-
 .legenda-kosong .legenda-label,
 .legenda-kosong .legenda-jumlah {
   color: var(--teks-redup);
@@ -271,15 +263,11 @@ body {
   border: 2px solid var(--permukaan);
   border-radius: var(--sudut-bulat);
   box-shadow: var(--bayang-1);
-  font-size: 16px;
-  font-weight: 800;
-  line-height: 1;
 }
 
 .penanda-kecil {
   width: 24px;
   height: 24px;
-  font-size: 14px;
 }
 
 .penanda-1 { background: var(--level-1); color: var(--level-1-teks); }
@@ -287,12 +275,11 @@ body {
 .penanda-3 { background: var(--level-3); color: var(--level-3-teks); }
 .penanda-4 { background: var(--level-4); color: var(--level-4-teks); }
 
-/* Zoom jauh: penanda di peta 24px (angka 14px) supaya tidak saling menutupi. Hanya
-   penanda di peta, bukan legenda atau popup. Ukuran penuh 32px dari zoom 8. */
+/* Zoom jauh: penanda di peta 24px supaya tidak saling menutupi. Hanya penanda di peta,
+   bukan legenda atau popup. Ukuran penuh 32px dari zoom 8. Angka tetap .t-angka. */
 .zoom-jauh .wadah-penanda .penanda {
   width: 24px;
   height: 24px;
-  font-size: 14px;
 }
 
 /* Wadah ikon Leaflet: area ketuk 48px, lingkaran 32px di tengah */
@@ -342,7 +329,8 @@ body {
   background: var(--permukaan);
   color: var(--teks);
   border-bottom: 1px solid var(--garis);
-  font: 500 24px/1 var(--font-sans);
+  /* Tanda + dan - adalah ikon, bukan teks, jadi tidak memakai kelas .t-*. */
+  font: 400 24px/1 var(--font-sans);
   transition: background-color var(--gerak-tekan) var(--gerak-ease);
 }
 
@@ -394,8 +382,6 @@ body {
 .leaflet-popup-content {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 24px;
 }
 
 /* Tombol tutup: area ketuk 48px. Pusatnya (8 + 24 = 32) sejajar dengan pusat baris
@@ -426,9 +412,6 @@ body {
 .popup-nama {
   margin: 0 0 8px;
   padding-right: 40px;
-  font-size: 20px;
-  font-weight: 800;
-  line-height: 32px;
   text-wrap: balance;
 }
 
@@ -437,8 +420,6 @@ body {
   grid-template-columns: auto 1fr;
   gap: 8px 16px;
   margin: 0;
-  font-size: 14px;
-  line-height: 24px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -463,9 +444,8 @@ body {
   margin: 8px 0 0;
   padding-top: 8px;
   border-top: 1px solid var(--garis);
-  font-size: 12px;
-  line-height: 16px;
   color: var(--teks-redup);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Bilah info di bawah peta */
@@ -562,7 +542,7 @@ body {
   border: 1px solid var(--garis);
   border-radius: var(--sudut-bulat);
   box-shadow: var(--bayang-1);
-  font: 500 14px/16px var(--font-sans);
+  font-family: var(--font-sans);
   cursor: pointer;
   transition: transform var(--gerak-tekan) var(--gerak-ease);
 }
@@ -659,10 +639,6 @@ body {
 
 .sheet-judul {
   margin: 0;
-  font-size: 24px;
-  font-weight: 800;
-  line-height: 32px;
-  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
@@ -719,7 +695,7 @@ body {
   color: var(--teks);
   border: 1px solid var(--garis-tegas);
   border-radius: var(--sudut-16);
-  font: 400 14px/24px var(--font-sans);
+  font-family: var(--font-sans);
   text-align: left;
   cursor: pointer;
   transition: transform var(--gerak-tekan) var(--gerak-ease), background-color var(--gerak-tekan) var(--gerak-ease);
@@ -745,14 +721,7 @@ body {
   transform: none;
 }
 
-.menu-nama {
-  font-size: 20px;
-  font-weight: 800;
-  line-height: 32px;
-}
-
 .menu-sub {
-  font-weight: 400;
   color: var(--utama);
 }
 
@@ -770,9 +739,6 @@ body {
   color: var(--teks-redup);
   border: 1px solid var(--garis);
   border-radius: var(--sudut-bulat);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 16px;
 }
 
 /* Gerak, satu set: tekan 120ms, popup 200ms, sheet 320ms. Legenda muncul dengan gaya

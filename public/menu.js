@@ -42,7 +42,7 @@
 
     // Kepala tidak ikut bergulir: judul di kiri, tombol tutup di kanan.
     const kepala = el(dokumen, "div", "sheet-kepala");
-    const judul = el(dokumen, "h2", "sheet-judul", "Menu");
+    const judul = el(dokumen, "h2", "sheet-judul t-judul", "Menu");
     judul.setAttribute("id", "menu-judul");
     kepala.appendChild(judul);
     const tombolTutup = el(dokumen, "button", "sheet-tutup", "×");
@@ -58,16 +58,16 @@
       const kartu = el(dokumen, "button", "menu-kartu");
       kartu.setAttribute("type", "button");
       kartu.setAttribute("data-fitur", fitur.id);
-      kartu.appendChild(el(dokumen, "span", "menu-nama", fitur.nama));
-      if (fitur.subjudul) kartu.appendChild(el(dokumen, "span", "menu-sub", fitur.subjudul));
-      kartu.appendChild(el(dokumen, "span", "menu-desk", fitur.deskripsi));
+      kartu.appendChild(el(dokumen, "span", "menu-nama t-subjudul", fitur.nama));
+      if (fitur.subjudul) kartu.appendChild(el(dokumen, "span", "menu-sub t-kecil", fitur.subjudul));
+      kartu.appendChild(el(dokumen, "span", "menu-desk t-kecil", fitur.deskripsi));
 
       if (fitur.aktif) {
         kartu.addEventListener("click", () => pilih(fitur.id));
       } else {
         // aria-disabled (bukan disabled): tetap bisa difokuskan dan terbaca "Segera".
         kartu.setAttribute("aria-disabled", "true");
-        kartu.appendChild(el(dokumen, "span", "chip-segera", "Segera"));
+        kartu.appendChild(el(dokumen, "span", "chip-segera t-catatan", "Segera"));
       }
       li.appendChild(kartu);
       ul.appendChild(li);

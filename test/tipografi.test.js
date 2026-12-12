@@ -133,3 +133,43 @@ test("tipografi: tanpa em-dash, dimuat setelah tokens.css dan sebelum style.css"
   assert.ok(i("tokens.css") >= 0 && i("tipografi.css") >= 0 && i("style.css") >= 0);
   assert.ok(i("tokens.css") < i("tipografi.css") && i("tipografi.css") < i("style.css"));
 });
+
+// ---- Pemasangan kelas ke elemen (P0 langkah 4b) ----
+
+const STYLE = fs.readFileSync(path.join(PUBLIC, "style.css"), "utf8").replace(/\r/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
+const bacaPublik = (n) => fs.readFileSync(path.join(PUBLIC, n), "utf8");
+
+// Kelas elemen -> kelas .t-* yang dipasang (sumber markup).
+const PASANGAN = [
+  ["tampilan.js", "legenda-item", "t-label"],
+  ["tampilan.js", "legenda-jumlah", "t-angka"],
+  ["tampilan.js", "popup-nama", "t-judul"],
+  ["tampilan.js", "popup-sumber", "t-catatan"],
+  ["menu.js", "sheet-judul", "t-judul"],
+  ["menu.js", "menu-nama", "t-subjudul"],
+  ["menu.js", "menu-sub", "t-kecil"],
+  ["menu.js", "menu-desk", "t-kecil"],
+  ["menu.js", "chip-segera", "t-catatan"],
+  ["index.html", "chip chip-menu", "t-isi-tebal"],
+];
+
+test("tipografi: elemen memakai kelas .t-* dan style.css tidak lagi mengatur ukuran atau bobotnya", () => {
+  for (const [berkas, kelas, t] of PASANGAN) {
+    assert.ok(bacaPublik(berkas).includes(`${kelas} ${t}`), `${kelas} di ${berkas} harus memakai ${t}`);
+    const utama = kelas.split(" ").pop();
+    for (const m of STYLE.matchAll(new RegExp(`(?:^|\\})([^{}]*\\.${utama}\\b[^{}]*)\\{([^}]*)\\}`, "g"))) {
+      assert.doesNotMatch(m[2], /font-size|font-weight|line-height|letter-spacing|font:\s*\d/, `${m[1].trim()} masih mengatur teks`);
+    }
+  }
+  const tampilan = bacaPublik("tampilan.js");
+  assert.match(tampilan, /"dt", "t-kecil"/, "label baris data di popup");
+  assert.match(tampilan, /"dd", "t-isi-tebal"/, "nilai data di popup");
+});
+
+test("tipografi: angka di penanda memakai .t-angka, tanpa bobot 500 atau 700 selain tulisan LOKA", () => {
+  const tampilan = bacaPublik("tampilan.js");
+  assert.equal((tampilan.match(/"penanda penanda-" \+ level \+ " t-angka"/g) || []).length, 2, "penanda legenda/popup dan marker peta");
+  const tanpaPengecualian = STYLE.replace(/\.merek\s*\{[^}]*\}/, "").replace(/@font-face\s*\{[^}]*\}/g, "");
+  assert.doesNotMatch(tanpaPengecualian, /font(?:-weight)?:\s*(?:500|700)\b/);
+  assert.doesNotMatch(STYLE, /\.penanda[^{]*\{[^}]*font-size/, "ukuran angka penanda dari .t-angka");
+});
