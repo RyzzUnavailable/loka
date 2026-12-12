@@ -40,6 +40,12 @@
         <div id="panel-detail" class="panel-detail" hidden></div>
       </aside>
 
+      <!-- Tombol sembunyikan atau tampilkan panel (hanya PC, CSS). Di luar <aside> supaya tetap terlihat saat panel tersembunyi.
+           Keadaan hanya di memori halaman (app.js), tidak disimpan. -->
+      <button id="panel-toggle" class="panel-toggle" type="button" aria-label="Sembunyikan panel gunung" aria-expanded="true" aria-controls="panel-gunung">
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+
       <!-- Scrim ada di dalam <main>, jadi tidak pernah menutupi strip sumber (di luar <main>). -->
       <button id="menu-scrim" class="scrim scrim-menu" type="button" aria-label="Tutup menu" tabindex="-1" hidden></button>
       <button id="sheet-scrim" class="scrim" type="button" aria-label="Tutup" tabindex="-1" hidden></button>

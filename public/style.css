@@ -2244,7 +2244,21 @@ body {
   display: none;
 }
 
+.panel-toggle {
+  display: none;
+}
+
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  /* Satu variabel untuk lebar panel terpakai: tepi 24 + panel 400 + jarak 16 = 440 saat terbuka, 0
+     saat tersembunyi. Bar fitur dan tombol toggle mengikutinya, jadi tidak ada angka berulang. */
+  .area-peta {
+    --lebar-panel-terpakai: calc(var(--jarak-tepi) + var(--lebar-panel) + var(--jarak-16));
+  }
+
+  .area-peta.panel-tersembunyi {
+    --lebar-panel-terpakai: 0px;
+  }
+
   /* Petunjuk mode pilih titik: di area peta, di kanan panel kiri. */
   .petunjuk-titik {
     left: calc(var(--jarak-tepi) + var(--lebar-panel) + var(--jarak-16));
@@ -2269,6 +2283,66 @@ body {
     color: var(--warna-teks-utama);
     border-radius: var(--radius-32);
     box-shadow: var(--bayang-1);
+    transition:
+      transform var(--gerak-panel) var(--kurva-standar),
+      visibility var(--gerak-panel) linear;
+  }
+
+  /* Tersembunyi: geser ke kiri sampai lepas dari layar. visibility hidden baru berlaku setelah
+     transisi (visibility ikut durasi transform), jadi isi panel tidak bisa difokus (atribut inert dipasang app.js seketika). */
+  .panel-tersembunyi .panel-gunung {
+    visibility: hidden;
+    transform: translateX(calc(-100% - var(--jarak-tepi)));
+  }
+
+  /* Tombol toggle 48: menempel di tepi kanan panel (x 424), sejajar bawah panel. Saat panel
+     tersembunyi pindah ke tepi kiri layar. Bawah dipilih supaya tidak menabrak popover legenda. */
+  .panel-toggle {
+    position: absolute;
+    bottom: var(--jarak-16);
+    left: 0;
+    z-index: var(--z-sheet);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--jarak-48);
+    height: var(--jarak-48);
+    margin: 0;
+    padding: 0;
+    background: var(--warna-permukaan-dasar);
+    color: var(--warna-zaitun-900);
+    border: 0;
+    border-radius: 0 var(--radius-16) var(--radius-16) 0;
+    box-shadow: var(--bayang-1);
+    cursor: pointer;
+    transform: translateX(max(0px, calc(var(--lebar-panel-terpakai) - var(--jarak-16))));
+    transition: transform var(--gerak-panel) var(--kurva-standar);
+  }
+
+  .panel-toggle svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform var(--gerak-panel) var(--kurva-standar);
+  }
+
+  .panel-tersembunyi .panel-toggle svg {
+    transform: rotate(180deg);
+  }
+
+  .panel-toggle:focus-visible {
+    outline: 2px solid var(--warna-fokus-cincin);
+    outline-offset: 2px;
+  }
+
+  [data-tier="penuh"] .panel-toggle {
+    box-shadow: var(--bayang-2);
+  }
+
+  [data-tier="hemat"] .panel-toggle {
+    box-shadow: inset 0 0 0 1px var(--warna-garis-kuat), var(--bayang-hemat);
   }
 
   [data-tier="penuh"] .panel-gunung {
@@ -2586,12 +2660,24 @@ body {
 
   /* Area peta = dari tepi kanan panel + 16 (x 440) sampai 24 dari tepi kanan layar. Bar fitur,
      pita data, sheet Segera, lisensi, dan gunung berada di tengah area itu (maksimal 400). */
-  .bar-fitur,
-  .pita-data,
   .toast,
   .sheet-gunung__lapis {
     left: calc(var(--jarak-tepi) + var(--lebar-panel) + var(--jarak-16));
     right: var(--jarak-tepi);
+  }
+
+  /* Pill fitur (dan pita data di atasnya): dasarnya di tengah layar penuh (left dan right sama),
+     lalu digeser setengah lebar panel terpakai: tengahnya jadi (440 + lebar) / 2 saat panel terbuka,
+     persis tengah area peta yang kelihatan, dan lebar / 2 saat tersembunyi. Pakai transform supaya
+     ikut transisi panel tanpa hitungan JS dan tanpa animasi layout. */
+  .bar-fitur,
+  .pita-data {
+    transform: translateX(calc(var(--lebar-panel-terpakai) / 2));
+    transition:
+      transform var(--gerak-panel) var(--kurva-standar),
+      opacity var(--gerak-popup) var(--kurva-keluar),
+      opacity var(--gerak-popup) var(--kurva-keluar),
+      visibility var(--gerak-popup) linear;
   }
 
   .sheet,

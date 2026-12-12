@@ -163,7 +163,7 @@ test("app.js: popup Leaflet diganti sheet gunung, tampilan awal memakai padding 
   assert.match(app, /marker\.on\("click",\s*\(\)\s*=>\s*bukaGunung\(t\)\)/, "ketuk marker membuka sheet");
   // Sejak panel kiri PC (15a): padding dibungkus paddingAwal() yang menambah panel di PC.
   assert.match(app, /fitBounds\([^;]*paddingAwal\(\)/, "tampilan awal memakai padding sesuai lebar layar dan panel");
-  assert.match(app, /paddingAwal = \(\) => Tampilan\.paddingTampilanAwal\(layarLebar\.matches, layarPc\.matches\)/);
+  assert.match(app, /paddingAwal = \(\) => Tampilan\.paddingTampilanAwal\(layarLebar\.matches, panelTampil\(\)\)/);
   assert.doesNotMatch(app, /paddingTopLeft:\s*\[16,\s*120\]/, "tidak boleh kembali ke padding tetap 120px");
   assert.match(app, /matchMedia\("\(min-width: 768px\)"\)/, "ambang lebar harus sama dengan CSS");
 });
@@ -490,7 +490,7 @@ test("gerak: satu set (tekan 120ms, popup 200ms, sheet 320ms) lewat token, tanpa
   for (const nilai of semua) {
     if (/^none\b/.test(nilai)) continue;
     assert.doesNotMatch(nilai, /\d+(?:\.\d+)?m?s\b/, `durasi mentah: ${nilai}`);
-    assert.match(nilai, /var\(--gerak-(?:tekan|popup|sheet-tutup|sheet|isi)\)/, `harus memakai token gerak: ${nilai}`);
+    assert.match(nilai, /var\(--gerak-(?:tekan|popup|sheet-tutup|sheet|isi|panel)\)/, `harus memakai token gerak: ${nilai}`);
   }
 
   // Popover legenda memakai durasi popup, sheet memakai durasi sheet.

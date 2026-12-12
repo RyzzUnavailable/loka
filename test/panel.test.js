@@ -358,9 +358,8 @@ test("CSS: semua aturan panel ada di media query PC, di luar itu hanya display n
   assert.equal(css.split(`@media ${KONDISI_PC} {`).length, 2, "tepat satu blok PC");
   const luar = css.replace(blokPc, "");
   const aturanLuar = aturan(luar).filter((a) => /\.panel-/.test(a.selektor));
-  assert.equal(aturanLuar.length, 1);
-  assert.equal(aturanLuar[0].selektor, ".panel-gunung");
-  assert.match(aturanLuar[0].isi, /^\s*display:\s*none;\s*$/);
+  assert.deepEqual(aturanLuar.map((a) => a.selektor), [".panel-gunung", ".panel-toggle"]);
+  for (const a of aturanLuar) assert.match(a.isi, /^\s*display:\s*none;\s*$/);
 });
 
 test("CSS: ukuran panel 400, x 24, y 88, 16 di atas strip, radius 32, padding 16, lapis sheet", () => {
@@ -453,11 +452,13 @@ test("CSS: tata letak PC menyertai panel (chip x 176 y 24, area peta x 440, teng
   assert.match(chip, /left: calc\(var\(--jarak-tepi\) \+ 136px \+ var\(--jarak-16\)\)/); // 24 + 136 + 16 = 176
   // Area peta: kiri 24 + 400 + 16 = 440, kanan 24.
   const area = /left: calc\(var\(--jarak-tepi\) \+ var\(--lebar-panel\) \+ var\(--jarak-16\)\);\s*right: var\(--jarak-tepi\)/;
-  for (const s of [".bar-fitur, .pita-data, .toast, .sheet-gunung__lapis", ".sheet, .sheet-segera"]) {
+  for (const s of [".toast, .sheet-gunung__lapis", ".sheet, .sheet-segera"]) {
     assert.match(aturanPc.find((a) => a.selektor === s).isi, area, `${s} dipusatkan di area peta`);
   }
   assert.match(isiAturan(".sheet, .sheet-segera"), /margin: 0 auto/);
   assert.match(isiAturan(".sheet, .sheet-segera"), /max-width: var\(--lebar-panel\)/);
+  // Bar fitur dan pita: tengah layar penuh digeser variabel lebar panel terpakai (panel-sembunyi.test.js).
+  assert.match(isiAturan(".bar-fitur, .pita-data"), /translateX\(calc\(var\(--lebar-panel-terpakai\) \/ 2\)\)/);
   // Zoom (kanan atas) dan menu utilitas tidak diubah di blok PC.
   assert.ok(!aturanPc.some((a) => /kontrol-zoom|menu-utilitas/.test(a.selektor)));
 });
@@ -499,7 +500,7 @@ test("app.js: daftar memakai data yang sama dengan marker, tanpa panggilan API b
 
 test("app.js: geser ke gunung dan tampilan awal memberi ruang untuk panel di PC", () => {
   assert.match(app, /layarPc\s*=\s*window\.matchMedia\("\(min-width: 1024px\) and \(hover: hover\) and \(pointer: fine\)"\)/);
-  assert.match(app, /const kiri = layarPc\.matches \? Tampilan\.PADDING_KIRI_PANEL : 0/);
+  assert.match(app, /const kiri = panelTampil\(\) \? Tampilan\.PADDING_KIRI_PANEL : 0/);
   assert.match(app, /L\.point\(kiri \+ \(kotakPeta\.width - kiri - kanan\) \/ 2/);
   assert.equal([...app.matchAll(/paddingAwal\(\)/g)].length, 2, "tampilan awal dan klaster");
 });

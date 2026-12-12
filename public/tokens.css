@@ -65,6 +65,7 @@
   --gerak-tekan: 120ms;  --gerak-isi: 120ms;  --gerak-popup: 200ms;
   --gerak-sheet: 320ms;  --gerak-sheet-tutup: 200ms;  --gerak-khas: 480ms;
   --gerak-khas-pan: 320ms;
+  --gerak-panel: 240ms;
   --kurva-standar: cubic-bezier(0.2, 0, 0, 1);
   --kurva-keluar: cubic-bezier(0.3, 0, 1, 1);
   --kurva-tekan: cubic-bezier(0.3, 0, 0.3, 1);
@@ -105,5 +106,6 @@
     --gerak-sheet-tutup: 0ms;
     --gerak-khas-pan: 0ms;
     --gerak-khas: 0ms;
+    --gerak-panel: 0ms;
   }
 }

@@ -195,7 +195,11 @@
   const layarLebar = window.matchMedia("(min-width: 768px)");
   // PC (21): panel kiri 400 permanen. Kondisi sama dengan blok PC di style.css.
   const layarPc = window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)");
-  const paddingAwal = () => Tampilan.paddingTampilanAwal(layarLebar.matches, layarPc.matches);
+  // Panel kiri PC bisa disembunyikan. Keadaannya hanya di memori halaman (tidak ditulis ke storage
+  // apa pun), awalnya terbuka. Tersembunyi berarti peta memakai lebar penuh untuk padding berikutnya.
+  let panelTerbuka = true;
+  const panelTampil = () => layarPc.matches && panelTerbuka;
+  const paddingAwal = () => Tampilan.paddingTampilanAwal(layarLebar.matches, panelTampil());
 
   // ---- Keadaan ----
   let payload = null; // balasan /api/gunung terakhir yang valid
@@ -301,7 +305,7 @@
     // Tanpa lapis (Detail di panel PC): batas bawah adalah atas bar fitur.
     const bawah = (lapis ? lapis.getBoundingClientRect().top : elBar.getBoundingClientRect().top) - kotakPeta.top;
     // PC: area peta ada di kanan panel (dari 440 sampai lebar dikurangi 24), bukan seluruh lebar.
-    const kiri = layarPc.matches ? Tampilan.PADDING_KIRI_PANEL : 0;
+    const kiri = panelTampil() ? Tampilan.PADDING_KIRI_PANEL : 0;
     const kanan = layarPc.matches ? Tampilan.TEPI_PC : 0;
     const tujuan = L.point(kiri + (kotakPeta.width - kiri - kanan) / 2, (atas + bawah) / 2);
     const titik = peta.latLngToContainerPoint([terpilih.gunung.lat, terpilih.gunung.lon]).subtract([0, PUSAT_VISUAL_TERPILIH]);
@@ -392,6 +396,20 @@
     muatUlang: () => muat(),
   });
 
+  // Sembunyikan atau tampilkan panel kiri. Hanya mengubah kelas, inert, dan atribut tombol: peta tidak
+  // di-zoom atau di-fit ulang, dan ukuran peta tidak berubah, jadi invalidateSize tidak perlu.
+  const elAreaPeta = document.querySelector(".area-peta");
+  const elPanelKiri = document.getElementById("panel-gunung");
+  const elPanelToggle = document.getElementById("panel-toggle");
+  function aturPanelTerbuka(terbuka) {
+    panelTerbuka = terbuka;
+    elAreaPeta.classList.toggle("panel-tersembunyi", !terbuka);
+    elPanelKiri.toggleAttribute("inert", !terbuka);
+    elPanelToggle.setAttribute("aria-expanded", String(terbuka));
+    elPanelToggle.setAttribute("aria-label", terbuka ? "Sembunyikan panel gunung" : "Tampilkan panel gunung");
+  }
+  elPanelToggle.addEventListener("click", () => aturPanelTerbuka(!panelTerbuka));
+
   // penuhDulu: Detail langsung berbentuk penuh (dipakai setelah mode pilih titik, supaya jarak terlihat).
   function bukaGunung(t, penuhDulu = false) {
     // Selama mode pilih titik, ketuk marker gunung diabaikan.
@@ -402,6 +420,7 @@
       kendaliMenu.tutupMenu(false);
       kendaliMenu.tutupSheet(false);
       legenda.tutup(false);
+      aturPanelTerbuka(true); // panel tersembunyi muncul dulu supaya fokus ke detail bisa masuk
       panel.tampilkanDetail(t.gunung);
       geserKeGunung(null, null);
       return;
