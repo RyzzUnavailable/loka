@@ -26,12 +26,15 @@
     if (kendaliSheet) kendaliSheet.tutup(false);
   };
 
-  // Jarak ke gunung (jarak.js). Posisi pengguna hanya di memori halaman ini. Lokasi diminta saat
+  // Jarak ke gunung (jarak.js). Titik GPS hanya di memori halaman ini dan tidak pernah disimpan.
+  // Titik manual disimpan di perangkat (kunci "loka-titik-manual") dan dipulihkan saat halaman dibuka.
+  // Lokasi diminta saat
   // halaman dibuka hanya kalau izin sudah "granted" (satu kali), atau saat "Lihat jarak" dan
   // "Lokasiku" diketuk. Izin lain: tidak meminta apa pun.
   // Penanda di peta dan mode pilih titik ada di bagian "Titik lokasi pengguna" di bawah (fungsi hoisted).
   const kendaliJarak = window.Jarak.buatPengendali({
     geolokasi: navigator.geolocation,
+    penyimpanan: () => ambilPenyimpanan("localStorage"),
     saatPosisiBerubah: (posisi, asal) => gambarTitikLokasi(posisi, asal),
     saatPilihTitik: (g) => modePilih.mulai(kunciGunung(g)),
     saatGeser: (posisi) => geserKeLokasi(posisi),
@@ -40,6 +43,8 @@
       petunjukGagal = true;
       modePilih.mulai(null);
     },
+    saatGpsGagal: () => toast.tampilkan(window.Jarak.TEKS.lokasiTidakAda),
+    saatManualTersimpan: () => toast.tampilkan(window.Jarak.TEKS.manualTersimpan),
   });
   // Mode pilih titik (logika di jarak.js). Tampilannya ada di bagian "Titik lokasi pengguna" di bawah.
   const modePilih = window.Jarak.buatModePilih({
@@ -75,7 +80,8 @@
       if (terbuka) tutupSheetGunung();
     },
     saatBukaSheet: tutupSheetGunung,
-    // "Hapus data saya": lupakan posisi, hapus kunci LOKA di penyimpanan browser, lalu beri tahu.
+    // "Hapus data saya": lupakan posisi (termasuk titik manual yang tersimpan), hapus kunci LOKA
+    // di penyimpanan browser, lalu beri tahu.
     // Cache shell dan cache API (data publik) dan service worker tidak disentuh.
     saatHapusData: () => {
       modePilih.batal(false);
@@ -491,7 +497,7 @@
   });
 
   // ---- Titik lokasi pengguna (M5) ----
-  // Posisi hanya di memori (jarak.js). Penanda digambar di layerGroup sendiri supaya tidak ikut
+  // Posisi hidup di memori (jarak.js); hanya titik manual yang disimpan di perangkat. Penanda digambar di layerGroup sendiri supaya tidak ikut
   // terhapus saat klaster digambar ulang, dan tidak pernah menggeser atau memperbesar peta.
   const lapisanLokasi = L.layerGroup().addTo(peta);
   const warnaGaris = getComputedStyle(document.documentElement).getPropertyValue("--warna-zaitun-900").trim() || "#1D2114";
@@ -512,7 +518,7 @@
   const PADDING_POPUP_ATAS_KIRI = [16, 96];
   const PADDING_POPUP_BAWAH_KANAN = [16, 96];
 
-  // Isi popup titik: DOM dengan textContent. GPS: tips dan "Pilih titik manual". Manual: hanya "Ubah titik".
+  // Isi popup titik: DOM dengan textContent. GPS: tips dan "Pilih titik manual". Manual: "Ubah titik" dan "Pakai GPS".
   function isiPopupLokasi(gps) {
     const wadah = document.createElement("div");
     wadah.className = "lokasi-tips__isi";
@@ -531,6 +537,17 @@
       if (!modePilih.aktif()) modePilih.mulai(null);
     });
     wadah.appendChild(tombol);
+    if (!gps) {
+      const tombolGps = document.createElement("button");
+      tombolGps.type = "button";
+      tombolGps.className = "lokasi-tips__tombol tombol-sekunder dapat-ditekan t-kecil";
+      tombolGps.textContent = window.Jarak.TEKS.pakaiGps;
+      tombolGps.addEventListener("click", () => {
+        peta.closePopup();
+        kendaliJarak.pakaiGps();
+      });
+      wadah.appendChild(tombolGps);
+    }
     return wadah;
   }
 
@@ -624,12 +641,15 @@
 
   // Lokasi otomatis ditunda: setelah tile peta selesai dimuat pertama kali, lewat idle (jarak.js).
   // Hanya kalau izin lokasi sudah "granted", minta satu kali. Lainnya tidak meminta apa pun.
-  lapisanTile.once("load", () => {
-    window.Jarak.jadwalkanOtomatis(kendaliJarak, navigator.permissions, {
-      requestIdleCallback: window.requestIdleCallback ? window.requestIdleCallback.bind(window) : undefined,
-      setTimeout: window.setTimeout.bind(window),
+  // Titik manual yang tersimpan dipulihkan lebih dulu dan lebih diutamakan: lokasi otomatis tidak dijadwalkan.
+  if (!kendaliJarak.pulihkan()) {
+    lapisanTile.once("load", () => {
+      window.Jarak.jadwalkanOtomatis(kendaliJarak, navigator.permissions, {
+        requestIdleCallback: window.requestIdleCallback ? window.requestIdleCallback.bind(window) : undefined,
+        setTimeout: window.setTimeout.bind(window),
+      });
     });
-  });
+  }
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && modePilih.aktif()) modePilih.batal();
   });

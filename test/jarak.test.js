@@ -181,7 +181,7 @@ test("pindah gunung memakai posisi memori, lokasi tidak diminta lagi", () => {
   assert.notEqual(b.dl.cariKelas("jarak__angka")[0].textContent, a.dl.cariKelas("jarak__angka")[0].textContent);
 });
 
-test("posisi tidak pernah ditulis ke storage dan koordinat tidak dikirim lewat jaringan", () => {
+test("tanpa penyimpanan diberikan, posisi tidak menyentuh storage global dan koordinat tidak dikirim lewat jaringan", () => {
   const dilarang = ["localStorage", "sessionStorage", "indexedDB", "caches", "XMLHttpRequest", "Image", "WebSocket"];
   const asli = new Map(dilarang.concat(["fetch"]).map((n) => [n, Object.getOwnPropertyDescriptor(globalThis, n)]));
   const jaringan = [];
@@ -204,7 +204,7 @@ test("posisi tidak pernah ditulis ke storage dan koordinat tidak dikirim lewat j
   }
 });
 
-test("jarak.js: tanpa innerHTML, storage, cookie, jaringan, watchPosition, log; hanya getCurrentPosition", () => {
+test("jarak.js: tanpa innerHTML, storage global, cookie, jaringan, watchPosition, log; hanya getCurrentPosition", () => {
   const kode = tanpaKomentar(baca("jarak.js"));
   assert.doesNotMatch(kode, /innerHTML|outerHTML|insertAdjacentHTML|localStorage|sessionStorage|cookie|indexedDB|\bcaches\b|fetch|XMLHttpRequest|sendBeacon|\bImage\b|WebSocket|watchPosition|console\./);
   assert.match(kode, /getCurrentPosition/);
@@ -328,11 +328,11 @@ test("app.js: lokasi tidak diminta otomatis, 'Hapus data saya' tersambung, tanpa
   assert.ok(!fs.existsSync(path.join(__dirname, "..", "src", "jarak.js")));
 });
 
-test("index.html dan sw.js: jarak.js dimuat sebelum sheet.js, ada di shell, versi 10", () => {
+test("index.html dan sw.js: jarak.js dimuat sebelum sheet.js, ada di shell, versi 11", () => {
   const html = baca("index.html");
   assert.ok(html.indexOf('src="jarak.js"') > -1 && html.indexOf('src="jarak.js"') < html.indexOf('src="sheet.js"'));
   assert.ok(SW.ASET_SHELL.includes("/jarak.js"));
-  assert.equal(SW.VERSI, "10");
+  assert.equal(SW.VERSI, "11");
 });
 
 test("css jarak: kelipatan 8px dan fokus terlihat", () => {
@@ -485,7 +485,7 @@ test("Hapus data saya: penanda dibuang, mode pilih dibatalkan tanpa membuka Deta
   assert.match(app, /saatHapusData: \(\) => \{\s*modePilih\.batal\(false\);\s*kendaliJarak\.hapus\(\);/);
 });
 
-test("titik manual tidak pernah masuk storage atau fetch; koordinat tidak valid ditolak", () => {
+test("titik manual tanpa penyimpanan diberikan tidak menyentuh storage global atau fetch; koordinat tidak valid ditolak", () => {
   const dilarang = ["localStorage", "sessionStorage", "indexedDB", "caches", "XMLHttpRequest", "Image", "WebSocket"];
   const asli = new Map(dilarang.concat(["fetch"]).map((n) => [n, Object.getOwnPropertyDescriptor(globalThis, n)]));
   const jaringan = [];
@@ -752,14 +752,13 @@ test("Lokasiku: berhasil menggeser, gagal atau ditolak memicu mode pilih titik, 
   assert.equal(catatan.gagal, 2);
 });
 
-test("Lokasiku gagal saat titik manual ada: titik manual dan baris jarak tidak berubah", () => {
+test("Lokasiku saat titik manual ada: GPS tidak diminta, titik manual dan baris jarak tidak berubah", () => {
   const { geolokasi, kendali, baru } = siapkanM5();
   const b = baru();
   kendali.tetapkanManual(-7.2, 110.2);
   const sebelum = b.dl.textContent;
   kendali.lokasiku();
-  assert.equal(b.dl.textContent, sebelum);
-  geolokasi.galat(2);
+  assert.equal(geolokasi.panggilan.length, 0);
   assert.equal(b.dl.textContent, sebelum);
   assert.equal(kendali.keadaan(), "berhasil");
 });
@@ -774,7 +773,7 @@ test("tips 'Titik kurang pas?' dan tombol 'Pilih titik manual' hanya untuk titik
   assert.equal(mode.aktif(), true);
   mode.pilih(-7.2, 110.2);
   assert.equal(b.dl.cariKelas("jarak__tips").length, 0);
-  assert.deepEqual(b.dl.cariTag("button").map((x) => x.textContent), ["Ubah titik"]);
+  assert.deepEqual(b.dl.cariTag("button").map((x) => x.textContent), ["Ubah titik", "Pakai GPS"]);
   kendali.hapus();
 });
 
@@ -785,4 +784,252 @@ test("hapus data: titik dan akurasi dilupakan (penanda menerima null)", () => {
   kendali.hapus();
   assert.deepEqual(penanda[penanda.length - 1], [null, null]);
   assert.equal(kendali.adaPosisi(), false);
+});
+
+// ---- Titik manual tersimpan di perangkat, Lokasiku tidak menimpanya ----
+
+// Penyimpanan palsu: mencatat semua tulisan dan hapusan.
+function simpananPalsu(awal = {}) {
+  const data = new Map(Object.entries(awal));
+  const s = {
+    data,
+    tulis: [],
+    hapus: [],
+    getItem: (k) => (data.has(k) ? data.get(k) : null),
+    setItem: (k, v) => { s.tulis.push([k, v]); data.set(k, String(v)); },
+    removeItem: (k) => { s.hapus.push(k); data.delete(k); },
+  };
+  return s;
+}
+
+function siapkanSimpan(awal, geolokasi = geolokasiPalsu()) {
+  const simpanan = simpananPalsu(awal);
+  const catatan = { geser: [], gagalGps: 0, gagalLokasi: 0, tersimpan: 0, penanda: [] };
+  const kendali = Jarak.buatPengendali({
+    geolokasi,
+    penyimpanan: () => simpanan,
+    saatPosisiBerubah: (p, asal) => catatan.penanda.push([p, asal]),
+    saatGeser: (p) => catatan.geser.push(p),
+    saatLokasiGagal: () => catatan.gagalLokasi++,
+    saatGpsGagal: () => catatan.gagalGps++,
+    saatManualTersimpan: () => catatan.tersimpan++,
+  });
+  const dokumen = buatDokumenPalsu();
+  const baru = (g = GUNUNG) => {
+    const dl = new ElemenPalsu("dl");
+    kendali.pasangBaris(dokumen, dl, g);
+    return { dl, tombol: (nama) => dl.cariTag("button").find((x) => x.textContent === nama), nama: () => dl.cariTag("button").map((x) => x.textContent) };
+  };
+  return { geolokasi, simpanan, catatan, kendali, baru };
+}
+
+const KUNCI = "loka-titik-manual";
+
+test("Lokasiku dengan titik manual: hanya menggeser, tanpa getCurrentPosition, titik dan asal tetap manual", () => {
+  const { geolokasi, simpanan, catatan, kendali, baru } = siapkanSimpan();
+  const b = baru();
+  kendali.tetapkanManual(-7.2, 110.2);
+  const sebelum = b.dl.textContent;
+  kendali.lokasiku();
+  kendali.lokasiku();
+  assert.equal(geolokasi.panggilan.length, 0, "GPS tidak diminta");
+  assert.deepEqual(catatan.geser, [{ lat: -7.2, lon: 110.2 }, { lat: -7.2, lon: 110.2 }]);
+  assert.equal(catatan.gagalLokasi, 0);
+  assert.equal(b.dl.textContent, sebelum);
+  assert.equal(b.dl.cariKelas("jarak__asal")[0].textContent, "Titik pilihanmu");
+  assert.deepEqual(catatan.penanda[catatan.penanda.length - 1], [{ lat: -7.2, lon: 110.2 }, "manual"]);
+  assert.equal(simpanan.tulis.length, 1, "tidak menulis ulang");
+});
+
+test("Lokasiku dengan titik GPS menggeser tanpa meminta ulang; tanpa titik meminta GPS sekali", () => {
+  const { geolokasi, catatan, kendali } = siapkanSimpan();
+  kendali.lokasiku();
+  assert.equal(geolokasi.panggilan.length, 1);
+  geolokasi.berhasil();
+  assert.equal(catatan.geser.length, 1);
+  kendali.lokasiku();
+  assert.equal(geolokasi.panggilan.length, 1);
+  assert.equal(catatan.geser.length, 2);
+});
+
+test("titik manual disimpan sebagai {v,lat,lon} di kunci loka-titik-manual, diubah menimpa kunci yang sama, toast sekali per penetapan", () => {
+  const { simpanan, catatan, kendali } = siapkanSimpan();
+  kendali.tetapkanManual(-7.2, 110.2);
+  assert.deepEqual(simpanan.tulis, [[KUNCI, '{"v":1,"lat":-7.2,"lon":110.2}']]);
+  assert.equal(catatan.tersimpan, 1);
+  kendali.tetapkanManual(-8, 111);
+  assert.equal(catatan.tersimpan, 2);
+  assert.deepEqual(JSON.parse(simpanan.data.get(KUNCI)), { v: 1, lat: -8, lon: 111 });
+  assert.deepEqual(Array.from(simpanan.data.keys()), [KUNCI]);
+  assert.equal(kendali.tetapkanManual(95, 0), false);
+  assert.equal(catatan.tersimpan, 2, "koordinat tidak valid tidak disimpan dan tidak memunculkan toast");
+});
+
+test("pulihkan: titik manual valid kembali sebagai manual, tanpa toast dan tanpa menulis ulang", () => {
+  const { simpanan, catatan, kendali, baru } = siapkanSimpan({ [KUNCI]: '{"v":1,"lat":-7.2,"lon":110.2}' });
+  const b = baru();
+  assert.equal(kendali.pulihkan(), true);
+  assert.deepEqual(catatan.penanda, [[{ lat: -7.2, lon: 110.2 }, "manual"]]);
+  assert.equal(catatan.tersimpan, 0);
+  assert.deepEqual(simpanan.tulis, []);
+  const km = Jarak.hitungJarakKm(-7.2, 110.2, GUNUNG.lat, GUNUNG.lon);
+  assert.equal(b.dl.cariKelas("jarak__angka")[0].textContent, Jarak.teksJarak(km));
+  assert.equal(b.dl.cariKelas("jarak__asal")[0].textContent, "Titik pilihanmu");
+});
+
+test("pulihkan: tanpa simpanan atau kunci kosong mengembalikan false tanpa menghapus apa pun", () => {
+  const { simpanan, kendali } = siapkanSimpan();
+  assert.equal(kendali.pulihkan(), false);
+  assert.deepEqual(simpanan.hapus, []);
+  assert.equal(Jarak.buatPengendali({}).pulihkan(), false);
+});
+
+test("pulihkan: data tidak valid diabaikan dan kuncinya dihapus", () => {
+  const rusak = [
+    "bukan json", "null", "[]", "5", '"x"', "{}",
+    '{"v":2,"lat":1,"lon":1}', '{"lat":1,"lon":1}',
+    '{"v":1,"lat":"1","lon":1}', '{"v":1,"lat":1,"lon":null}',
+    '{"v":1,"lat":91,"lon":0}', '{"v":1,"lat":-91,"lon":0}', '{"v":1,"lat":0,"lon":181}', '{"v":1,"lat":0,"lon":-181}',
+    '{"v":1,"lat":1,"lon":1,"x":1}', '{"v":1,"lat":1e999,"lon":1}',
+  ];
+  for (const isi of rusak) {
+    const { simpanan, catatan, kendali } = siapkanSimpan({ [KUNCI]: isi });
+    assert.equal(kendali.pulihkan(), false, isi);
+    assert.equal(kendali.adaPosisi(), false, isi);
+    assert.deepEqual(catatan.penanda, [], isi);
+    assert.equal(simpanan.data.has(KUNCI), false, "kunci dihapus: " + isi);
+  }
+});
+
+test("storage melempar error di semua operasi: tidak crash, titik tetap bekerja di memori", () => {
+  const meledak = () => { throw new Error("storage diblokir"); };
+  const variasi = [
+    () => ({ getItem: meledak, setItem: meledak, removeItem: meledak }),
+    () => { throw new Error("akses storage diblokir"); },
+    () => null,
+  ];
+  for (const penyimpanan of variasi) {
+    const geolokasi = geolokasiPalsu();
+    const penanda = [];
+    const kendali = Jarak.buatPengendali({ geolokasi, penyimpanan, saatPosisiBerubah: (p, a) => penanda.push([p, a]) });
+    assert.doesNotThrow(() => kendali.pulihkan());
+    assert.doesNotThrow(() => kendali.tetapkanManual(-7.2, 110.2));
+    assert.equal(kendali.adaPosisi(), true, "titik manual tetap di memori");
+    assert.deepEqual(penanda[penanda.length - 1], [{ lat: -7.2, lon: 110.2 }, "manual"]);
+    kendali.pakaiGps();
+    assert.doesNotThrow(() => geolokasi.berhasil());
+    assert.deepEqual(penanda[penanda.length - 1][1], "gps");
+    assert.doesNotThrow(() => kendali.hapus());
+  }
+});
+
+test("Hapus data saya: kunci titik manual dihapus (pengendali dan hapusPenyimpanan), posisi dilupakan", () => {
+  const { simpanan, kendali } = siapkanSimpan();
+  kendali.tetapkanManual(-7.2, 110.2);
+  kendali.hapus();
+  assert.equal(simpanan.data.has(KUNCI), false);
+  assert.equal(kendali.adaPosisi(), false);
+  const data = new Map([[KUNCI, '{"v":1,"lat":1,"lon":1}'], ["loka-tampilan", "hemat"]]);
+  const s = { get length() { return data.size; }, key: (i) => Array.from(data.keys())[i] ?? null, removeItem: (k) => data.delete(k) };
+  assert.equal(Jarak.hapusPenyimpanan(s), 2);
+  assert.equal(data.has(KUNCI), false);
+});
+
+test("Pakai GPS: berhasil menggantikan titik manual dan menghapus yang tersimpan, GPS tidak pernah ditulis", () => {
+  const { geolokasi, simpanan, catatan, kendali, baru } = siapkanSimpan();
+  const b = baru();
+  kendali.tetapkanManual(-7.2, 110.2);
+  assert.deepEqual(b.nama(), ["Ubah titik", "Pakai GPS"]);
+  b.tombol("Pakai GPS").picu("click");
+  b.tombol("Pakai GPS").picu("click");
+  assert.equal(geolokasi.panggilan.length, 1, "satu permintaan selama menunggu");
+  assert.equal(b.dl.cariKelas("jarak__asal")[0].textContent, "Titik pilihanmu", "titik manual tetap selama menunggu");
+  geolokasi.berhasil({ ...PENGGUNA, accuracy: 30 });
+  assert.deepEqual(catatan.penanda[catatan.penanda.length - 1], [{ lat: PENGGUNA.latitude, lon: PENGGUNA.longitude, akurasi: 30 }, "gps"]);
+  assert.equal(b.dl.cariKelas("jarak__asal")[0].textContent, "Titik dari GPS");
+  assert.equal(simpanan.data.has(KUNCI), false, "titik manual tersimpan dihapus");
+  assert.equal(simpanan.tulis.length, 1, "hanya tulisan titik manual awal; tidak ada tulisan GPS");
+  assert.equal(catatan.gagalGps, 0);
+  assert.equal(catatan.geser.length, 0, "Pakai GPS tidak menggeser peta");
+});
+
+test("Pakai GPS gagal atau ditolak: titik manual dan simpanannya tetap, pesan 'Lokasi tidak tersedia'", () => {
+  const { geolokasi, simpanan, catatan, kendali, baru } = siapkanSimpan();
+  const b = baru();
+  kendali.tetapkanManual(-7.2, 110.2);
+  const sebelum = b.dl.textContent;
+  kendali.pakaiGps();
+  geolokasi.galat(1);
+  kendali.pakaiGps();
+  geolokasi.berhasil({ latitude: 999, longitude: 0 });
+  kendali.pakaiGps();
+  geolokasi.galat(3);
+  assert.equal(catatan.gagalGps, 3);
+  assert.equal(Jarak.TEKS.lokasiTidakAda, "Lokasi tidak tersedia");
+  assert.equal(b.dl.textContent, sebelum);
+  assert.equal(kendali.keadaan(), "berhasil");
+  assert.deepEqual(JSON.parse(simpanan.data.get(KUNCI)), { v: 1, lat: -7.2, lon: 110.2 });
+  assert.equal(catatan.gagalLokasi, 0, "tidak membuka mode pilih titik");
+  // Tanpa dukungan lokasi: juga gagal dengan pesan yang sama.
+  const k = Jarak.buatPengendali({ saatGpsGagal: () => catatan.gagalGps++ });
+  k.tetapkanManual(-7, 110);
+  k.pakaiGps();
+  assert.equal(catatan.gagalGps, 4);
+});
+
+test("titik manual ditetapkan saat GPS masih mencari: jawaban GPS basi diabaikan, titik manual menang", () => {
+  const { geolokasi, simpanan, kendali } = siapkanSimpan();
+  kendali.minta();
+  kendali.tetapkanManual(-7.2, 110.2);
+  geolokasi.berhasil();
+  assert.equal(kendali.adaPosisi(), true);
+  assert.deepEqual(JSON.parse(simpanan.data.get(KUNCI)), { v: 1, lat: -7.2, lon: 110.2 });
+});
+
+test("titik GPS tidak pernah ditulis: hanya kunci loka-titik-manual yang boleh ditulis, tanpa fetch", () => {
+  const jaringan = [];
+  const asli = Object.getOwnPropertyDescriptor(globalThis, "fetch");
+  Object.defineProperty(globalThis, "fetch", { configurable: true, writable: true, value: (...a) => { jaringan.push(a); return Promise.reject(new Error("tanpa jaringan")); } });
+  try {
+    const { geolokasi, simpanan, kendali, baru } = siapkanSimpan();
+    baru().tombol("Lihat jarak").picu("click");
+    geolokasi.berhasil({ ...PENGGUNA, accuracy: 10 });
+    kendali.lokasiku();
+    baru(GUNUNG_2);
+    assert.deepEqual(simpanan.tulis, [], "GPS tidak menulis apa pun");
+    kendali.tetapkanManual(-7.5, 110.5);
+    kendali.pakaiGps();
+    geolokasi.berhasil({ latitude: -6, longitude: 107 });
+    kendali.hapus();
+    for (const [k, v] of simpanan.tulis) {
+      assert.equal(k, KUNCI);
+      assert.deepEqual(Object.keys(JSON.parse(v)).sort(), ["lat", "lon", "v"]);
+      assert.doesNotMatch(v, /-6|107/, "koordinat GPS tidak ada di tulisan");
+    }
+    assert.deepEqual(jaringan, [], "tidak ada fetch");
+  } finally {
+    if (asli) Object.defineProperty(globalThis, "fetch", asli);
+    else delete globalThis.fetch;
+  }
+});
+
+test("app.js: penyimpanan lewat ambilPenyimpanan, pulihkan sebelum otomatis, toast, Pakai GPS di popup", () => {
+  const app = tanpaKomentar(baca("app.js"));
+  assert.match(app, /penyimpanan: \(\) => ambilPenyimpanan\("localStorage"\)/);
+  assert.match(app, /saatManualTersimpan: \(\) => toast\.tampilkan\(window\.Jarak\.TEKS\.manualTersimpan\)/);
+  assert.match(app, /saatGpsGagal: \(\) => toast\.tampilkan\(window\.Jarak\.TEKS\.lokasiTidakAda\)/);
+  assert.match(app, /if \(!kendaliJarak\.pulihkan\(\)\) \{\s*lapisanTile\.once\("load"[\s\S]*?jadwalkanOtomatis/, "titik manual tersimpan: lokasi otomatis tidak dijadwalkan");
+  assert.match(app, /kendaliJarak\.pakaiGps\(\)/);
+  assert.match(app, /TEKS\.pakaiGps/);
+  assert.doesNotMatch(app, /localStorage\.(set|get)Item|fetch\([^)]*(lat|lon)/, "koordinat tidak dikirim, penyimpanan lewat jarak.js");
+  assert.equal(Jarak.TEKS.manualTersimpan, "Titik manualmu disimpan di perangkat ini. Hapus lewat Menu, Hapus data saya.");
+  assert.equal(Jarak.TEKS.pakaiGps, "Pakai GPS");
+});
+
+test("jarak.js: hanya satu kunci simpanan, tanpa log, tanpa em-dash", () => {
+  const mentah = baca("jarak.js");
+  const kode = tanpaKomentar(mentah);
+  assert.deepEqual(Array.from(new Set(kode.match(/"loka-[a-z-]*"/g))).sort(), ['"loka-"', '"loka-titik-manual"']);
+  assert.doesNotMatch(kode, /console\./);
+  assert.doesNotMatch(mentah, /\u2014/);
 });

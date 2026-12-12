@@ -104,6 +104,19 @@ Lebar legenda diukur di halaman uji statis (huruf 14px, tidak dikecilkan). Di 36
 
 Aturannya dijaga tes: aturan CSS penyembunyian legenda hanya ada di blok layar sempit, dan `app.js` memasang kelas `popup-terbuka` saat popup dibuka atau ditutup.
 
+## Lokasi dan titik manual
+
+| Hal | Perilaku |
+| --- | --- |
+| Titik GPS | Hanya di memori halaman. Tidak pernah disimpan dan tidak dikirim ke server. |
+| Titik manual | Disimpan hanya di perangkat (`localStorage`, kunci `loka-titik-manual`, isi `{"v":1,"lat":..,"lon":..}`). Tidak dikirim ke server. |
+| Saat halaman dibuka | Titik manual yang valid dipulihkan (penanda M, jarak terhitung) dan lokasi otomatis tidak dijalankan. Isi yang tidak valid diabaikan dan dihapus. |
+| Tombol Lokasiku | Kalau sudah ada titik (asal apa pun): hanya menggeser peta, tidak meminta GPS dan tidak mengubah titik. Kalau belum ada: minta GPS satu kali, gagal berarti mode pilih titik manual. |
+| Tombol Pakai GPS | Ada di popup titik manual dan di baris jarak. Berhasil: titik GPS menggantikan titik manual dan yang tersimpan dihapus. Gagal: titik manual tetap dan muncul pesan "Lokasi tidak tersedia". |
+| Toast | Saat titik manual ditetapkan: "Titik manualmu disimpan di perangkat ini. Hapus lewat Menu, Hapus data saya." |
+| Hapus data saya | Menghapus kunci `loka-titik-manual` dan semua kunci berawalan `loka-`. |
+| Penyimpanan diblokir | Semua akses dibungkus try/catch. Titik tetap bekerja di memori. |
+
 ## Gerak
 
 Hanya satu set durasi, disimpan sebagai token di `:root` (`--gerak-tekan`, `--gerak-popup`, `--gerak-sheet`), dan semua `transition` dan `animation` wajib memakainya:

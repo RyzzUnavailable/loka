@@ -61,7 +61,7 @@ Sisipan sebelum v0.3.0: rombak tampilan sesuai `docs/desain/` (cabang `feat/desa
 - Prompt izin lokasi dan notifikasi baru muncul setelah peta tampil dan user mengetuk tombol.
 - Izin bersifat opsional. Kalau ditolak, pin manual tetap bisa dipakai dan ada panduan mengaktifkannya (beda untuk iPhone, Android, PC).
 - Penanda wilayah user melayang di layar, bisa diketuk untuk ganti lokasi.
-- Tanpa login. Simpan di perangkat. Server hanya menyimpan koordinat dan alamat notifikasi, dengan persetujuan dan tombol hapus.
+- Tanpa login. Simpan di perangkat. Server hanya menyimpan koordinat dan alamat notifikasi, dengan persetujuan dan tombol hapus. Titik GPS tidak pernah disimpan. Titik manual disimpan hanya di perangkat (localStorage, kunci `loka-titik-manual`, isi `{v,lat,lon}`) dan bisa dihapus lewat "Hapus data saya".
 - Jangan pakai em-dash di teks aplikasi dan dokumentasi.
 
 ## Aturan data (wajib, syarat lomba)

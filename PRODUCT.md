@@ -10,7 +10,7 @@ web
 
 - **Pengguna utama (MDPL):** pendaki yang sedang merencanakan naik gunung dan membuka LOKA di HP sebelum berangkat, di rumah atau di basecamp. Pekerjaannya: tahu status resmi gunung, rekomendasi resmi, dan jarak lokasinya ke bahaya, lalu memutuskan sendiri.
 - **Pengguna berikutnya (belum dibangun):** orang yang mendengar kabar soal gunung dan mau cek data resminya (Kata Siapa), dan orang yang menimbang lokasi untuk menetap (Pijak).
-- Tanpa login. Data lokasi disimpan di server hanya kalau pengguna setuju notifikasi, dan bisa dihapus lewat tombol hapus data saya.
+- Tanpa login. Data lokasi disimpan di server hanya kalau pengguna setuju notifikasi, dan bisa dihapus lewat tombol hapus data saya. Titik GPS tidak pernah disimpan. Titik manual disimpan hanya di perangkat (localStorage, kunci `loka-titik-manual`) dan bisa dihapus lewat "Hapus data saya".
 
 ## Product Purpose
 
