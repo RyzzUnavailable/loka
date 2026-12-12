@@ -71,9 +71,10 @@
   // ---- Pita offline dan data lama (8.19) ----
   // Kondisi: null | "offline" | "lama" | "offline-lama". Offline hanya kalau ada data simpanan
   // (payload), lama kalau waktu data lebih dari 6 jam dari sekarang. Tidak menafsirkan status.
-  function kondisiPita({ online, ada, diambilPada, sekarangMs }) {
+  // Data yang dijawab service worker dari cache (header X-Loka-Sumber: cache) juga dihitung offline (19.7).
+  function kondisiPita({ online, ada, diambilPada, sekarangMs, dariCache }) {
     if (!ada) return null;
-    const offline = online === false;
+    const offline = online === false || dariCache === true;
     const ms = typeof diambilPada === "string" ? Date.parse(diambilPada) : NaN;
     const lama = !Number.isNaN(ms) && sekarangMs - ms > BATAS_LAMA_MS;
     if (offline && lama) return "offline-lama";

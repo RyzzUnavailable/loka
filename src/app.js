@@ -33,6 +33,14 @@ function buatApp({
   // Leaflet disajikan dari server sendiri (paket npm), bukan CDN.
   app.use("/vendor/leaflet", express.static(leafletDir));
 
+  // Service worker harus dari root (scope "/") dan tidak boleh di-cache lama, supaya versi baru cepat terpasang.
+  app.get("/sw.js", (req, res) => {
+    res.set("Cache-Control", "no-cache");
+    res.set("Service-Worker-Allowed", "/");
+    res.type("application/javascript");
+    res.sendFile("sw.js", { root: publicDir });
+  });
+
   // Sajikan isi folder public/ (index.html, style.css, app.js, dst.)
   app.use(express.static(publicDir));
 

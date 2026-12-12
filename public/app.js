@@ -69,6 +69,18 @@
     elPesan.textContent = teks;
   }
 
+  // ---- Service worker (19.7) ----
+  // Tidak didaftarkan di localhost, 127.0.0.1, dan [::1] kecuali URL memuat ?sw=aktif, supaya
+  // pengembangan tidak terkena cache lama. Tanpa dukungan browser, dilewati diam-diam.
+  const HOST_LOKAL = ["localhost", "127.0.0.1", "[::1]"];
+  const bolehDaftarSw =
+    !HOST_LOKAL.includes(location.hostname) || new URLSearchParams(location.search).get("sw") === "aktif";
+  if (bolehDaftarSw && "serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+    });
+  }
+
   if (typeof L === "undefined") {
     elWaktu.textContent = "tidak tersedia";
     tampilkanPesan("Leaflet tidak termuat. Muat ulang halaman.");
@@ -241,6 +253,7 @@
   // navigator.onLine. Di layar pendek (20.2, L4) pita disembunyikan selama sheet terbuka dan
   // isinya pindah ke papan status sheet (konteks.pita).
   let kondisiPitaSekarang = null;
+  let payloadDariCache = false; // true kalau /api/gunung terakhir dijawab service worker dari cache
   const pita = window.Sheet.buatPita(document, () => muat());
   const elBar = document.querySelector(".bar-fitur");
   elBar.parentNode.insertBefore(pita.akar, elBar);
@@ -255,6 +268,7 @@
           ada: true,
           diambilPada: payload.diambil_pada,
           sekarangMs: Date.now(),
+          dariCache: payloadDariCache,
         })
       : null;
     pita.tampilkan(baru, waktuWib);
@@ -470,8 +484,12 @@
     if (sedangMemuat) return;
     sedangMemuat = true;
     try {
-      const opsi = { cache: "no-store" };
-      if (typeof AbortSignal !== "undefined" && AbortSignal.timeout) opsi.signal = AbortSignal.timeout(TIMEOUT_MS);
+      // Header tier dibaca service worker untuk batas waktu API (8 detik, Hemat 12 detik, 19.7).
+      // Batas waktu halaman diberi tambahan supaya service worker sempat memakai cache lebih dulu.
+      const opsi = { cache: "no-store", headers: { "X-Loka-Tier": tier } };
+      if (typeof AbortSignal !== "undefined" && AbortSignal.timeout) {
+        opsi.signal = AbortSignal.timeout(hemat ? TIMEOUT_MS + 4000 : TIMEOUT_MS);
+      }
       const res = await fetch("/api/gunung", opsi);
       if (res.status === 503) {
         keadaan = payload ? "gagal" : "kosong";
@@ -481,6 +499,7 @@
         const isi = await res.json();
         if (!balasanValid(isi)) throw new Error("bentuk");
         keadaan = "ok";
+        payloadDariCache = res.headers.get("X-Loka-Sumber") === "cache";
         tampilkanData(isi);
       }
     } catch {
