@@ -28,7 +28,7 @@ function susunCsp(env = process.env) {
     "style-src 'self'",
     "img-src " + gambar.join(" "),
     "font-src 'self'",
-    "connect-src 'self'",
+    "connect-src 'self' " + ASAL_TILE_OSM,
     "manifest-src 'self'",
     "worker-src 'self'",
     "frame-ancestors 'none'",

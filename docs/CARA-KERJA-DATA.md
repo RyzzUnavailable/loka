@@ -145,7 +145,7 @@ Kode ada di `src/keamanan.js`, tanpa dependensi tambahan. Tesnya di `test/keaman
 
 X-Powered-By dimatikan. HSTS tidak dikirim lewat http biasa, jadi localhost tidak terganggu.
 
-**CSP.** Semua dimulai dari `default-src 'none'`. Skrip, gaya, font, koneksi, manifest, dan worker hanya dari asal sendiri (`'self'`). Gambar boleh dari asal sendiri, `data:`, tile OpenStreetMap, dan asal layer WMS publik kalau alamatnya diisi di `.env` dan memakai https. Tidak ada `unsafe-inline` dan `unsafe-eval`, jadi halaman tidak boleh punya skrip inline atau atribut `style="..."`. Gaya Leaflet lewat JavaScript tetap boleh. Nilai CSP dihitung sekali saat server start dan asal WMS tidak pernah dicetak ke log.
+**CSP.** Semua dimulai dari `default-src 'none'`. Skrip, gaya, font, manifest, dan worker hanya dari asal sendiri (`'self'`). Koneksi (`connect-src`) mengizinkan asal sendiri dan tile OpenStreetMap, karena service worker mengunduh tile lewat `fetch()`. Tidak ada wildcard, dan asal layer WMS tidak termasuk di sini. Gambar boleh dari asal sendiri, `data:`, tile OpenStreetMap, dan asal layer WMS publik kalau alamatnya diisi di `.env` dan memakai https. Tidak ada `unsafe-inline` dan `unsafe-eval`, jadi halaman tidak boleh punya skrip inline atau atribut `style="..."`. Gaya Leaflet lewat JavaScript tetap boleh. Nilai CSP dihitung sekali saat server start dan asal WMS tidak pernah dicetak ke log.
 
 **Batas laju.** Hanya untuk jalur `/api`, di memori, per IP: maksimal 120 permintaan per 60 detik. Lewat batas, server membalas 429 dengan header `Retry-After`. Berkas statis tidak dibatasi. Entri lama dibersihkan berkala.
 
