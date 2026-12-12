@@ -36,8 +36,15 @@ const cacheStatus = buatCache({
   label: "cache status",
 });
 
-const penjadwal = buatPenjadwal({ daftarCache: [cacheGunung, cacheStatus] });
-const app = buatApp({ cacheStatus, cacheGunung });
+const cacheLaporan = buatCache({
+  dataDir: DATA_DIR,
+  namaFile: "cache-laporan.json",
+  ambilData: magma.ambilLaporan,
+  label: "cache laporan",
+});
+
+const penjadwal = buatPenjadwal({ daftarCache: [cacheGunung, cacheStatus, cacheLaporan] });
+const app = buatApp({ cacheStatus, cacheGunung, cacheLaporan });
 
 if (APP_ID && SECRET_KEY) {
   penjadwal.mulai();

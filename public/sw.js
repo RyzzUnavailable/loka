@@ -34,7 +34,7 @@
   const TILE_MAKS = 300;
   const HOST_TILE = "tile.openstreetmap.org";
   const POLA_TILE = /^\/\d+\/\d+\/\d+\.png$/;
-  const ENDPOINT_API = ["/api/gunung", "/api/status-gunung"];
+  const ENDPOINT_API = ["/api/gunung", "/api/status-gunung", "/api/laporan-gunung"];
   // Catatan metadata tile (waktu simpan tiap tile) disimpan di dalam loka-tile sendiri,
   // karena respons tile bisa opaque dan headernya tidak terbaca.
   const KUNCI_META_TILE = "/__loka-tile-meta";

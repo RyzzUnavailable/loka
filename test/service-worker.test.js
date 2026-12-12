@@ -51,6 +51,7 @@ test("pilihStrategi: shell, api, tile, dan sisanya dilewatkan", () => {
   const p = (url, ekstra = {}) => SW.pilihStrategi({ method: "GET", url, mode: "no-cors", asal: ASAL, ...ekstra });
   assert.equal(p(ASAL + "/api/gunung"), "api");
   assert.equal(p(ASAL + "/api/status-gunung"), "api");
+  assert.equal(p(ASAL + "/api/laporan-gunung"), "api");
   assert.equal(p(ASAL + "/api/health"), null, "endpoint lain tidak disimpan");
   assert.equal(p("https://tile.openstreetmap.org/9/100/200.png"), "tile");
   assert.equal(p("https://tile.openstreetmap.org/"), null);

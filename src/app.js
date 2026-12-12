@@ -25,6 +25,7 @@ function sajikan(cache) {
 function buatApp({
   cacheStatus,
   cacheGunung,
+  cacheLaporan,
   publicDir = path.join(__dirname, "..", "public"),
   leafletDir = path.join(__dirname, "..", "node_modules", "leaflet", "dist"),
 }) {
@@ -51,6 +52,7 @@ function buatApp({
 
   app.get("/api/status-gunung", sajikan(cacheStatus));
   app.get("/api/gunung", sajikan(cacheGunung));
+  app.get("/api/laporan-gunung", sajikan(cacheLaporan));
 
   return app;
 }

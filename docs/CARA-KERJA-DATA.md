@@ -5,10 +5,10 @@ Server LOKA mengambil data gunung api dari MAGMA Indonesia (PVMBG) **sendirian**
 | Pertanyaan | Jawabannya |
 | --- | --- |
 | Siapa yang memanggil MAGMA? | Hanya server, satu putaran tiap 5 menit |
-| Data apa saja yang diambil? | Daftar gunung (untuk peta) dan ringkasan status gunung |
+| Data apa saja yang diambil? | Daftar gunung (untuk peta), ringkasan status gunung, dan laporan aktivitas terakhir per gunung |
 | Pengguna bisa memicu panggilan ke MAGMA? | Tidak |
 | Kalau MAGMA gagal dihubungi? | Data lama tetap tampil, lengkap dengan waktu ambilnya |
-| Apa yang disimpan di `data/`? | Token, catatan percobaan login, catatan tunggu, dan dua cache |
+| Apa yang disimpan di `data/`? | Token, catatan percobaan login, catatan tunggu, dan tiga cache |
 
 > Dokumentasi API MAGMA bersifat rahasia, jadi halaman ini hanya menjelaskan cara kerja LOKA, tanpa detail endpoint, nama field, atau contoh respons asli.
 
@@ -34,16 +34,17 @@ flowchart TD
 
 Garis atas adalah jalur pengguna (hanya membaca). Garis bawah adalah jalur server.
 
-## Penjadwal: dua jenis data, berurutan
+## Penjadwal: tiga jenis data, berurutan
 
-Satu putaran memperbarui dua cache **berurutan**, dengan jeda minimal 3 detik di antaranya (aturan: polling tidak kurang dari 3 detik):
+Satu putaran memperbarui tiga cache **berurutan**, dengan jeda minimal 3 detik di antaranya (aturan: polling tidak kurang dari 3 detik):
 
 | Urutan | Cache | File | Dipakai oleh |
 | --- | --- | --- | --- |
 | 1 | Daftar gunung | `data/cache-gunung.json` | Peta (`/api/gunung`) |
 | 2 | Status gunung | `data/cache-status.json` | `/api/status-gunung` |
+| 3 | Laporan aktivitas terakhir per gunung (dipakai untuk rekomendasi resmi) | `data/cache-laporan.json` | `/api/laporan-gunung` |
 
-Keduanya memakai token yang sama, jadi satu putaran hanya membutuhkan satu kali login (kalau token memang perlu diperbarui). Batas "tunggu sesuai `Retry-After`" juga berlaku untuk kedua jenis data. Putaran tidak pernah tumpang tindih.
+Ketiganya memakai token yang sama, jadi satu putaran hanya membutuhkan satu kali login (kalau token memang perlu diperbarui). Batas "tunggu sesuai `Retry-After`" juga berlaku untuk ketiga jenis data. Putaran tidak pernah tumpang tindih.
 
 ## Token dan login
 
@@ -77,6 +78,7 @@ Aturan "valid" tiap jenis data:
 | --- | --- |
 | Daftar gunung | Berupa daftar (array) yang tidak kosong |
 | Status gunung | Berupa objek yang memuat daftar ringkasan yang tidak kosong |
+| Laporan aktivitas | Berupa daftar (array) yang tidak kosong |
 
 Cache hanya ditimpa kalau balasan MAGMA valid. Isi data disimpan **apa adanya**, tidak ditafsirkan ulang. Pemeriksaan per gunung (koordinat, level) dilakukan di tampilan, sehingga satu data rusak tidak membuang seluruh daftar. Lihat [PETA.md](PETA.md).
 
@@ -88,12 +90,13 @@ Cache hanya ditimpa kalau balasan MAGMA valid. Isi data disimpan **apa adanya**,
 
 ## Endpoint untuk pengguna
 
-Dua endpoint, bentuknya sama. Keduanya hanya membaca cache.
+Tiga endpoint, bentuknya sama. Semuanya hanya membaca cache.
 
 | Endpoint | Isi `data` |
 | --- | --- |
 | `GET /api/gunung` | Daftar gunung dari MAGMA, apa adanya |
 | `GET /api/status-gunung` | Ringkasan status gunung dari MAGMA, apa adanya |
+| `GET /api/laporan-gunung` | Laporan aktivitas terakhir per gunung dari MAGMA, apa adanya |
 
 ```json
 {
@@ -137,6 +140,7 @@ Tes memakai **server MAGMA tiruan** di komputer sendiri, folder data sementara, 
 | `test/data.test.js` | Cache status, balasan 200 tidak valid tidak menimpa cache, 401, 403, 429, timeout |
 | `test/gunung-server.test.js` | Cache daftar gunung (valid hanya array tidak kosong), 401, 403, 429 bersama, penjadwal berurutan dengan jeda 3 detik |
 | `test/api.test.js` | `/api/gunung` dan `/api/status-gunung` hanya membaca cache, Leaflet dari server sendiri, tanpa CDN, favicon |
+| `test/laporan-server.test.js` | Cache laporan (valid, tidak valid, 401, 403, 429, jaringan putus), urutan penjadwal tiga cache, log bersih |
 | `test/log.test.js` | Log bersih dari URL, token, dan secret |
 | `test/server.test.js` | `server.js` sungguhan sebagai proses terpisah, tanpa `.env` asli |
 | `test/gunung.test.js`, `test/tampilan.test.js`, `test/halaman.test.js` | Logika tampilan peta, lihat [PETA.md](PETA.md) |

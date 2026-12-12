@@ -7,7 +7,7 @@ const path = require("node:path");
 const { buatMagma } = require("../../src/magma");
 const { buatCache } = require("../../src/cache");
 const { buatServerTiruan, DATA_CONTOH } = require("./magma-tiruan");
-const { DAFTAR_CONTOH } = require("./data-contoh");
+const { DAFTAR_CONTOH, LAPORAN_CONTOH } = require("./data-contoh");
 
 const KREDENSIAL = { appId: "app-id-palsu", secretKey: "rahasia-palsu" };
 
@@ -72,6 +72,19 @@ async function buatLingkungan() {
     });
   }
 
+  // Cache laporan aktivitas terakhir.
+  function buatCacheLaporanTes(magma, opsi = {}) {
+    return buatCache({
+      dataDir: dir,
+      namaFile: "cache-laporan.json",
+      ambilData: magma.ambilLaporan,
+      label: "cache laporan",
+      now: () => jam.t,
+      log: (pesan) => catatan.push(pesan),
+      ...opsi,
+    });
+  }
+
   function baca(nama) {
     try {
       return JSON.parse(fs.readFileSync(path.join(dir, nama), "utf8"));
@@ -94,9 +107,10 @@ async function buatLingkungan() {
     buatMagma: buatMagmaTes,
     buatCache: buatCacheTes,
     buatCacheGunung: buatCacheGunungTes,
+    buatCacheLaporan: buatCacheLaporanTes,
     baca,
     tutup,
   };
 }
 
-module.exports = { buatLingkungan, KREDENSIAL, DATA_CONTOH, DAFTAR_CONTOH, WAKTU_AWAL, tunggu, tungguSampai };
+module.exports = { buatLingkungan, KREDENSIAL, DATA_CONTOH, DAFTAR_CONTOH, LAPORAN_CONTOH, WAKTU_AWAL, tunggu, tungguSampai };

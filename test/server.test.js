@@ -10,7 +10,7 @@ const net = require("node:net");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { buatLingkungan, DATA_CONTOH, DAFTAR_CONTOH, tunggu, tungguSampai } = require("./pembantu/lingkungan");
+const { buatLingkungan, DATA_CONTOH, DAFTAR_CONTOH, LAPORAN_CONTOH, tunggu, tungguSampai } = require("./pembantu/lingkungan");
 
 const SERVER_JS = path.join(__dirname, "..", "server.js");
 
@@ -64,8 +64,11 @@ test("server.js: mengambil daftar gunung dan status dari MAGMA tiruan, lalu mela
 
   // Dua pengambilan berurutan dengan jeda 3 detik, jadi tunggu sampai keduanya masuk.
   const adaCache = await tungguSampai(
-    () => env.baca("cache-gunung.json") !== null && env.baca("cache-status.json") !== null,
-    9000
+    () =>
+      env.baca("cache-gunung.json") !== null &&
+      env.baca("cache-status.json") !== null &&
+      env.baca("cache-laporan.json") !== null,
+    12000
   );
   assert.equal(adaCache, true);
 
@@ -79,8 +82,12 @@ test("server.js: mengambil daftar gunung dan status dari MAGMA tiruan, lalu mela
   assert.equal(status.status, 200);
   assert.deepEqual((await status.json()).data, DATA_CONTOH);
 
-  assert.deepEqual(env.tiruan.urutan, ["login", "daftar", "status"]);
+  assert.deepEqual(env.tiruan.urutan, ["login", "daftar", "status", "laporan"]);
   assert.equal(env.tiruan.hitLogin, 1);
+
+  const laporan = await fetch(server.alamat + "/api/laporan-gunung");
+  assert.equal(laporan.status, 200);
+  assert.deepEqual((await laporan.json()).data, LAPORAN_CONTOH);
 
   assert.deepEqual(await (await fetch(server.alamat + "/api/health")).json(), { ok: true });
   assert.equal((await fetch(server.alamat + "/vendor/leaflet/leaflet.js")).status, 200);
@@ -100,7 +107,9 @@ test("server.js: kredensial kosong, server hidup tapi tidak memanggil MAGMA", as
 
   assert.equal((await fetch(server.alamat + "/api/gunung")).status, 503);
   assert.equal((await fetch(server.alamat + "/api/status-gunung")).status, 503);
+  assert.equal((await fetch(server.alamat + "/api/laporan-gunung")).status, 503);
   assert.equal(env.tiruan.hitLogin, 0);
+  assert.equal(env.tiruan.hitLaporan, 0);
   assert.equal(env.tiruan.hitData, 0);
   assert.equal(env.tiruan.hitDaftar, 0);
   assert.match(server.keluaran(), /kredensial belum diisi/);
