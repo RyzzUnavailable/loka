@@ -136,6 +136,21 @@
   }).addTo(peta);
   const lapisanMarker = L.layerGroup().addTo(peta);
 
+  // Layer KRB (WMS publik). Konfigurasi diambil sekali; tanpa konfigurasi tombol tidak tampil.
+  // Layer baru dibuat saat tombol dinyalakan (krb.js).
+  window.Krb.muatKonfigurasi(window.fetch.bind(window)).then((konfig) => {
+    window.Krb.pasang({
+      dokumen: document,
+      peta,
+      L,
+      konfig,
+      wadah: document.getElementById("krb"),
+      tombol: document.getElementById("krb-tombol"),
+      info: document.getElementById("krb-info"),
+      wadahLegenda: document.getElementById("krb-legenda"),
+    });
+  });
+
   // Ruang aman tampilan awal (fitBounds) bergantung lebar layar, ambang sama dengan CSS.
   const layarLebar = window.matchMedia("(min-width: 768px)");
   // PC (21): panel kiri 400 permanen. Kondisi sama dengan blok PC di style.css.

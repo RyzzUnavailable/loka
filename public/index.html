@@ -86,6 +86,16 @@
         </button>
       </div>
 
+      <!-- Layer KRB (WMS publik). Disembunyikan sampai /api/konfigurasi memberi alamat dan nama layer.
+           Default mati. Layer dan gambar legenda baru dibuat krb.js saat tombol dinyalakan. -->
+      <div id="krb" class="kontrol-krb" hidden>
+        <button id="krb-tombol" class="kontrol-krb__tombol dapat-ditekan" type="button" aria-pressed="false" aria-label="Layer KRB gunung api"><span class="t-label">KRB</span></button>
+        <div id="krb-info" class="kontrol-krb__info" hidden>
+          <p class="kontrol-krb__catatan t-catatan">Layer KRB: MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi PVMBG.</p>
+          <div id="krb-legenda" class="kontrol-krb__legenda"></div>
+        </div>
+      </div>
+
       <!-- Sheet gunung terpilih (8.8): ringkas dan penuh, dibuat sheet.js. Bukan modal: peta tetap
            bisa diketuk (ketuk peta menutup sheet). Letaknya di DOM setelah zoom dan sebelum bar fitur,
            jadi urutan Tab: marker, sheet, bar (11.3). Fokus pindah ke judul saat dibuka. -->
@@ -127,6 +137,7 @@
   <script src="klaster.js"></script>
   <script src="menu.js"></script>
   <script src="kontrol.js"></script>
+  <script src="krb.js"></script>
   <script src="sheet.js"></script>
   <script src="app.js"></script>
 </body>

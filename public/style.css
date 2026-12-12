@@ -747,6 +747,88 @@ body {
   opacity: 0;
 }
 
+/* Tombol layer KRB: 48 x 48 tepat di bawah kontrol zoom (zoom 96 + jarak 8). Menyala: latar zaitun-100
+   dan garis kuat, jadi status tidak hanya dari warna. Keterangan dan legenda turun 8 di bawah tombol. */
+.kontrol-krb {
+  position: absolute;
+  top: calc(var(--jarak-tepi) + var(--jarak-48) + var(--jarak-48) + var(--jarak-8));
+  right: var(--jarak-tepi);
+  z-index: var(--z-atas);
+  width: var(--jarak-48);
+  height: var(--jarak-48);
+}
+
+.kontrol-krb[hidden],
+.kontrol-krb__info[hidden] {
+  display: none;
+}
+
+.kontrol-krb__tombol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--jarak-48);
+  height: var(--jarak-48);
+  margin: 0;
+  padding: 0;
+  background: var(--warna-permukaan-dasar);
+  color: var(--warna-zaitun-900);
+  border: 1px solid var(--warna-garis-halus);
+  border-radius: var(--radius-16);
+  box-shadow: var(--bayang-1);
+  font-family: var(--font-teks);
+  cursor: pointer;
+}
+
+.kontrol-krb__tombol[aria-pressed="true"] {
+  background: var(--warna-permukaan-latar);
+  border-color: var(--warna-garis-kuat);
+}
+
+.kontrol-krb__tombol:focus-visible {
+  outline: 2px solid var(--warna-fokus-cincin);
+  outline-offset: 2px;
+}
+
+.kontrol-krb__info {
+  position: absolute;
+  top: calc(100% + var(--jarak-8));
+  right: 0;
+  width: 240px;
+  max-width: calc(100vw - var(--jarak-tepi) - var(--jarak-tepi));
+  padding: var(--jarak-8);
+  background: var(--warna-permukaan-dasar);
+  color: var(--warna-teks-redup);
+  border: 1px solid var(--warna-garis-halus);
+  border-radius: var(--radius-16);
+  box-shadow: var(--bayang-1);
+}
+
+.kontrol-krb__catatan {
+  margin: 0;
+}
+
+.kontrol-krb__legenda {
+  max-height: 240px;
+  overflow: auto;
+}
+
+.kontrol-krb__legenda:not(:empty) {
+  margin-top: var(--jarak-8);
+}
+
+.kontrol-krb__legenda img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+[data-tier="hemat"] .kontrol-krb__tombol,
+[data-tier="hemat"] .kontrol-krb__info {
+  box-shadow: var(--bayang-hemat);
+  border-color: var(--warna-garis-kuat);
+}
+
 /* Hemat (19.3, 15.4): bayangan tipis + garis kuat, popover hanya memudar. */
 [data-tier="hemat"] .legenda,
 [data-tier="hemat"] .kontrol-zoom,
@@ -1980,6 +2062,10 @@ body {
 /* L3 (20.2): legenda dan zoom disembunyikan selama sheet terbuka. Batas atas sheet jadi y 64
    (bawah plakat). Sheet penuh dipadatkan: wilayah (sudah ada di DATA) disembunyikan dan jarak 16. */
 @media (max-height: 607px) {
+  .gunung-terbuka .kontrol-krb {
+    display: none;
+  }
+
   .gunung-terbuka .legenda,
   .gunung-terbuka .kontrol-zoom {
     opacity: 0;

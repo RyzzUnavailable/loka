@@ -22,6 +22,20 @@ function sajikan(cache) {
   };
 }
 
+// Konfigurasi publik untuk halaman. Dibaca dari environment tiap permintaan, hanya dua
+// nilai KRB. Variabel lain tidak pernah ikut. Tidak dicatat di log.
+function bacaKonfigurasi(env = process.env) {
+  const url = String(env.KRB_WMS_URL || "").trim();
+  const layer = String(env.KRB_LAYER_NAMA || "").trim();
+  let sah = false;
+  try {
+    sah = /^https?:$/.test(new URL(url).protocol);
+  } catch {
+    sah = false;
+  }
+  return { krb: sah && layer ? { url, layer } : null };
+}
+
 function buatApp({
   cacheStatus,
   cacheGunung,
@@ -50,6 +64,11 @@ function buatApp({
     res.json({ ok: true });
   });
 
+  app.get("/api/konfigurasi", (req, res) => {
+    res.set("Cache-Control", "no-store");
+    res.json(bacaKonfigurasi());
+  });
+
   app.get("/api/status-gunung", sajikan(cacheStatus));
   app.get("/api/gunung", sajikan(cacheGunung));
   app.get("/api/laporan-gunung", sajikan(cacheLaporan));
@@ -57,4 +76,4 @@ function buatApp({
   return app;
 }
 
-module.exports = { buatApp };
+module.exports = { buatApp, bacaKonfigurasi };
