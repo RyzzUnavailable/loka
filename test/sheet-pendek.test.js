@@ -299,7 +299,7 @@ test("app.js: pita dipasang di atas bar, kondisi dari navigator.onLine dan data 
   assert.match(app, /online: navigator\.onLine/);
   assert.match(app, /document\.body\.classList\.toggle\("ada-pita", baru !== null\)/);
   assert.match(app, /window\.addEventListener\("offline", perbaruiPita\)/);
-  assert.match(app, /const konteksSheet = \(\) => \(\{ waktuWib, pita: kondisiPitaSekarang, laporan: konteksLaporan\(\) \}\)/);
+  assert.match(app, /const konteksSheet = \(\) => \(\{ waktuWib, pita: kondisiPitaSekarang, laporan: konteksLaporan\(\), jarak: kendaliJarak \}\)/);
   assert.match(app, /kendaliSheet\.buka\(t\.gunung, konteksSheet\(\), asalMarker\(t\)\)/);
   assert.match(app, /muatUlang:\s*\(\)\s*=>\s*muat\(\)/);
   // Batas atas geser peta di L3 = bawah plakat, sama dengan CSS.

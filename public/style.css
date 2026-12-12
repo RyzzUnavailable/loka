@@ -1726,6 +1726,43 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* Baris "Jarak dari lokasimu": hanya angka dan catatan, netral (tanpa warna level). Tombol 48. */
+.jarak__nilai {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.jarak__status {
+  margin: 0;
+}
+
+.jarak__status:focus-visible {
+  outline: 2px solid var(--warna-fokus-cincin);
+  outline-offset: 2px;
+}
+
+.jarak__pesan,
+.jarak__angka,
+.jarak__catatan {
+  margin: 0;
+}
+
+.jarak__catatan {
+  margin-top: var(--jarak-8);
+  color: var(--warna-teks-redup);
+  font-weight: normal;
+}
+
+.jarak__aksi:not(:empty) {
+  margin-top: var(--jarak-8);
+}
+
+.jarak__tombol {
+  flex: none;
+  padding: 0 var(--jarak-16);
+}
+
 /* Label nama di atas marker terpilih (8.10): tinggi 32 (8 + 16 + 8), sudut 8, padding x 8,
    zaitun-50 di zaitun-900, ujung segitiga 8x8 tepat di atas puncak (puncak terpilih di y 8 kotak
    sentuh, label berakhir di y 0). Info saja, tidak bisa diketuk. Muncul tanpa animasi (10.1). */

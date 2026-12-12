@@ -374,6 +374,8 @@
     barisData(dokumen, dl, "Status", Gunung.labelLevel(g.level));
     barisData(dokumen, dl, "Waktu data", konteks.waktuWib || "Tidak diketahui");
     barisData(dokumen, dl, "Sumber", SUMBER);
+    // Jarak dari lokasi pengguna (jarak.js). Hanya ada kalau pengendalinya diberikan lewat konteks.
+    if (konteks.jarak) konteks.jarak.pasangBaris(dokumen, dl, g);
     gulir.appendChild(dl);
     gulir.appendChild(buatBagianRekomendasi(dokumen, g, konteks));
     akar.appendChild(gulir);

@@ -19,7 +19,7 @@
 })(typeof self !== "undefined" ? self : globalThis, function () {
   "use strict";
 
-  const VERSI = "3";
+  const VERSI = "4";
   const AWALAN_SHELL = "loka-shell-v";
   const NAMA_SHELL = AWALAN_SHELL + VERSI;
   const NAMA_API = "loka-api";
@@ -55,6 +55,7 @@
     "/menu.js",
     "/kontrol.js",
     "/krb.js",
+    "/jarak.js",
     "/sheet.js",
     "/app.js",
     "/fonts/pjs-400-latin.woff2",

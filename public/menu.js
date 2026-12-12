@@ -22,6 +22,7 @@
   // Ikon 24 (stroke 2, ujung bulat). Satu ikon = daftar path SVG.
   const IKON = {
     info: ["M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z", "M12 11v5", "M12 8h.01"],
+    hapus: ["M4 7h16", "M10 11v6", "M14 11v6", "M6 7l1 13h10l1-13", "M9 7V4h6v3"],
   };
 
   // Isi menu, urutan di sini = urutan di layar. Item lain (Panduan, Tampilan, Lokasi dan
@@ -29,7 +30,11 @@
   //   { id, label, ikon }              item biasa
   //   { id, label, ikon, nilai }       dengan nilai sekarang di kanan (misalnya "Otomatis")
   //   { pemisah: true }                garis pemisah (sebelum "Hapus data saya")
-  const ITEM_UTILITAS = [{ id: "lisensi", label: "Sumber data dan lisensi", ikon: "info" }];
+  const ITEM_UTILITAS = [
+    { id: "lisensi", label: "Sumber data dan lisensi", ikon: "info" },
+    { pemisah: true },
+    { id: "hapus-data", label: "Hapus data saya", ikon: "hapus" },
+  ];
 
   // Isi sheet "Sumber data dan lisensi". Nama, versi, dan lisensi diambil dari docs/KOMPONEN.md.
   const DAFTAR_LISENSI = [
@@ -180,7 +185,8 @@
   //   segmenFitur tombol segmen bar fitur, masing-masing ber-data-fitur = id di DAFTAR_FITUR
   // saatUbah(terbuka) dikabari tiap menu membuka atau menutup.
   // saatBukaSheet() dikabari sebelum sheet lisensi atau Segera dibuka (menutup sheet gunung).
-  function pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, sheetSegera, segmenFitur = [], daftar = ITEM_UTILITAS, saatUbah, saatBukaSheet }) {
+  // saatHapusData() dipanggil saat "Hapus data saya" dipilih (menu sudah tertutup).
+  function pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, sheetSegera, segmenFitur = [], daftar = ITEM_UTILITAS, saatUbah, saatBukaSheet, saatHapusData }) {
     let fokusMenu = [];
     // Sheet yang sedang terbuka: { wadah, fokusan, asal }. asal = tombol yang membukanya,
     // tempat fokus kembali saat sheet ditutup. Hanya satu sheet yang boleh terbuka.
@@ -239,7 +245,10 @@
     function pilih(id) {
       tutupMenu(false);
       if (id === "lisensi") bukaSheetLisensi();
-      else tombol.focus();
+      else if (id === "hapus-data") {
+        tombol.focus();
+        if (saatHapusData) saatHapusData();
+      } else tombol.focus();
     }
 
     function bukaMenu() {

@@ -195,8 +195,8 @@ test("krb.js dimuat dari index.html tanpa skrip inline, tanpa innerHTML, tanpa l
   assert.match(html, /Layer KRB: MAGMA Indonesia, PVMBG\. Bukan kanal peringatan resmi PVMBG\./);
 });
 
-test("sw.js: krb.js di shell, versi 3, tile WMS dan /api/konfigurasi tidak di-cache", () => {
-  assert.equal(SW.VERSI, "3");
+test("sw.js: krb.js di shell, versi 4, tile WMS dan /api/konfigurasi tidak di-cache", () => {
+  assert.equal(SW.VERSI, "4");
   assert.ok(SW.ASET_SHELL.includes("/krb.js"));
   const asal = "https://loka.contoh.invalid";
   const p = (url) => SW.pilihStrategi({ method: "GET", url, mode: "no-cors", asal });

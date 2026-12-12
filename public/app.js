@@ -26,6 +26,19 @@
     if (kendaliSheet) kendaliSheet.tutup(false);
   };
 
+  // Jarak ke gunung (jarak.js). Posisi pengguna hanya di memori halaman ini. Lokasi diminta hanya
+  // saat tombol "Lihat jarak" diketuk, tidak pernah otomatis.
+  const kendaliJarak = window.Jarak.buatPengendali({ geolokasi: navigator.geolocation });
+
+  // Penyimpanan browser bisa melempar error (diblokir), jadi diambil lewat try.
+  const ambilPenyimpanan = (nama) => {
+    try {
+      return window[nama];
+    } catch (e) {
+      return null;
+    }
+  };
+
   // Menu utilitas dari tombol hamburger di plakat atas. Isinya diatur di menu.js (ITEM_UTILITAS).
   const kendaliMenu = window.Menu.pasang({
     dokumen: document,
@@ -44,6 +57,14 @@
       if (terbuka) tutupSheetGunung();
     },
     saatBukaSheet: tutupSheetGunung,
+    // "Hapus data saya": lupakan posisi, hapus kunci LOKA di penyimpanan browser, lalu beri tahu.
+    // Cache shell dan cache API (data publik) dan service worker tidak disentuh.
+    saatHapusData: () => {
+      kendaliJarak.hapus();
+      window.Jarak.hapusPenyimpanan(ambilPenyimpanan("localStorage"));
+      window.Jarak.hapusPenyimpanan(ambilPenyimpanan("sessionStorage"));
+      toast.tampilkan(window.Jarak.TEKS.dihapus);
+    },
   });
 
   // Legenda chip dan popover (8.4, 8.5). Perilaku di kontrol.js.
@@ -305,7 +326,7 @@
       }),
     };
   }
-  const konteksSheet = () => ({ waktuWib, pita: kondisiPitaSekarang, laporan: konteksLaporan() });
+  const konteksSheet = () => ({ waktuWib, pita: kondisiPitaSekarang, laporan: konteksLaporan(), jarak: kendaliJarak });
 
   function perbaruiPita() {
     const baru = payload

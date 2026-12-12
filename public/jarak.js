@@ -1,0 +1,206 @@
+// LOKA - jarak garis lurus dari lokasi pengguna ke titik gunung, dan hapus data lokal.
+//
+// Dua bagian:
+//   1. Fungsi murni: hitungJarakKm (haversine) dan teksJarak (format Indonesia).
+//   2. Pengendali: satu-satunya pemilik posisi pengguna, yang hanya hidup di variabel memori
+//      halaman ini. Posisi TIDAK ditulis ke penyimpanan apa pun, TIDAK dikirim ke server, dan
+//      hilang saat halaman dimuat ulang atau saat "Hapus data saya" dipilih.
+//
+// Lokasi hanya diminta saat pengguna mengetuk tombol "Lihat jarak" (getCurrentPosition, sekali).
+// Jarak hanya angka dan catatan. Tidak diberi warna level, tidak dibandingkan dengan zona atau
+// radius, dan tidak disertai penilaian apa pun. Semua teks lewat createElement dan textContent.
+// Parameter "dokumen" dan "geolokasi" diberikan dari luar supaya bisa dites di Node.
+
+(function (akar, pabrik) {
+  if (typeof module === "object" && module.exports) module.exports = pabrik(require("./tampilan"));
+  else akar.Jarak = pabrik(akar.Tampilan);
+})(typeof self !== "undefined" ? self : this, function (Tampilan) {
+  const { el, kosongkan } = Tampilan;
+
+  const JARI_JARI_BUMI_KM = 6371;
+  const OPSI_LOKASI = { enableHighAccuracy: false, timeout: 10000 };
+  const AWALAN_KUNCI = "loka-";
+
+  const TEKS = {
+    label: "Jarak dari lokasimu",
+    tombol: "Lihat jarak",
+    ulang: "Coba lagi",
+    memuat: "Mencari lokasi...",
+    ditolak: "Izin lokasi ditolak. Aktifkan lewat pengaturan browser jika ingin melihat jarak.",
+    tidakTersedia: "Lokasi tidak tersedia saat ini.",
+    tidakDidukung: "Browser ini tidak mendukung lokasi.",
+    tidakTerhitung: "Jarak tidak dapat dihitung.",
+    catatan: "Jarak garis lurus dari lokasimu ke titik gunung. Bukan tingkat bahaya.",
+    dihapus: "Data lokal LOKA di browser ini sudah dihapus. LOKA tidak menyimpan lokasi atau data pribadi di server.",
+  };
+
+  // ---- Fungsi murni ----
+
+  const angka = (n) => typeof n === "number" && Number.isFinite(n);
+  const lintangValid = (n) => angka(n) && n >= -90 && n <= 90;
+  const bujurValid = (n) => angka(n) && n >= -180 && n <= 180;
+  const radian = (derajat) => (derajat * Math.PI) / 180;
+
+  // Haversine, jari-jari bumi 6371 km. Nilai tidak valid menghasilkan NaN.
+  function hitungJarakKm(lat1, lon1, lat2, lon2) {
+    if (!lintangValid(lat1) || !lintangValid(lat2) || !bujurValid(lon1) || !bujurValid(lon2)) return NaN;
+    const dLat = radian(lat2 - lat1);
+    const dLon = radian(lon2 - lon1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(radian(lat1)) * Math.cos(radian(lat2)) * Math.sin(dLon / 2) ** 2;
+    return 2 * JARI_JARI_BUMI_KM * Math.asin(Math.min(1, Math.sqrt(a)));
+  }
+
+  const ribuan = (bulat) => String(bulat).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
+  // Di bawah 1 km: meter, dibulatkan ke 10 terdekat ("350 m"). 1 sampai 100 km: satu desimal
+  // dengan koma ("12,3 km"). Di atas 100 km: tanpa desimal, ribuan bertitik ("1.250 km").
+  // Nilai tidak valid atau negatif menghasilkan "".
+  function teksJarak(km) {
+    if (!angka(km) || km < 0) return "";
+    const meter = Math.round((km * 1000) / 10) * 10;
+    if (meter < 1000) return meter + " m";
+    const satuDesimal = Math.round(km * 10) / 10;
+    if (satuDesimal < 100) return satuDesimal.toFixed(1).replace(".", ",") + " km";
+    return ribuan(Math.round(km)) + " km";
+  }
+
+  // Hapus kunci milik LOKA (awalan "loka-") dari satu penyimpanan browser. Mengembalikan jumlah
+  // kunci yang dihapus. Penyimpanan yang tidak ada atau melempar error dilewati.
+  function hapusPenyimpanan(penyimpanan) {
+    if (!penyimpanan) return 0;
+    let dihapus = 0;
+    try {
+      const kunci = [];
+      for (let i = 0; i < penyimpanan.length; i++) {
+        const k = penyimpanan.key(i);
+        if (typeof k === "string" && k.startsWith(AWALAN_KUNCI)) kunci.push(k);
+      }
+      for (const k of kunci) {
+        penyimpanan.removeItem(k);
+        dihapus++;
+      }
+    } catch (e) {
+      // Penyimpanan diblokir browser: tidak ada yang bisa dihapus.
+    }
+    return dihapus;
+  }
+
+  // ---- Pengendali ----
+  // geolokasi: navigator.geolocation (boleh undefined kalau browser tidak mendukung).
+  // Keadaan: awal | memuat | berhasil | ditolak | tidak-tersedia | tidak-didukung.
+  function buatPengendali({ geolokasi } = {}) {
+    let posisi = null; // { lat, lon }, hanya di memori
+    let keadaan = "awal";
+    let nomor = 0; // jawaban lokasi yang basi (sebelum hapus) diabaikan
+    const baris = new Set(); // fungsi penyegar tiap baris yang sedang tampil
+
+    function segarkan() {
+      for (const b of Array.from(baris)) {
+        // Baris yang sudah lepas dari halaman (detail dibangun ulang) dibuang.
+        if (b.elemen.isConnected === false) baris.delete(b);
+        else b.gambar();
+      }
+    }
+
+    function atur(baru) {
+      keadaan = baru;
+      segarkan();
+    }
+
+    function minta() {
+      if (keadaan === "memuat" || posisi) return;
+      if (!geolokasi || typeof geolokasi.getCurrentPosition !== "function") {
+        atur("tidak-didukung");
+        return;
+      }
+      const saya = ++nomor;
+      atur("memuat");
+      const berhasil = (hasil) => {
+        if (saya !== nomor) return;
+        const c = hasil && hasil.coords;
+        if (!c || !lintangValid(c.latitude) || !bujurValid(c.longitude)) {
+          atur("tidak-tersedia");
+          return;
+        }
+        posisi = { lat: c.latitude, lon: c.longitude };
+        atur("berhasil");
+      };
+      const gagal = (galat) => {
+        if (saya !== nomor) return;
+        atur(galat && galat.code === 1 ? "ditolak" : "tidak-tersedia");
+      };
+      try {
+        geolokasi.getCurrentPosition(berhasil, gagal, OPSI_LOKASI);
+      } catch (e) {
+        atur("tidak-tersedia");
+      }
+    }
+
+    // Lupakan posisi dan kembalikan semua baris ke keadaan awal.
+    function hapus() {
+      nomor++;
+      posisi = null;
+      atur("awal");
+    }
+
+    // Tambah satu baris "Jarak dari lokasimu" ke <dl> bagian DATA (pola sama dengan baris lain).
+    // g: gunung dengan lat dan lon.
+    function pasangBaris(dokumen, dl, g) {
+      const barisEl = el(dokumen, "div", "baris-data__baris");
+      barisEl.appendChild(el(dokumen, "dt", "baris-data__label t-kecil", TEKS.label));
+      const nilai = el(dokumen, "dd", "baris-data__nilai jarak__nilai");
+      const status = el(dokumen, "div", "jarak__status");
+      status.setAttribute("role", "status");
+      status.setAttribute("tabindex", "-1");
+      const tempatTombol = el(dokumen, "div", "jarak__aksi");
+      nilai.appendChild(status);
+      nilai.appendChild(tempatTombol);
+      barisEl.appendChild(nilai);
+      dl.appendChild(barisEl);
+
+      function tombol(teks) {
+        const b = el(dokumen, "button", "jarak__tombol tombol-sekunder dapat-ditekan t-isi-tebal", teks);
+        b.setAttribute("type", "button");
+        b.setAttribute("data-aksi", "jarak");
+        b.addEventListener("click", () => {
+          minta();
+          // Tombol hilang saat mencari. Fokus dipindah ke pesan supaya tidak jatuh ke halaman.
+          status.focus();
+        });
+        return b;
+      }
+
+      function gambar() {
+        kosongkan(status);
+        kosongkan(tempatTombol);
+        status.setAttribute("data-keadaan", keadaan);
+        if (keadaan === "memuat") {
+          status.appendChild(el(dokumen, "p", "jarak__pesan t-isi", TEKS.memuat));
+        } else if (keadaan === "berhasil") {
+          const teks = posisi ? teksJarak(hitungJarakKm(posisi.lat, posisi.lon, g.lat, g.lon)) : "";
+          if (teks) {
+            status.appendChild(el(dokumen, "p", "jarak__angka t-isi-tebal", teks));
+            status.appendChild(el(dokumen, "p", "jarak__catatan t-kecil", TEKS.catatan));
+          } else {
+            status.appendChild(el(dokumen, "p", "jarak__pesan t-isi", TEKS.tidakTerhitung));
+          }
+        } else if (keadaan === "ditolak" || keadaan === "tidak-tersedia") {
+          status.appendChild(el(dokumen, "p", "jarak__pesan t-isi", keadaan === "ditolak" ? TEKS.ditolak : TEKS.tidakTersedia));
+          tempatTombol.appendChild(tombol(TEKS.ulang));
+        } else if (keadaan === "tidak-didukung") {
+          status.appendChild(el(dokumen, "p", "jarak__pesan t-isi", TEKS.tidakDidukung));
+        } else {
+          tempatTombol.appendChild(tombol(TEKS.tombol));
+        }
+      }
+
+      baris.add({ elemen: barisEl, gambar });
+      gambar();
+      return barisEl;
+    }
+
+    return { minta, hapus, pasangBaris, keadaan: () => keadaan, adaPosisi: () => posisi !== null };
+  }
+
+  return { TEKS, OPSI_LOKASI, hitungJarakKm, teksJarak, hapusPenyimpanan, buatPengendali };
+});
