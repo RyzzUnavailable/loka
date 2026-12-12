@@ -95,9 +95,9 @@
   // Legenda chip dan popover (8.4, 8.5). Perilaku di kontrol.js.
   legenda = window.Kontrol.pasangLegenda({
     dokumen: document,
+    wadah: elLegenda,
     chip: elChipLegenda,
     panel: document.getElementById("legenda-panel"),
-    scrim: document.getElementById("legenda-scrim"),
     tutupTombol: document.getElementById("legenda-tutup"),
     sebelumBuka: () => {
       kendaliMenu.tutupMenu(false);
@@ -306,7 +306,8 @@
     // L3 (20.2): legenda dan zoom disembunyikan selama sheet terbuka, batas atas jadi bawah plakat (y 64).
     let batasAtas = kotakPeta.top;
     if (layarL3.matches) batasAtas = elPlakat.getBoundingClientRect().bottom;
-    else if (!elLegenda.hidden) batasAtas = elLegenda.getBoundingClientRect().bottom;
+    // Chip (bukan wadah): tinggi wadah masih berubah selama legenda menciut.
+    else if (!elLegenda.hidden) batasAtas = elChipLegenda.getBoundingClientRect().bottom;
     const atas = batasAtas - kotakPeta.top;
     // Tanpa lapis (Detail di panel PC): batas bawah adalah atas bar fitur.
     const bawah = (lapis ? lapis.getBoundingClientRect().top : elBar.getBoundingClientRect().top) - kotakPeta.top;

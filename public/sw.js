@@ -19,7 +19,7 @@
 })(typeof self !== "undefined" ? self : globalThis, function () {
   "use strict";
 
-  const VERSI = "19";
+  const VERSI = "20";
   const AWALAN_SHELL = "loka-shell-v";
   const NAMA_SHELL = AWALAN_SHELL + VERSI;
   const NAMA_API = "loka-api";

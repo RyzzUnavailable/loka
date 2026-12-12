@@ -494,8 +494,8 @@ test("gerak: satu set (tekan 120ms, popup 200ms, sheet 320ms) lewat token, tanpa
     assert.match(nilai, /var\(--gerak-(?:tekan|popup|sheet-tutup|sheet|isi|panel)\)/, `harus memakai token gerak: ${nilai}`);
   }
 
-  // Popover legenda memakai durasi popup, sheet memakai durasi sheet.
-  assert.match(aturan(".legenda__panel:not([hidden])"), /animation:\s*popover-muncul var\(--gerak-popup\)/);
+  // Legenda mengembang dengan durasi panel (sama dengan kartu PC), sheet memakai durasi sheet.
+  assert.match(css, /\.legenda\s*\{\s*transition:[^;]*height var\(--gerak-panel\) var\(--kurva-standar\)/);
   assert.match(aturan(".sheet"), /animation:\s*sheet-naik var\(--gerak-sheet\)/);
   assert.match(aturan(".scrim:not([hidden])"), /var\(--gerak-popup\)/);
   assert.match(aturan(".plakat-ikon"), /var\(--gerak-tekan\)/, "durasi tekan");
@@ -685,7 +685,7 @@ test("margin tepi layar: zoom dan legenda di --jarak-tepi (16 HP, 24 di 768+), l
   // Zoom kanan atas di jarak tepi, sama dengan plakat di kiri atas.
   assert.match(aturan(".kontrol-zoom"), /top:\s*var\(--jarak-tepi\);\s*right:\s*var\(--jarak-tepi\)/);
   // Chip dan popover legenda: tepi + plakat 48 + jarak 8 (72 di HP, 80 di 768+), x sama dengan plakat.
-  for (const sel of [".legenda", ".legenda__panel"]) {
+  for (const sel of [".legenda"]) {
     assert.match(aturan(sel), /top:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-56\)\);\s*left:\s*var\(--jarak-tepi\)/, sel);
   }
   assert.doesNotMatch(css2, /\.lapisan-atas|\.leaflet-top\.leaflet-right/, "posisi lama (margin 8 di HP) sudah dihapus");

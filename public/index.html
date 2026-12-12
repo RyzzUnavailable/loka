@@ -80,21 +80,20 @@
       <!-- Menu utilitas (8.2). Isi <ul> dibuat menu.js dari ITEM_UTILITAS. -->
       <nav id="menu-utilitas" class="menu-utilitas" aria-label="Menu utilitas" hidden></nav>
 
-      <!-- Chip legenda (8.4), di bawah plakat. Disembunyikan sampai data pertama masuk, supaya
-           tidak tampil jumlah 0 seolah data. Isi dan aria-label dibuat tampilan.js. -->
+      <!-- Legenda (8.4, 8.5): satu wadah yang mengembang dari chip (morph). Tertutup: chip 272 x 48.
+           Terbuka: isi panel, 272 x 256. Disembunyikan sampai data pertama masuk, supaya tidak tampil
+           jumlah 0 seolah data. Isi chip dan aria-label dibuat tampilan.js. Ketuk di luar menutup. -->
       <div id="legenda" class="legenda" hidden>
         <button id="legenda-chip" class="legenda__chip dapat-ditekan" type="button" aria-expanded="false" aria-controls="legenda-panel" aria-label="Legenda level" data-tip="Legenda level aktivitas" data-tip-sisi="bawah"></button>
-      </div>
-      <!-- Legenda terbuka (8.5): popover di posisi chip. Scrim sendiri, di dalam <main>. -->
-      <button id="legenda-scrim" class="scrim scrim-legenda" type="button" aria-label="Tutup legenda" tabindex="-1" hidden></button>
-      <div id="legenda-panel" class="legenda__panel" role="dialog" aria-labelledby="legenda-judul" hidden>
-        <div class="legenda__kepala">
-          <h2 id="legenda-judul" class="legenda__judul t-kapital">Level aktivitas</h2>
-          <button id="legenda-tutup" class="legenda__tutup dapat-ditekan" type="button" aria-label="Tutup legenda" data-tip="Tutup" data-tip-sisi="bawah">
-            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 15l6-6 6 6"/></svg>
-          </button>
+        <div id="legenda-panel" class="legenda__panel" role="dialog" aria-labelledby="legenda-judul" inert>
+          <div class="legenda__kepala">
+            <h2 id="legenda-judul" class="legenda__judul t-kapital">Level aktivitas</h2>
+            <button id="legenda-tutup" class="legenda__tutup dapat-ditekan" type="button" aria-label="Tutup legenda" data-tip="Tutup" data-tip-sisi="bawah">
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 15l6-6 6 6"/></svg>
+            </button>
+          </div>
+          <ul id="legenda-daftar" class="legenda__daftar"></ul>
         </div>
-        <ul id="legenda-daftar" class="legenda__daftar"></ul>
       </div>
 
       <!-- Kontrol zoom (8.3): pengganti kontrol bawaan Leaflet. 48 x 96, kanan atas. -->

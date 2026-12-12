@@ -501,7 +501,9 @@ body {
   top: calc(var(--jarak-tepi) + var(--jarak-56));
   left: var(--jarak-tepi);
   z-index: var(--z-atas);
+  width: 272px;
   height: var(--jarak-48);
+  overflow: hidden;
   background: var(--warna-permukaan-dasar);
   border-radius: var(--radius-16);
   box-shadow: var(--bayang-1);
@@ -512,8 +514,7 @@ body {
 }
 
 .legenda::after,
-.kontrol-zoom::after,
-.legenda__panel::after {
+.kontrol-zoom::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -530,6 +531,7 @@ body {
 .legenda__chip {
   display: flex;
   align-items: center;
+  width: 100%;
   height: var(--jarak-48);
   margin: 0;
   padding: 0 var(--jarak-8);
@@ -545,9 +547,10 @@ body {
   outline: none;
 }
 
-/* Terbuka: popover menggantikan chip, chip tetap ada di bawahnya dengan latar tekan. */
-.legenda__chip[aria-expanded="true"]::before {
-  opacity: 1;
+/* Terbuka: isi chip disembunyikan seketika (visibility, tanpa fade) dan isi panel tampil. Tertutup:
+   sebaliknya. Keduanya berganti di awal, jadi fokus bisa langsung pindah (chip atau tombol tutup). */
+.legenda[data-terbuka] .legenda__chip {
+  visibility: hidden;
 }
 
 .legenda__isi {
@@ -624,32 +627,29 @@ body {
   color: var(--warna-zaitun-700);
 }
 
-/* Legenda terbuka (8.5): popover 272 x 256 di posisi chip, sudut 16 (sama dengan chip), padding 8.
-   Kepala 48 (judul + tombol tutup 48) + 4 baris 48 + padding 8 + 8 = 256.
-   Di atas scrim, seperti menu utilitas. Bayangan bayang-2 seperti popover menu. */
-.legenda__panel {
-  position: absolute;
-  top: calc(var(--jarak-tepi) + var(--jarak-56));
-  left: var(--jarak-tepi);
+/* Legenda terbuka (8.5): wadah .legenda mengembang dari chip (272 x 48) ke 272 x 256, jangkar kiri atas,
+   sudut 16, padding 8. Hanya ukuran yang dianimasikan (height, dan width di bawah 360 yang chip-nya 224),
+   dengan token gerak dan kurva yang sama dengan kartu PC. Isi panel berada di dalam wadah, tidak
+   diberi opacity: visibility hidden selagi tertutup dan atribut inert (dipasang kontrol.js) menutup
+   fokus dan pembaca layar. Kepala 48 (judul + tombol tutup 48) + 4 baris 48 + padding 8 + 8 = 256. */
+.legenda[data-terbuka] {
   z-index: var(--z-popover);
   width: 272px;
+  height: 256px;
+}
+
+.legenda__panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 272px;
+  height: 256px;
   padding: var(--jarak-8);
-  background: var(--warna-permukaan-dasar);
-  border-radius: var(--radius-16);
-  box-shadow: var(--bayang-1);
-  transform-origin: top left;
+  visibility: hidden;
 }
 
-[data-tier="penuh"] .legenda__panel {
-  box-shadow: var(--bayang-2);
-}
-
-.legenda__panel:not([hidden]) {
-  animation: popover-muncul var(--gerak-popup) var(--kurva-standar);
-}
-
-.legenda__panel[hidden] {
-  display: none;
+.legenda[data-terbuka] .legenda__panel {
+  visibility: visible;
 }
 
 .legenda__kepala {
@@ -899,19 +899,13 @@ body {
 
 /* Hemat (19.3, 15.4): bayangan tipis + garis kuat, popover hanya memudar. */
 [data-tier="hemat"] .legenda,
-[data-tier="hemat"] .kontrol-zoom,
-[data-tier="hemat"] .legenda__panel {
+[data-tier="hemat"] .kontrol-zoom {
   box-shadow: var(--bayang-hemat);
 }
 
 [data-tier="hemat"] .legenda::after,
-[data-tier="hemat"] .kontrol-zoom::after,
-[data-tier="hemat"] .legenda__panel::after {
+[data-tier="hemat"] .kontrol-zoom::after {
   border-color: var(--warna-garis-kuat);
-}
-
-[data-tier="hemat"] .legenda__panel:not([hidden]) {
-  animation: muncul var(--gerak-isi) var(--kurva-standar);
 }
 
 /* Marker puncak (DESIGN v1.1, 7.4). Elemen .marker-gunung adalah kotak sentuh 48x48 dari Leaflet
@@ -1990,15 +1984,16 @@ body {
   }
 }
 
-/* PC (9.11): legenda terbuka tanpa scrim gelap. Scrim transparan tetap menangkap ketuk di luar. */
-@media (min-width: 1024px) {
-  .scrim-legenda {
-    background: transparent;
-  }
-}
-
 /* Lebar di bawah 360: label "Level" disembunyikan, chip 224 (5.1, 5.3). Ke zoom tersisa 16. */
 @media (max-width: 359.98px) {
+  .legenda {
+    width: 224px;
+  }
+
+  .legenda[data-terbuka] {
+    width: 272px;
+  }
+
   .legenda__label {
     display: none;
   }
@@ -2130,6 +2125,17 @@ body {
     transform var(--gerak-popup) var(--kurva-keluar),
     opacity var(--gerak-popup) var(--kurva-keluar),
     visibility var(--gerak-popup) linear;
+}
+
+/* Legenda: juga mengembang dan menciut (morph). Tinggi dan lebar memakai gerak-panel dan kurva yang
+   sama dengan kartu PC; Hemat dan kurangi gerakan membuatnya 0ms lewat token. */
+.legenda {
+  transition:
+    transform var(--gerak-popup) var(--kurva-keluar),
+    opacity var(--gerak-popup) var(--kurva-keluar),
+    visibility var(--gerak-popup) linear,
+    height var(--gerak-panel) var(--kurva-standar),
+    width var(--gerak-panel) var(--kurva-standar);
 }
 
 /* Sheet penuh: area DATA tidak boleh terjepit habis. Tinggi minimum 120 (judul DATA 24 + dua baris
@@ -2831,10 +2837,9 @@ body {
 
   /* Tata letak PC yang menyertai panel (21.7, 9.11). */
 
-  /* Chip legenda sejajar plakat, x 184 (24 + plakat 144 + 16), y 24. Legenda terbuka sebagai
-     popover di posisi yang sama (tanpa scrim gelap, lihat .scrim-legenda di atas). */
-  .legenda,
-  .legenda__panel {
+  /* Chip legenda sejajar plakat, x 184 (24 + plakat 144 + 16), y 24. Terbuka: wadah yang sama mengembang
+     ke bawah dari titik ini. */
+  .legenda {
     top: var(--jarak-tepi);
     left: calc(var(--jarak-tepi) + var(--lebar-plakat) + var(--jarak-16));
   }

@@ -20,8 +20,8 @@ function aturan(selektor, sumber = css) {
 
 // ---- Bayangan (15.4, 19.3) ----
 
-test("bayangan: Normal bayang-1, Penuh bayang-2 untuk menu, panel legenda, sheet, dan toast", () => {
-  for (const sel of [".menu-utilitas", ".legenda__panel", ".sheet", ".toast"]) {
+test("bayangan: Normal bayang-1, Penuh bayang-2 untuk menu, sheet, dan toast (legenda memakai bayang-1 tetap karena morph)", () => {
+  for (const sel of [".menu-utilitas", ".sheet", ".toast"]) {
     assert.match(aturan(sel), /box-shadow:\s*var\(--bayang-1\)/, `${sel} Normal`);
     assert.match(aturan(`[data-tier="penuh"] ${sel}`), /box-shadow:\s*var\(--bayang-2\)/, `${sel} Penuh`);
   }
@@ -77,12 +77,13 @@ test("transisi hanya transform, opacity, atau visibility (diskret); tanpa backgr
   for (const m of css.matchAll(/transition:\s*([^;]+);/g)) {
     if (/^none\b/.test(m[1].trim())) continue;
     for (const bagian of m[1].split(",")) {
-      // Satu pengecualian: kartu panel kiri PC mengembang dari atas ke bawah lewat tinggi (token gerak-panel).
-      if (/^height var\(--gerak-panel\) var\(--kurva-standar\)$/.test(bagian.trim())) continue;
+      // Pengecualian: kartu panel kiri PC dan legenda mengembang lewat ukuran (token gerak-panel, kurva-standar).
+      if (/^(?:height|width) var\(--gerak-panel\) var\(--kurva-standar\)$/.test(bagian.trim())) continue;
       assert.match(bagian.trim(), /^(?:transform|opacity|visibility)\b/, `dilarang dianimasikan: ${bagian.trim()}`);
     }
   }
-  assert.equal([...css.matchAll(/transition:\s*height\b/g)].length, 1, "height dianimasikan hanya di satu aturan (.panel-gunung)");
+  assert.equal([...css.matchAll(/transition:\s*height\b/g)].length, 1, "height sebagai transisi tunggal hanya di .panel-gunung");
+  assert.equal([...css.matchAll(/(?:^|[\s,])(?:height|width) var\(--gerak-panel\)/gm)].length, 3, "ukuran dianimasikan hanya di .panel-gunung dan .legenda (height, width)");
   assert.doesNotMatch(css, /will-change/, "will-change hanya saat animasi berjalan (19.5 butir 5)");
 });
 

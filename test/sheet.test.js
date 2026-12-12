@@ -416,9 +416,12 @@ function siapkanSemua() {
   segmen.setAttribute("data-fitur", "kata-siapa");
   const chip = new ElemenPalsu("button");
   chip.setAttribute("aria-expanded", "false");
-  const panel = el("div");
+  const wadah = new ElemenPalsu("div");
+  const panel = new ElemenPalsu("div");
   const tutupLegenda = new ElemenPalsu("button");
   panel.appendChild(tutupLegenda);
+  wadah.appendChild(chip);
+  wadah.appendChild(panel);
   const akar = el("div");
 
   let sheetGunung = null;
@@ -433,7 +436,7 @@ function siapkanSemua() {
     saatBukaSheet: tutupSheetGunung,
   });
   legenda = Kontrol.pasangLegenda({
-    dokumen, chip, panel, scrim: el("button"), tutupTombol: tutupLegenda,
+    dokumen, wadah, chip, panel, tutupTombol: tutupLegenda,
     sebelumBuka: () => {
       kendaliMenu.tutupMenu(false);
       kendaliMenu.tutupSheet(false);
@@ -448,7 +451,7 @@ function siapkanSemua() {
       legenda.tutup(false);
     },
   });
-  return { tombol, menu, sheetSegera, segmen, chip, panel, akar, kendaliMenu, legenda, sheetGunung };
+  return { tombol, menu, sheetSegera, segmen, chip, wadah, panel, akar, kendaliMenu, legenda, sheetGunung };
 }
 
 test("tidak bersamaan: membuka sheet gunung menutup menu, legenda terbuka, dan sheet Segera", () => {
@@ -462,9 +465,9 @@ test("tidak bersamaan: membuka sheet gunung menutup menu, legenda terbuka, dan s
 
   s.sheetGunung.tutup(false);
   s.chip.picu("click");
-  assert.equal(s.panel.hidden, false);
+  assert.equal(s.legenda.terbuka(), true);
   s.sheetGunung.buka(gunungUji(), { waktuWib: WAKTU }, marker);
-  assert.equal(s.panel.hidden, true);
+  assert.equal(s.legenda.terbuka(), false);
 
   s.sheetGunung.tutup(false);
   s.segmen.picu("click");
@@ -504,7 +507,7 @@ test("app.js: ketuk marker membuka sheet, ketuk peta menutup, marker terpilih se
 });
 
 test("app.js: geser ke tengah area terlihat (bawah legenda sampai atas sheet), pan per tier, lewati kalau < 48", () => {
-  assert.match(app, /elLegenda\.getBoundingClientRect\(\)\.bottom/);
+  assert.match(app, /elChipLegenda\.getBoundingClientRect\(\)\.bottom/);
   assert.match(app, /lapis\.getBoundingClientRect\(\)\.top/);
   assert.match(app, /\(atas \+ bawah\) \/ 2/);
   assert.match(app, /const opsiPan = hemat \? \{ animate: false \} : \{ duration: 0\.32, easeLinearity: 0\.25 \};/);

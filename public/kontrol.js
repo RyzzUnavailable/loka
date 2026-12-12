@@ -32,43 +32,61 @@
   }
 
   // ---- Legenda ----
-  // Pola sama dengan menu utilitas (menu.js): chip memakai aria-expanded dan aria-controls,
-  // scrim sendiri di bawah popover, Esc dan ketuk di luar menutup, fokus kembali ke chip.
-  // Popover role="dialog" (8.5). Saat terbuka, fokus ke tombol tutup dan Tab tetap di dalam.
-  //   chip        <button> chip legenda
-  //   panel       popover legenda terbuka
-  //   scrim       scrim di bawah popover
+  // Satu wadah yang mengembang dari chip (morph, CSS mengatur ukuran). Perilaku di sini:
+  // chip memakai aria-expanded dan aria-controls; Esc, tombol tutup, dan ketuk di luar menutup;
+  // isi yang tersembunyi tidak bisa difokus (atribut inert). Tanpa scrim, jadi peta tetap bisa digeser.
+  //   wadah       elemen #legenda (CSS membaca atribut data-terbuka)
+  //   chip        <button> chip legenda (tertutup)
+  //   panel       isi legenda terbuka, role="dialog", di dalam wadah
   //   tutupTombol tombol ^ "Tutup legenda" di dalam panel
   //   sebelumBuka dipanggil sebelum membuka, untuk menutup menu dan sheet (tidak boleh bersamaan)
-  function pasangLegenda({ dokumen, chip, panel, scrim, tutupTombol, sebelumBuka }) {
-    const terbuka = () => !panel.hidden;
+  const AMBANG_GESER = 8; // px: pointer yang bergeser lebih dari ini dianggap menggeser peta, bukan mengetuk
+
+  function pasangLegenda({ dokumen, wadah, chip, panel, tutupTombol, sebelumBuka }) {
+    const terbuka = () => wadah.getAttribute("data-terbuka") !== null;
+    let awal = null; // posisi pointerdown terakhir di luar legenda
 
     function buka() {
       if (terbuka()) return;
       if (sebelumBuka) sebelumBuka();
-      panel.hidden = false;
-      scrim.hidden = false;
+      panel.removeAttribute("inert");
+      chip.setAttribute("inert", "");
+      wadah.setAttribute("data-terbuka", "");
       chip.setAttribute("aria-expanded", "true");
       tutupTombol.focus();
     }
 
-    function tutup(kembaliKeChip) {
+    // kembaliKeChip: true = fokus selalu ke chip (tombol tutup, Esc, ketuk chip).
+    // Ketuk di luar memakai "adaptif": fokus ke chip kecuali fokus pindah ke kontrol lain yang baru diketuk
+    // (tombol, tautan, isian). Kontainer peta (div) bukan kontrol, jadi ketuk peta tetap mengembalikan ke chip.
+    function tutup(kembaliKeChip, adaptif) {
       if (!terbuka()) return;
-      panel.hidden = true;
-      scrim.hidden = true;
+      const aktif = dokumen.activeElement;
+      const jenis = aktif ? String(aktif.tagName || aktif.tag || "").toLowerCase() : "";
+      const kontrolLain = ["button", "a", "input", "select", "textarea"].includes(jenis) && !panel.contains(aktif);
+      const fokusHilang = !kontrolLain;
+      wadah.removeAttribute("data-terbuka");
+      panel.setAttribute("inert", "");
+      chip.removeAttribute("inert");
       chip.setAttribute("aria-expanded", "false");
-      if (kembaliKeChip) chip.focus();
+      if (kembaliKeChip || (adaptif && fokusHilang)) chip.focus();
     }
 
     chip.addEventListener("click", () => (terbuka() ? tutup(true) : buka()));
     tutupTombol.addEventListener("click", () => tutup(true));
-    scrim.addEventListener("click", () => tutup(true));
 
-    // Ketuk di luar yang tidak kena scrim (misalnya strip sumber, di luar <main>).
+    dokumen.addEventListener("pointerdown", (e) => {
+      awal = e && typeof e.clientX === "number" ? { x: e.clientX, y: e.clientY } : null;
+    });
+
+    // Ketuk di luar menutup. Pointer yang bergeser lebih dari 8 px (menggeser peta) tidak menutup.
     dokumen.addEventListener("click", (e) => {
+      const dari = awal;
+      awal = null;
       if (!terbuka() || !e.target) return;
-      if (panel.contains(e.target) || chip.contains(e.target) || e.target === scrim) return;
-      tutup(false);
+      if (wadah.contains(e.target)) return;
+      if (dari && typeof e.clientX === "number" && Math.hypot(e.clientX - dari.x, e.clientY - dari.y) > AMBANG_GESER) return;
+      tutup(false, true);
     });
 
     dokumen.addEventListener("keydown", (e) => {

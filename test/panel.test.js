@@ -457,7 +457,7 @@ test("CSS: jarak dan ukuran aturan panel kelipatan 8 (kecuali garis 1px dan 2px)
 });
 
 test("CSS: tata letak PC menyertai panel (chip x 176 y 24, area peta x 440, tengah area peta)", () => {
-  const chip = isiAturan(".legenda, .legenda__panel");
+  const chip = isiAturan(".legenda");
   assert.match(chip, /top: var\(--jarak-tepi\)/); // y 24
   assert.match(chip, /left: calc\(var\(--jarak-tepi\) \+ var\(--lebar-plakat\) \+ var\(--jarak-16\)\)/); // 24 + 144 + 16 = 184
   // Area peta: kiri 24 + 400 + 16 = 440, kanan 24.
