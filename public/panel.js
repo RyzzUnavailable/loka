@@ -226,7 +226,7 @@
     }
 
     function isiDetail(g, ganti) {
-      const isi = bangunDetail(g, { kembali: () => kembali(), tutup: () => kembali() });
+      const isi = bangunDetail(g, { kembali: () => kembali() });
       kosongkan(wadahDetail);
       if (ganti) isi.akar.className += " sheet-gunung__isi--ganti"; // fade 120ms saat gunung berganti
       wadahDetail.appendChild(isi.akar);

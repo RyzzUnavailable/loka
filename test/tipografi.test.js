@@ -151,7 +151,6 @@ const PASANGAN = [
   // Sejak P0 langkah 11a popup diganti sheet gunung (sheet.js).
   ["sheet.js", "papan-status__level", "t-subjudul"],
   ["sheet.js", "papan-status__waktu", "t-catatan"],
-  ["sheet.js", "sheet-gunung__wilayah", "t-catatan"],
   ["sheet.js", "sheet-gunung__langkah", "t-kecil"],
   ["sheet.js", "sheet-gunung__kelompok", "t-kapital"],
   ["sheet.js", "baris-data__label", "t-kecil"],
@@ -177,6 +176,11 @@ test("tipografi: elemen memakai kelas .t-* dan style.css tidak lagi mengatur uku
   const sheet = bacaPublik("sheet.js");
   assert.match(sheet, /buatJudul\(dokumen, g, "t-judul"\)/);
   assert.match(sheet, /buatJudul\(dokumen, g, "t-tampilan"\)/);
+  // Detail di panel PC (21.2): judul t-judul 24/32 (t-tampilan terlalu besar untuk kartu 400), subjudul t-kecil.
+  assert.match(sheet, /buatJudul\(dokumen, g, "t-judul", ID_JUDUL_PANEL\)/);
+  assert.doesNotMatch(sheet, /buatJudul\(dokumen, g, "t-tampilan", ID_JUDUL_PANEL\)/);
+  assert.match(sheet, /buatWilayah\(dokumen, g, kelasTeks = "t-catatan"\)/);
+  assert.match(sheet, /buatWilayah\(dokumen, g, diPanel \? "t-kecil" : "t-catatan"\)/);
   assert.match(sheet, /"papan-status__tile papan-status__tile--" \+ g\.level \+ " t-angka-besar"/);
 });
 

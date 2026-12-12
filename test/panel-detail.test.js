@@ -98,7 +98,7 @@ test("Detail: panel berganti ke Detail, isi sheet penuh, label MAGMA persis, fok
   assert.deepEqual(p.bagikan, ["A3"]);
 });
 
-test("Detail: baris atas berisi tombol Daftar (ikon panah + teks) dan tombol tutup", () => {
+test("Detail: baris atas berisi tombol Daftar (ikon panah + teks) dan Bagikan, tanpa tombol tutup", () => {
   const p = buatPanelDetail();
   p.panel.tampilkanDetail(DATA[0]);
   const kembali = p.aksi("kembali");
@@ -108,7 +108,11 @@ test("Detail: baris atas berisi tombol Daftar (ikon panah + teks) dan tombol tut
   assert.equal(kembali.cariTag("span")[0].textContent, "Daftar");
   const kepala = p.wadahDetail.cariKelas("sheet-gunung__kepala")[0];
   assert.equal(kepala.children[0], kembali, "tombol kembali di kiri");
-  assert.equal(kepala.children[kepala.children.length - 1].getAttribute("data-aksi"), "tutup");
+  const ikonBagikan = kepala.children[kepala.children.length - 1];
+  assert.equal(ikonBagikan.getAttribute("data-aksi"), "bagikan", "Bagikan ikon 48 di kanan kepala");
+  assert.equal(ikonBagikan.getAttribute("data-tip"), "Bagikan");
+  assert.equal(kepala.children.length, 2, "hanya Daftar dan Bagikan");
+  assert.equal(p.wadahDetail.cariKelas("sheet-gunung__aksi").length, 0, "tanpa baris aksi bawah, DATA lebih lega");
   assert.equal(kepala.cariTag("h2").length, 0, "judul di bawah baris atas");
 });
 
@@ -133,14 +137,26 @@ test("kembali: kata cari dan gulir dipertahankan, baris tadi mendapat fokus, ari
   assert.deepEqual(p.kembaliDipanggil, ["A2"]);
 });
 
-test("kembali: tombol tutup sama dengan kembali; tanpa Detail tidak melakukan apa-apa", () => {
+test("kembali: Detail PC tidak punya tombol tutup kedua; tanpa Detail kembali tidak melakukan apa-apa", () => {
   const p = buatPanelDetail();
   p.panel.kembali();
   assert.deepEqual(p.kembaliDipanggil, []);
   p.panel.tampilkanDetail(DATA[0]);
-  p.aksi("tutup").picu("click");
+  assert.equal(p.wadahDetail.semua().filter((e) => e.getAttribute("data-aksi") === "tutup").length, 0);
+  assert.equal(p.wadahDetail.semua().filter((e) => /^Tutup/.test(e.getAttribute("aria-label") || "")).length, 0);
+  p.aksi("kembali").picu("click");
   assert.equal(p.panel.detailTerbuka(), false);
   assert.deepEqual(p.kembaliDipanggil, ["A1"]);
+});
+
+test("Detail PC: judul memakai t-judul (bukan t-tampilan), subjudul t-kecil", () => {
+  const p = buatPanelDetail();
+  p.panel.tampilkanDetail(DATA[0]);
+  const judul = p.wadahDetail.cariTag("h2")[0];
+  assert.ok(judul.className.split(" ").includes("t-judul"));
+  assert.ok(!judul.className.split(" ").includes("t-tampilan"));
+  const wilayah = p.wadahDetail.cariKelas("sheet-gunung__wilayah")[0];
+  assert.ok(wilayah.className.split(" ").includes("t-kecil"));
 });
 
 test("kembali: opsi fokus false tidak memindah fokus", () => {
@@ -173,6 +189,7 @@ test("Esc di dalam panel kembali ke Daftar; Esc di Daftar tidak melakukan apa-ap
   p.akarPanel.picu("keydown", e);
   assert.equal(e.dicegah, true);
   assert.equal(p.panel.detailTerbuka(), false);
+  assert.equal(ElemenPalsu.fokus, p.baris("A1"), "Esc mengembalikan fokus ke baris gunung yang dibuka");
   p.panel.tampilkanDetail(DATA[0]);
   p.akarPanel.picu("keydown", { key: "ArrowDown", preventDefault() {} });
   assert.ok(p.panel.detailTerbuka(), "tombol lain tidak menutup");

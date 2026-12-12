@@ -195,8 +195,8 @@
   }
 
   // Baris wilayah. Ketinggian dibungkus supaya "· 1.639 mdpl" tidak terpecah saat baris turun.
-  function buatWilayah(dokumen, g) {
-    const p = el(dokumen, "p", "sheet-gunung__wilayah t-catatan", teksWilayah(g));
+  function buatWilayah(dokumen, g, kelasTeks = "t-catatan") {
+    const p = el(dokumen, "p", "sheet-gunung__wilayah " + kelasTeks, teksWilayah(g));
     if (g.elevasi !== null && g.elevasi !== undefined) {
       p.appendChild(el(dokumen, "span", "sheet-gunung__ketinggian", " · " + Gunung.teksElevasi(g.elevasi)));
     }
@@ -330,8 +330,10 @@
   // bagian DATA bergulir; baris aksi tetap di bawah.
   // Bagian "KETERANGAN RESMI" dan tombol "Sumber di MAGMA" belum ada: data /api/gunung tidak
   // memuat teks keterangan, dan belum ada alamat halaman publik per gunung. Tidak diisi karangan.
-  // opsi.panel (21.2): dipakai di panel kiri PC. Baris atas berisi tombol "Daftar" (aksi.kembali) di
-  // kiri dan tombol tutup di kanan; judul turun ke bawahnya. Isi lainnya sama persis dengan sheet.
+  // opsi.panel (21.2): dipakai di panel kiri PC. Baris atas 48 berisi tombol "Daftar" (aksi.kembali) di
+  // kiri dan tombol ikon Bagikan di kanan. Tidak ada tombol tutup: satu cara kembali saja ("Daftar", atau Esc).
+  // Judul (t-judul) dan subjudul turun ke bawahnya. Baris aksi bawah tidak ada, jadi area DATA lebih lega.
+  // Isi lainnya sama persis dengan sheet.
   function buatIsiPenuh(dokumen, g, konteks, aksi, opsi) {
     const diPanel = Boolean(opsi && opsi.panel);
     const akar = el(dokumen, "div", "sheet-gunung__isi sheet-gunung__isi--penuh");
@@ -348,7 +350,7 @@
       kembali.appendChild(el(dokumen, "span", "t-isi-tebal", "Daftar"));
       kembali.addEventListener("click", aksi.kembali);
       kepala.appendChild(kembali);
-      judul = buatJudul(dokumen, g, "t-tampilan", ID_JUDUL_PANEL);
+      judul = buatJudul(dokumen, g, "t-judul", ID_JUDUL_PANEL);
     } else {
       const ciutkan = tombolIkon(dokumen, "ciutkan", "Ciutkan detail");
       ciutkan.addEventListener("click", aksi.ciutkan);
@@ -356,12 +358,19 @@
       judul = buatJudul(dokumen, g, "t-tampilan");
       kepala.appendChild(judul);
     }
-    const tutup = tombolIkon(dokumen, "tutup", "Tutup detail " + g.nama);
-    tutup.addEventListener("click", aksi.tutup);
-    kepala.appendChild(tutup);
+    if (diPanel) {
+      const bagikanIkon = tombolIkon(dokumen, "bagikan", "Bagikan status " + g.nama, true);
+      bagikanIkon.setAttribute("data-tip", "Bagikan");
+      bagikanIkon.addEventListener("click", aksi.bagikan);
+      kepala.appendChild(bagikanIkon);
+    } else {
+      const tutup = tombolIkon(dokumen, "tutup", "Tutup detail " + g.nama);
+      tutup.addEventListener("click", aksi.tutup);
+      kepala.appendChild(tutup);
+    }
     akar.appendChild(kepala);
     if (diPanel) akar.appendChild(judul);
-    akar.appendChild(buatWilayah(dokumen, g));
+    akar.appendChild(buatWilayah(dokumen, g, diPanel ? "t-kecil" : "t-catatan"));
     akar.appendChild(buatPapanStatus(dokumen, g, konteks.waktuWib));
 
     const gulir = el(dokumen, "div", "sheet-gunung__gulir");
@@ -382,16 +391,18 @@
     gulir.appendChild(buatBagianRekomendasi(dokumen, g, konteks));
     akar.appendChild(gulir);
 
-    const baris = el(dokumen, "div", "sheet-gunung__aksi sheet-gunung__aksi--penuh");
-    const bagikan = el(dokumen, "button", "tombol-sekunder dapat-ditekan t-isi-tebal");
-    bagikan.setAttribute("type", "button");
-    bagikan.setAttribute("aria-label", "Bagikan status " + g.nama);
-    bagikan.setAttribute("data-aksi", "bagikan");
-    bagikan.appendChild(buatIkon(dokumen, "bagikan"));
-    bagikan.appendChild(el(dokumen, "span", "", "Bagikan"));
-    bagikan.addEventListener("click", aksi.bagikan);
-    baris.appendChild(bagikan);
-    akar.appendChild(baris);
+    if (!diPanel) {
+      const baris = el(dokumen, "div", "sheet-gunung__aksi sheet-gunung__aksi--penuh");
+      const bagikan = el(dokumen, "button", "tombol-sekunder dapat-ditekan t-isi-tebal");
+      bagikan.setAttribute("type", "button");
+      bagikan.setAttribute("aria-label", "Bagikan status " + g.nama);
+      bagikan.setAttribute("data-aksi", "bagikan");
+      bagikan.appendChild(buatIkon(dokumen, "bagikan"));
+      bagikan.appendChild(el(dokumen, "span", "", "Bagikan"));
+      bagikan.addEventListener("click", aksi.bagikan);
+      baris.appendChild(bagikan);
+      akar.appendChild(baris);
+    }
 
     return { akar, judul };
   }

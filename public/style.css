@@ -2799,15 +2799,33 @@ body {
     display: none;
   }
 
-  /* Baris atas 48: "Daftar" di kiri, tutup di kanan. Judul di bawahnya, 8 dari baris atas. */
+  /* Detail (21.2), semua rata kiri di x 16 dari tepi kartu. Baris atas 48: "Daftar" di kiri, Bagikan (ikon 48)
+     di kanan. Daftar ditarik 8 ke kiri supaya latar hover sejajar tepi kolom cari, lalu panahnya (padding 8)
+     jatuh tepat di garis teks judul. Judul 8 di bawah baris atas, subjudul 8 di bawah judul, papan status 16. */
   .panel-detail .sheet-gunung__kepala {
     align-items: center;
     justify-content: space-between;
+    margin-inline: calc(-1 * var(--jarak-8));
+  }
+
+  .panel-detail .sheet-gunung__kepala .sheet-gunung__ikon {
+    border-radius: var(--radius-16);
   }
 
   .panel-detail .sheet-gunung__judul {
     flex: none;
     margin-top: var(--jarak-8);
+    text-wrap: pretty;
+  }
+
+  /* Subjudul: paling banyak dua baris, sisanya elipsis. Nilai penuh ada di bagian DATA. */
+  .panel-detail .sheet-gunung__wilayah {
+    margin-top: var(--jarak-8);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
   }
 
   .panel-kembali {
@@ -2821,7 +2839,7 @@ body {
     background: transparent;
     color: var(--warna-teks-utama);
     border: 0;
-    border-radius: var(--radius-8);
+    border-radius: var(--radius-16);
     font-family: var(--font-teks);
     cursor: pointer;
   }

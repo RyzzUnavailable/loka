@@ -99,9 +99,12 @@ test("isi wadah besar tidak melebihi radius wadah - padding", () => {
   const batas = Math.min(sheet, layarCari, kartuIsi);
   assert.equal(batas, 8);
 
-  for (const s of [".tombol-tegas", ".tombol-sekunder", ".sheet-gunung__ikon", ".papan-status", ".sheet-tutup", ".cari-hp__tutup", ".panel-baris", ".panel-kembali"]) {
+  for (const s of [".tombol-tegas", ".tombol-sekunder", ".sheet-gunung__ikon", ".papan-status", ".sheet-tutup", ".cari-hp__tutup", ".panel-baris"]) {
     assert.ok(radius(s) <= batas, `${s} berradius ${radius(s)}, batas ${batas}`);
   }
+
+  // Baris atas Detail PC sejajar kolom cari (tepi padding kartu 8): radius = 24 - 8 = 16.
+  assert.equal(radius(".panel-kembali"), radius(".panel-gunung") - padding(".panel-gunung"));
 
   // Anak papan status dan baris daftar (padding 8): batas = 8 - 8 = 0.
   for (const [anak, induk] of [[".papan-status__tile", ".papan-status"], [".papan-status__skeleton-garis", ".papan-status"], [".panel-tile", ".panel-baris"]]) {

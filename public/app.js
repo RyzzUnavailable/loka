@@ -468,13 +468,13 @@
     akarPanel: document.getElementById("panel-gunung"),
     wadahGulir: document.querySelector(".panel-gulir"),
     wadahDetail: document.getElementById("panel-detail"),
-    // Isi detail memakai pembuat isi sheet penuh (sheet.js), dengan baris atas "Daftar" dan tutup.
+    // Isi detail memakai pembuat isi sheet penuh (sheet.js), dengan baris atas "Daftar" dan Bagikan (tanpa tombol tutup).
     bangunDetail: (g, aksi) =>
       window.Sheet.buatIsiPenuh(
         document,
         g,
         konteksSheet(),
-        { kembali: aksi.kembali, tutup: aksi.tutup, bagikan: () => window.Sheet.bagikanStatus(navigator, g, waktuWib, toast.tampilkan) },
+        { kembali: aksi.kembali, bagikan: () => window.Sheet.bagikanStatus(navigator, g, waktuWib, toast.tampilkan) },
         { panel: true }
       ),
     // Kembali ke Daftar melepas marker terpilih. Baris tetap ditandai sampai gunung lain dipilih.
