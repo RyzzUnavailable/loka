@@ -38,7 +38,19 @@
       <!-- Menu utilitas (8.2). Isi <ul> dibuat menu.js dari ITEM_UTILITAS. -->
       <nav id="menu-utilitas" class="menu-utilitas" aria-label="Menu utilitas" hidden></nav>
 
+      <!-- Bar fitur (8.6). Label dan id sama dengan DAFTAR_FITUR di menu.js (dikunci tes).
+           Tanpa disabled: fitur Segera tetap bisa difokus dan diketuk, lalu membuka sheet Segera.
+           Sublabel "Segera" disembunyikan dari pembaca layar, gantinya deskripsi "Segera hadir". -->
+      <nav class="bar-fitur" aria-label="Fitur LOKA">
+        <button type="button" class="bar-fitur__segmen dapat-ditekan dapat-ditekan--gelap" data-fitur="mdpl" aria-current="page"><span class="t-label">MDPL</span></button>
+        <button type="button" class="bar-fitur__segmen bar-fitur__segmen--segera dapat-ditekan dapat-ditekan--gelap" data-fitur="kata-siapa" aria-describedby="label-segera"><span class="t-label">Kata Siapa</span><span class="t-catatan" aria-hidden="true">Segera</span></button>
+        <button type="button" class="bar-fitur__segmen bar-fitur__segmen--segera dapat-ditekan dapat-ditekan--gelap" data-fitur="pijak" aria-describedby="label-segera"><span class="t-label">Pijak</span><span class="t-catatan" aria-hidden="true">Segera</span></button>
+        <span id="label-segera" class="info-label">Segera hadir</span>
+      </nav>
+
       <div id="sheet-lisensi" class="sheet" role="dialog" aria-modal="true" aria-labelledby="lisensi-judul" hidden></div>
+      <!-- Sheet Segera (8.9). Isi dibuat menu.js dari DAFTAR_FITUR. -->
+      <div id="sheet-segera" class="sheet sheet-segera" role="dialog" aria-modal="true" aria-labelledby="segera-judul" hidden></div>
     </main>
 
     <p id="info-pesan" class="info-pesan" role="status"></p>

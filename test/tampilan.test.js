@@ -71,17 +71,20 @@ test("popup: elevasi tidak ada tampil 'Tidak tersedia' tanpa satuan, waktu tidak
   assert.ok(popup.textContent.includes("Diambil: tidak diketahui"));
 });
 
-test("paddingTampilanAwal: layar sempit memberi ruang atas 176px untuk nama LOKA dan legenda 2x2", () => {
+test("paddingTampilanAwal: ruang atas untuk nama LOKA dan legenda, ruang bawah untuk bar fitur", () => {
   const sempit = Tampilan.paddingTampilanAwal(false);
   const lebar = Tampilan.paddingTampilanAwal(true);
 
   assert.deepEqual(sempit.paddingTopLeft, [16, 176]);
   assert.deepEqual(lebar.paddingTopLeft, [16, 128]);
-  assert.deepEqual(sempit.paddingBottomRight, [16, 16]);
-  assert.deepEqual(lebar.paddingBottomRight, [16, 16]);
+  // Sejak bar fitur (P0 langkah 8) bawahnya bukan 16 lagi: bar menutup bagian bawah peta.
+  assert.deepEqual(sempit.paddingBottomRight, [16, 96]);
+  assert.deepEqual(lebar.paddingBottomRight, [16, 104]);
+  assert.ok(sempit.paddingBottomRight[1] >= 16 + 64 + 16, "HP: jarak tepi 16, bar 64, jarak 16");
+  assert.ok(lebar.paddingBottomRight[1] >= 24 + 64 + 16, "768+: jarak tepi 24, bar 64, jarak 16");
   assert.ok(sempit.paddingTopLeft[1] >= 8 + 48 + 8 + 104 + 8, "harus cukup untuk nama LOKA (8+48), jarak 8, legenda 2x2 (2 x 48 + 8 = 104), dan 8");
   assert.ok(lebar.paddingTopLeft[1] >= 16 + 48 + 8 + 48, "harus cukup untuk nama LOKA (16+48), jarak 8, dan legenda 1 baris (48)");
-  for (const angka of [...sempit.paddingTopLeft, ...lebar.paddingTopLeft, ...sempit.paddingBottomRight]) {
+  for (const angka of [...sempit.paddingTopLeft, ...lebar.paddingTopLeft, ...sempit.paddingBottomRight, ...lebar.paddingBottomRight]) {
     assert.equal(angka % 8, 0, `${angka} bukan kelipatan 8`);
   }
 });

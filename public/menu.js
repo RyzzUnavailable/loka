@@ -1,5 +1,5 @@
-// LOKA - menu utilitas (popover dari tombol hamburger di plakat atas) dan sheet "Sumber data
-// dan lisensi". DESIGN v1.1 bagian 8.1, 8.2, 7.7.
+// LOKA - menu utilitas (popover dari tombol hamburger di plakat atas), sheet "Sumber data
+// dan lisensi", bar fitur, dan sheet Segera. DESIGN v1.1 bagian 8.1, 8.2, 7.7, 8.6, 8.9.
 //
 // Semua teks ditulis lewat createElement dan textContent (tanpa innerHTML, dijaga tes).
 // Parameter "dokumen" diberikan dari luar supaya pembangun bisa dites di Node.
@@ -11,8 +11,8 @@
   const el = Tampilan.el;
   const NS_SVG = "http://www.w3.org/2000/svg";
 
-  // Tiga fitur LOKA. Belum tampil di mana pun sejak menu jadi menu utilitas: dipakai bar fitur
-  // (P0 langkah 8). Teksnya dikunci tes.
+  // Tiga fitur LOKA, urutan sama dengan bar fitur di index.html (dikunci tes). Nama dipakai label
+  // segmen dan judul sheet Segera, deskripsi jadi tagline di sheet Segera.
   const DAFTAR_FITUR = [
     { id: "mdpl", nama: "MDPL", subjudul: "Mendaki Dengan Perasaan Lega", deskripsi: "Lega karena tahu, bukan karena dijamin aman.", aktif: true },
     { id: "kata-siapa", nama: "Kata Siapa", subjudul: null, deskripsi: "Dengar kabar soal gunung? Cek data resminya.", aktif: false },
@@ -88,6 +88,15 @@
     return { akar: ul, tombol };
   }
 
+  // Tombol X 48 di pojok kanan atas sheet. Dipakai sheet lisensi dan sheet Segera.
+  function buatTombolTutup(dokumen, tutup) {
+    const b = el(dokumen, "button", "sheet-tutup", "×");
+    b.setAttribute("type", "button");
+    b.setAttribute("aria-label", "Tutup");
+    b.addEventListener("click", tutup);
+    return b;
+  }
+
   // Isi sheet lisensi. Mengembalikan { akar, fokusan }: fokusan = elemen yang bisa difokus,
   // berurutan, untuk trap fokus. Daftar diberi tabindex 0 supaya bisa digulir dengan papan ketik.
   function buatIsiLisensi(dokumen, daftar, tutup) {
@@ -97,10 +106,7 @@
     const judul = el(dokumen, "h2", "sheet-judul t-judul", "Sumber data dan lisensi");
     judul.setAttribute("id", "lisensi-judul");
     kepala.appendChild(judul);
-    const tombolTutup = el(dokumen, "button", "sheet-tutup", "×");
-    tombolTutup.setAttribute("type", "button");
-    tombolTutup.setAttribute("aria-label", "Tutup");
-    tombolTutup.addEventListener("click", tutup);
+    const tombolTutup = buatTombolTutup(dokumen, tutup);
     kepala.appendChild(tombolTutup);
     akar.appendChild(kepala);
 
@@ -117,6 +123,35 @@
     badan.appendChild(ul);
     akar.appendChild(badan);
     return { akar, fokusan: [tombolTutup, badan] };
+  }
+
+  // Isi sheet Segera (8.9) untuk satu fitur dari DAFTAR_FITUR. Tinggi 240:
+  // padding 16 + kepala 48 (SEGERA 16 di atas judul 32, tombol X 48 di kanan) + 8 + tagline 48
+  // + 16 + catatan 24 + 16 + tombol 48 + padding 16.
+  // Mengembalikan { akar, fokusan }. Tombol "Kembali ke MDPL" menutup sheet seperti tombol X.
+  function buatIsiSegera(dokumen, fitur, tutup) {
+    const akar = el(dokumen, "div", "sheet-isi segera-isi");
+
+    const kepala = el(dokumen, "div", "sheet-kepala");
+    const teks = el(dokumen, "div", "segera-kepala-teks");
+    // Ditulis "Segera"; .t-kapital yang membuatnya huruf besar.
+    teks.appendChild(el(dokumen, "p", "segera-kapital t-kapital", "Segera"));
+    const judul = el(dokumen, "h2", "sheet-judul segera-judul t-judul", "LOKA: " + fitur.nama);
+    judul.setAttribute("id", "segera-judul");
+    teks.appendChild(judul);
+    kepala.appendChild(teks);
+    const tombolTutup = buatTombolTutup(dokumen, tutup);
+    kepala.appendChild(tombolTutup);
+    akar.appendChild(kepala);
+
+    akar.appendChild(el(dokumen, "p", "segera-tagline t-isi", fitur.deskripsi));
+    akar.appendChild(el(dokumen, "p", "segera-catatan t-kecil", "Untuk sekarang, pakai MDPL dulu."));
+
+    const kembali = el(dokumen, "button", "tombol-tegas dapat-ditekan dapat-ditekan--gelap t-isi-tebal", "Kembali ke MDPL");
+    kembali.setAttribute("type", "button");
+    kembali.addEventListener("click", tutup);
+    akar.appendChild(kembali);
+    return { akar, fokusan: [tombolTutup, kembali] };
   }
 
   // Trap fokus: Tab dan Shift+Tab berputar di dalam daftar elemen.
@@ -139,15 +174,19 @@
   //   tombol     hamburger di plakat
   //   menu       <nav id="menu-utilitas">
   //   scrimMenu  scrim di bawah menu
-  //   sheet      <div class="sheet"> untuk isi item (sekarang hanya lisensi)
-  //   scrimSheet scrim di bawah sheet
+  //   sheet       <div class="sheet"> untuk isi item menu (sekarang hanya lisensi)
+  //   scrimSheet  scrim di bawah sheet (dipakai bersama semua sheet)
+  //   sheetSegera <div class="sheet sheet-segera"> untuk fitur yang belum ada (opsional)
+  //   segmenFitur tombol segmen bar fitur, masing-masing ber-data-fitur = id di DAFTAR_FITUR
   // saatUbah(terbuka) dikabari tiap menu membuka atau menutup.
-  function pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, daftar = ITEM_UTILITAS, saatUbah }) {
+  function pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, sheetSegera, segmenFitur = [], daftar = ITEM_UTILITAS, saatUbah }) {
     let fokusMenu = [];
-    let fokusSheet = [];
+    // Sheet yang sedang terbuka: { wadah, fokusan, asal }. asal = tombol yang membukanya,
+    // tempat fokus kembali saat sheet ditutup. Hanya satu sheet yang boleh terbuka.
+    let sheetAktif = null;
 
     const menuTerbuka = () => !menu.hidden;
-    const sheetTerbuka = () => !sheet.hidden;
+    const sheetTerbuka = () => sheetAktif !== null;
 
     function kosongkan(wadah) {
       while (wadah.firstChild) wadah.removeChild(wadah.firstChild);
@@ -162,22 +201,36 @@
       if (kembaliKeTombol) tombol.focus();
     }
 
-    function tutupSheet(kembaliKeTombol) {
-      if (!sheetTerbuka()) return;
-      sheet.hidden = true;
+    function tutupSheet(kembaliKeAsal) {
+      if (!sheetAktif) return;
+      const { wadah, asal } = sheetAktif;
+      sheetAktif = null;
+      wadah.hidden = true;
       scrimSheet.hidden = true;
-      kosongkan(sheet);
-      if (kembaliKeTombol) tombol.focus();
+      kosongkan(wadah);
+      if (kembaliKeAsal) asal.focus();
+    }
+
+    // Satu jalan untuk semua sheet: tutup lapisan lain dulu, isi, tampilkan, fokus ke tombol tutup.
+    function bukaSheet(wadah, isi, asal) {
+      tutupMenu(false);
+      tutupSheet(false);
+      kosongkan(wadah);
+      wadah.appendChild(isi.akar);
+      sheetAktif = { wadah, fokusan: isi.fokusan, asal };
+      wadah.hidden = false;
+      scrimSheet.hidden = false;
+      isi.fokusan[0].focus();
     }
 
     function bukaSheetLisensi() {
-      const isi = buatIsiLisensi(dokumen, DAFTAR_LISENSI, () => tutupSheet(true));
-      kosongkan(sheet);
-      sheet.appendChild(isi.akar);
-      fokusSheet = isi.fokusan;
-      sheet.hidden = false;
-      scrimSheet.hidden = false;
-      fokusSheet[0].focus();
+      bukaSheet(sheet, buatIsiLisensi(dokumen, DAFTAR_LISENSI, () => tutupSheet(true)), tombol);
+    }
+
+    function bukaSheetSegera(id, asal) {
+      const fitur = DAFTAR_FITUR.find((f) => f.id === id);
+      if (!fitur || fitur.aktif || !sheetSegera) return;
+      bukaSheet(sheetSegera, buatIsiSegera(dokumen, fitur, () => tutupSheet(true)), asal);
     }
 
     // Memilih item selalu menutup menu dulu, lalu membuka isinya.
@@ -201,6 +254,13 @@
       if (isi.tombol[0]) isi.tombol[0].focus();
     }
 
+    // Bar fitur: fitur aktif (MDPL) tidak melakukan apa pun, fitur lain membuka sheet Segera.
+    // Segmen aktif tidak berpindah karena fiturnya belum ada.
+    for (const b of segmenFitur) {
+      const id = b.getAttribute("data-fitur");
+      b.addEventListener("click", () => bukaSheetSegera(id, b));
+    }
+
     tombol.addEventListener("click", () => (menuTerbuka() ? tutupMenu(true) : bukaMenu()));
     scrimMenu.addEventListener("click", () => tutupMenu(true));
     scrimSheet.addEventListener("click", () => tutupSheet(true));
@@ -209,14 +269,14 @@
         if (sheetTerbuka()) tutupSheet(true);
         else tutupMenu(true);
       } else if (sheetTerbuka()) {
-        jebakFokus(dokumen, e, fokusSheet);
+        jebakFokus(dokumen, e, sheetAktif.fokusan);
       } else if (menuTerbuka()) {
         jebakFokus(dokumen, e, fokusMenu);
       }
     });
 
-    return { bukaMenu, tutupMenu, menuTerbuka, bukaSheetLisensi, tutupSheet, sheetTerbuka };
+    return { bukaMenu, tutupMenu, menuTerbuka, bukaSheetLisensi, bukaSheetSegera, tutupSheet, sheetTerbuka };
   }
 
-  return { DAFTAR_FITUR, ITEM_UTILITAS, DAFTAR_LISENSI, buatDaftarUtilitas, buatIsiLisensi, pasang };
+  return { DAFTAR_FITUR, ITEM_UTILITAS, DAFTAR_LISENSI, buatDaftarUtilitas, buatIsiLisensi, buatIsiSegera, pasang };
 });

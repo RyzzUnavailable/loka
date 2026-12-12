@@ -224,3 +224,156 @@ test("pasang: membuka menu saat sheet terbuka menutup sheet dulu", () => {
   assert.equal(sheet.hidden, true);
   assert.equal(menu.hidden, false);
 });
+
+// ---- Bar fitur dan sheet Segera (8.6, 8.9) ----
+
+const EM_DASH = String.fromCharCode(0x2014);
+const [MDPL, KATA_SIAPA, PIJAK] = Menu.DAFTAR_FITUR;
+
+test("buatIsiSegera: kapital Segera, judul 'LOKA: nama', tagline persis DAFTAR_FITUR, tombol Kembali", () => {
+  for (const fitur of [KATA_SIAPA, PIJAK]) {
+    let ditutup = 0;
+    const { akar, fokusan } = Menu.buatIsiSegera(buatDokumenPalsu(), fitur, () => ditutup++);
+
+    const kapital = akar.cariKelas("segera-kapital")[0];
+    assert.equal(kapital.textContent, "Segera");
+    assert.ok(kapital.className.includes("t-kapital"));
+    const judul = akar.cariTag("h2")[0];
+    assert.equal(judul.textContent, "LOKA: " + fitur.nama);
+    assert.equal(judul.atribut.id, "segera-judul");
+    assert.ok(judul.className.includes("t-judul"));
+    const tagline = akar.cariKelas("segera-tagline")[0];
+    assert.equal(tagline.textContent, fitur.deskripsi, "tagline identik dengan DAFTAR_FITUR");
+    assert.ok(tagline.className.includes("t-isi"));
+    const catatan = akar.cariKelas("segera-catatan")[0];
+    assert.equal(catatan.textContent, "Untuk sekarang, pakai MDPL dulu.");
+    assert.ok(catatan.className.includes("t-kecil"));
+
+    const [tutup, kembali] = fokusan;
+    assert.equal(fokusan.length, 2);
+    assert.equal(tutup.atribut["aria-label"], "Tutup");
+    assert.equal(kembali.textContent, "Kembali ke MDPL");
+    assert.equal(kembali.atribut.type, "button");
+    for (const k of ["tombol-tegas", "dapat-ditekan", "dapat-ditekan--gelap"]) assert.ok(kembali.className.includes(k), k);
+    tutup.picu("click");
+    kembali.picu("click");
+    assert.equal(ditutup, 2, "X dan Kembali sama-sama menutup");
+
+    assert.ok(!akar.textContent.includes(EM_DASH), "tanpa em-dash");
+    assert.doesNotMatch(akar.textContent, /\baman\b|dibuka|ditutup/i);
+    assert.equal(akar.cariTag("img").length + akar.cariTag("svg").length, 0, "tanpa ikon atau logo");
+  }
+});
+
+test("buatIsiSegera: judul dan nama fitur di HTML bar sama dengan DAFTAR_FITUR", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "public", "index.html"), "utf8");
+  const segmen = [...html.matchAll(/<button[^>]*data-fitur="([^"]+)"[^>]*><span class="t-label">([^<]+)<\/span>/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(segmen, Menu.DAFTAR_FITUR.map((f) => [f.id, f.nama]));
+});
+
+function siapkanBar() {
+  const dokumen = buatDokumenPalsu();
+  const tombol = new ElemenPalsu("button");
+  tombol.setAttribute("aria-expanded", "false");
+  const menu = new ElemenPalsu("nav");
+  const scrimMenu = new ElemenPalsu("button");
+  const sheet = new ElemenPalsu("div");
+  const scrimSheet = new ElemenPalsu("button");
+  const sheetSegera = new ElemenPalsu("div");
+  for (const e of [menu, scrimMenu, sheet, scrimSheet, sheetSegera]) e.hidden = true;
+  const segmen = Menu.DAFTAR_FITUR.map((f) => {
+    const b = new ElemenPalsu("button");
+    b.setAttribute("data-fitur", f.id);
+    if (f.aktif) b.setAttribute("aria-current", "page");
+    return b;
+  });
+  ElemenPalsu.fokus = null;
+  const kendali = Menu.pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, sheetSegera, segmenFitur: segmen });
+  return { dokumen, tombol, menu, sheet, scrimSheet, sheetSegera, segmen, kendali };
+}
+
+test("bar: ketuk MDPL saat aktif tidak membuka apa pun dan tidak memindah fokus", () => {
+  const { segmen, sheet, sheetSegera, scrimSheet, menu } = siapkanBar();
+  ElemenPalsu.fokus = segmen[0];
+  segmen[0].picu("click");
+  assert.equal(sheetSegera.hidden, true);
+  assert.equal(sheet.hidden, true);
+  assert.equal(scrimSheet.hidden, true);
+  assert.equal(menu.hidden, true);
+  assert.equal(sheetSegera.children.length, 0);
+  assert.equal(ElemenPalsu.fokus, segmen[0]);
+});
+
+test("bar: ketuk Kata Siapa dan Pijak membuka sheet Segera yang benar, MDPL tetap aktif", () => {
+  const { segmen, sheetSegera, scrimSheet, kendali } = siapkanBar();
+  for (const [i, fitur] of [[1, KATA_SIAPA], [2, PIJAK]]) {
+    segmen[i].picu("click");
+    assert.equal(sheetSegera.hidden, false);
+    assert.equal(scrimSheet.hidden, false);
+    assert.equal(sheetSegera.cariTag("h2")[0].textContent, "LOKA: " + fitur.nama);
+    assert.equal(sheetSegera.cariKelas("segera-tagline")[0].textContent, fitur.deskripsi);
+    assert.equal(sheetSegera.cariKelas("segera-judul").length, 1, "isi tidak menumpuk");
+    assert.equal(ElemenPalsu.fokus, sheetSegera.cariKelas("sheet-tutup")[0], "fokus ke tombol tutup");
+    assert.equal(segmen[0].atribut["aria-current"], "page", "MDPL tetap aktif");
+    assert.ok(!("aria-current" in segmen[i].atribut), "pil aktif tidak pindah");
+    kendali.tutupSheet(false);
+  }
+});
+
+test("sheet Segera: tombol Kembali, X, Esc, dan scrim menutup, fokus kembali ke segmen pembuka", () => {
+  const { dokumen, segmen, sheetSegera, scrimSheet } = siapkanBar();
+  const tutupLewat = {
+    kembali: () => sheetSegera.cariKelas("tombol-tegas")[0].picu("click"),
+    x: () => sheetSegera.cariKelas("sheet-tutup")[0].picu("click"),
+    esc: () => dokumen.picu("keydown", { key: "Escape" }),
+    scrim: () => scrimSheet.picu("click"),
+  };
+  for (const [cara, tutup] of Object.entries(tutupLewat)) {
+    for (const i of [1, 2]) {
+      segmen[i].picu("click");
+      ElemenPalsu.fokus = sheetSegera.cariKelas("tombol-tegas")[0];
+      tutup();
+      assert.equal(sheetSegera.hidden, true, `${cara} menutup sheet`);
+      assert.equal(scrimSheet.hidden, true, `${cara} menutup scrim`);
+      assert.equal(sheetSegera.children.length, 0);
+      assert.equal(ElemenPalsu.fokus, segmen[i], `${cara}: fokus kembali ke segmen ${i}`);
+    }
+  }
+});
+
+test("sheet Segera: trap fokus berputar antara X dan Kembali", () => {
+  const { dokumen, segmen, sheetSegera } = siapkanBar();
+  segmen[1].picu("click");
+  const tutup = sheetSegera.cariKelas("sheet-tutup")[0];
+  const kembali = sheetSegera.cariKelas("tombol-tegas")[0];
+  const tab = (shiftKey) => dokumen.picu("keydown", { key: "Tab", shiftKey, preventDefault() {} });
+  tab(true);
+  assert.equal(ElemenPalsu.fokus, kembali);
+  tab(false);
+  assert.equal(ElemenPalsu.fokus, tutup);
+  ElemenPalsu.fokus = segmen[0]; // fokus lepas ke bar di belakang scrim: ditarik kembali
+  tab(false);
+  assert.equal(ElemenPalsu.fokus, tutup);
+});
+
+test("sheet Segera dan menu utilitas tidak pernah terbuka bersamaan", () => {
+  const { tombol, menu, segmen, sheet, sheetSegera, scrimSheet } = siapkanBar();
+  tombol.picu("click");
+  assert.equal(menu.hidden, false);
+  segmen[2].picu("click");
+  assert.equal(menu.hidden, true, "sheet Segera menutup menu");
+  assert.equal(tombol.atribut["aria-expanded"], "false");
+  assert.equal(sheetSegera.hidden, false);
+
+  tombol.picu("click");
+  assert.equal(sheetSegera.hidden, true, "menu menutup sheet Segera");
+  assert.equal(scrimSheet.hidden, true);
+  assert.equal(menu.hidden, false);
+
+  // Lisensi lalu Segera: hanya satu sheet, fokus lisensi tetap kembali ke hamburger.
+  menu.cariKelas("menu-utilitas-item")[0].picu("click");
+  assert.equal(sheet.hidden, false);
+  segmen[1].picu("click");
+  assert.equal(sheet.hidden, true);
+  assert.equal(sheetSegera.hidden, false);
+});

@@ -120,6 +120,7 @@
 
   /* Lapisan */
   --z-atas: 1100;
+  --z-bar: 1150;      /* bar fitur: di atas peta dan legenda, di bawah scrim dan sheet (8.6) */
   --z-sheet: 1200;     /* sheet dan scrim */
   --z-popover: 1250;   /* plakat atas dan menu utilitas: tetap di atas scrim (8.1, 8.2) */
   --z-dialog: 1300;
@@ -337,6 +338,39 @@ body {
 .dapat-ditekan:active::before,
 .plakat-menu[aria-expanded="true"]::before {
   opacity: 1;
+}
+
+/* Pola tekan gelap (15.4) untuk tombol di latar gelap (bar fitur, tombol tegas): tanpa latar
+   terang ::before, overlay zaitun-900 lebih pekat (hover 0.24, tekan 0.40), dan mengecil 0.96.
+   Hemat dan kurangi gerakan: tanpa scale, overlay ganti langsung. */
+.dapat-ditekan--gelap {
+  transition: transform var(--gerak-tekan) var(--kurva-tekan);
+}
+
+.dapat-ditekan--gelap::before {
+  content: none;
+}
+
+@media (hover: hover) {
+  .dapat-ditekan--gelap:hover::after {
+    opacity: var(--lapis-hover-gelap);
+  }
+}
+
+.dapat-ditekan--gelap:active::after {
+  opacity: var(--lapis-tekan-gelap);
+}
+
+.dapat-ditekan--gelap:active {
+  transform: scale(0.96);
+}
+
+[data-tier="hemat"] .dapat-ditekan--gelap:active {
+  transform: none;
+}
+
+[data-tier="hemat"] .dapat-ditekan--gelap::after {
+  transition: none;
 }
 
 /* Menu utilitas (8.2): popover 280, di bawah plakat (jarak 8), sudut 24, padding 8.
@@ -977,6 +1011,145 @@ body {
   text-wrap: pretty;
 }
 
+/* Bar fitur (8.6): 16 di atas strip (24 di 768+), lebar ikut margin tepi, maksimal 400 di
+   tengah. Tinggi 64 = padding 8 + segmen 48 + 8. Sudut 32, segmen 24 (32 - 8). Tanpa border. */
+.bar-fitur {
+  position: absolute;
+  left: var(--jarak-tepi);
+  right: var(--jarak-tepi);
+  bottom: var(--jarak-tepi);
+  z-index: var(--z-bar);
+  display: flex;
+  height: var(--jarak-64);
+  max-width: var(--lebar-panel);
+  margin: 0 auto;
+  padding: var(--jarak-8);
+  background: var(--warna-permukaan-gelap);
+  border-radius: var(--radius-32);
+  box-shadow: var(--bayang-1);
+}
+
+[data-tier="penuh"] .bar-fitur {
+  box-shadow: var(--bayang-2);
+}
+
+[data-tier="hemat"] .bar-fitur {
+  box-shadow: var(--bayang-hemat);
+}
+
+/* Segmen sama rata. Label 16 (+ sublabel 16) bertumpuk di tengah tinggi 48. */
+.bar-fitur__segmen {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: var(--jarak-48);
+  margin: 0;
+  padding: 0 var(--jarak-8);
+  background: transparent;
+  color: var(--warna-teks-terbalik);
+  border: 0;
+  border-radius: var(--radius-24);
+  font-family: var(--font-teks);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bar-fitur__segmen[aria-current="page"] {
+  background: var(--warna-permukaan-dasar);
+  color: var(--warna-teks-utama);
+}
+
+.bar-fitur__segmen--segera {
+  color: var(--warna-teks-terbalik-redup);
+}
+
+.bar-fitur__segmen:focus-visible {
+  outline: 2px solid var(--warna-fokus-cincin-terbalik);
+  outline-offset: -2px;
+}
+
+/* Segmen aktif berlatar zaitun-50, jadi cincin zaitun-50 tidak terlihat: pakai zaitun-900. */
+.bar-fitur__segmen[aria-current="page"]:focus-visible {
+  outline-color: var(--warna-fokus-cincin);
+}
+
+/* Sheet Segera (8.9). HP: selebar bar, duduk 8 di atas bar (16 + 64 + 8 = 88 dari bawah),
+   semua sudut 32. Bayangan mengikuti tier (15.4). Di 768+ ikut sheet lisensi (blok 768). */
+.sheet-segera {
+  left: var(--jarak-tepi);
+  right: var(--jarak-tepi);
+  bottom: calc(var(--jarak-tepi) + var(--jarak-64) + var(--jarak-8));
+  max-width: var(--lebar-panel);
+  border-radius: var(--radius-32);
+  box-shadow: var(--bayang-1);
+}
+
+[data-tier="penuh"] .sheet-segera {
+  box-shadow: var(--bayang-2);
+}
+
+[data-tier="hemat"] .sheet-segera {
+  border: 1px solid var(--warna-garis-kuat);
+  box-shadow: var(--bayang-hemat);
+  animation: sheet-naik var(--gerak-popup) var(--gerak-ease);
+}
+
+.segera-isi {
+  gap: 0;
+}
+
+.segera-kepala-teks {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.segera-kapital {
+  color: var(--warna-teks-redup);
+}
+
+.segera-judul {
+  color: var(--warna-teks-utama);
+}
+
+.segera-tagline {
+  min-height: var(--jarak-48);
+  margin-top: var(--jarak-8);
+  color: var(--warna-teks-utama);
+  text-wrap: pretty;
+}
+
+.segera-catatan {
+  margin: var(--jarak-16) 0;
+  color: var(--warna-teks-redup);
+}
+
+/* Tombol tegas: lebar penuh, tinggi 48, sudut 16, latar zaitun-700, teks zaitun-50. */
+.tombol-tegas {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: var(--jarak-48);
+  margin: 0;
+  padding: 0 var(--jarak-16);
+  background: var(--warna-aksi-tegas);
+  color: var(--warna-teks-terbalik);
+  border: 0;
+  border-radius: var(--radius-16);
+  font-family: var(--font-teks);
+  cursor: pointer;
+}
+
+.tombol-tegas:focus-visible {
+  outline: 2px solid var(--warna-fokus-cincin);
+  outline-offset: 2px;
+}
+
 /* Gerak, satu set: tekan 120ms, popup 200ms, sheet 320ms. Legenda muncul dengan gaya
    yang sama dengan popup (pudar masuk 200ms), scrim juga memudar 200ms. */
 .leaflet-fade-anim .leaflet-popup {
@@ -1013,6 +1186,10 @@ body {
   }
 
   .plakat-menu:active .plakat-ikon {
+    transform: none;
+  }
+
+  .dapat-ditekan--gelap:active {
     transform: none;
   }
 }
@@ -1055,6 +1232,13 @@ body {
     max-height: calc(100% - 144px);
     margin: 0;
     border-radius: var(--sudut-32);
+  }
+
+  /* Sheet Segera mengikuti tempat sheet lisensi (kiri bawah, 16 dari tepi). */
+  .sheet-segera {
+    left: 16px;
+    right: auto;
+    bottom: 16px;
   }
 
   /* Satu baris (tinggi 48), jadi padding atas layar lebar 128 tetap cukup. */

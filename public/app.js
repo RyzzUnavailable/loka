@@ -22,6 +22,9 @@
     scrimMenu: document.getElementById("menu-scrim"),
     sheet: document.getElementById("sheet-lisensi"),
     scrimSheet: document.getElementById("sheet-scrim"),
+    // Bar fitur (8.6): ketuk Kata Siapa atau Pijak membuka sheet Segera.
+    sheetSegera: document.getElementById("sheet-segera"),
+    segmenFitur: Array.from(document.querySelectorAll(".bar-fitur__segmen")),
     // Di layar sempit legenda disembunyikan (lewat CSS) selama menu terbuka.
     saatUbah: (terbuka) => document.body.classList.toggle("menu-terbuka", terbuka),
   });

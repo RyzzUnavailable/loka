@@ -130,10 +130,12 @@
   // (tidak ada popup yang terbuka), jadi di layar sempit ruang atasnya lebih besar:
   // nama LOKA (8 + 48) + jarak 8 + legenda 2x2 (2 x 48 + 8 = 104) = 168, ditambah 8 = 176.
   // Layar lebar: 16 + 48 + jarak 8 + legenda 1 baris (48) = 120, dibulatkan 128.
+  // Bawah: bar fitur (8.6) menutup peta. HP: jarak tepi 16 + bar 64 + jarak 16 = 96.
+  // Layar lebar (768+): jarak tepi 24 + bar 64 + jarak 16 = 104.
   function paddingTampilanAwal(layarLebar) {
     return {
       paddingTopLeft: [16, layarLebar ? 128 : 176],
-      paddingBottomRight: [16, 16],
+      paddingBottomRight: [16, layarLebar ? 104 : 96],
     };
   }
 

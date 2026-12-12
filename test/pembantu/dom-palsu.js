@@ -48,6 +48,9 @@ class ElemenPalsu {
   setAttribute(nama, nilai) {
     this.atribut[nama] = String(nilai);
   }
+  getAttribute(nama) {
+    return nama in this.atribut ? this.atribut[nama] : null;
+  }
 
   // Penangan peristiwa sederhana: addEventListener lalu picu("click") dari tes.
   addEventListener(jenis, fungsi) {
