@@ -88,6 +88,16 @@ function buatDokumenPalsu() {
     createElement(tag) {
       return new ElemenPalsu(tag);
     },
+    // Untuk ikon SVG. Namespace dicatat supaya tes bisa memeriksanya.
+    createElementNS(ns, tag) {
+      const e = new ElemenPalsu(tag);
+      e.ns = ns;
+      return e;
+    },
+    // Elemen yang sedang fokus (dipakai trap fokus).
+    get activeElement() {
+      return ElemenPalsu.fokus;
+    },
     addEventListener(jenis, fungsi) {
       this.penangan[jenis] = [...(this.penangan[jenis] || []), fungsi];
     },

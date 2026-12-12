@@ -16,13 +16,29 @@
     <main class="area-peta">
       <div id="peta" aria-label="Peta gunung api di Indonesia"></div>
       <div class="lapisan-atas">
-        <h1 class="merek">LOKA</h1>
         <div id="legenda"></div>
       </div>
 
-      <button id="tombol-menu" class="chip chip-menu t-isi-tebal" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu">Menu</button>
-      <button id="menu-tirai" class="menu-tirai" type="button" aria-label="Tutup menu" tabindex="-1" hidden></button>
-      <div id="menu" class="sheet" role="dialog" aria-labelledby="menu-judul" hidden></div>
+      <!-- Scrim ada di dalam <main>, jadi tidak pernah menutupi strip sumber (di luar <main>). -->
+      <button id="menu-scrim" class="scrim scrim-menu" type="button" aria-label="Tutup menu" tabindex="-1" hidden></button>
+      <button id="sheet-scrim" class="scrim" type="button" aria-label="Tutup" tabindex="-1" hidden></button>
+
+      <!-- Plakat atas (DESIGN v1.1, 8.1): hamburger 48, pembatas, tulisan LOKA. 136 x 48. -->
+      <header class="plakat">
+        <button id="tombol-menu" class="plakat-menu dapat-ditekan" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="menu-utilitas">
+          <svg class="plakat-ikon plakat-ikon-buka" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          <svg class="plakat-ikon plakat-ikon-tutup" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <span class="plakat-pembatas" aria-hidden="true"></span>
+        <!-- Sementara masih teks League Spartan karena wordmark SVG belum ada (P1 langkah 17).
+             Bukan tombol: ketuk tulisan LOKA tidak melakukan apa-apa. -->
+        <h1 class="merek">LOKA</h1>
+      </header>
+
+      <!-- Menu utilitas (8.2). Isi <ul> dibuat menu.js dari ITEM_UTILITAS. -->
+      <nav id="menu-utilitas" class="menu-utilitas" aria-label="Menu utilitas" hidden></nav>
+
+      <div id="sheet-lisensi" class="sheet" role="dialog" aria-modal="true" aria-labelledby="lisensi-judul" hidden></div>
     </main>
 
     <p id="info-pesan" class="info-pesan" role="status"></p>

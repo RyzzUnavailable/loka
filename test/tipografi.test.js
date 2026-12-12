@@ -148,11 +148,11 @@ const PASANGAN = [
   ["tampilan.js", "popup-nama", "t-judul"],
   ["tampilan.js", "popup-sumber", "t-catatan"],
   ["menu.js", "sheet-judul", "t-judul"],
-  ["menu.js", "menu-nama", "t-subjudul"],
-  ["menu.js", "menu-sub", "t-kecil"],
-  ["menu.js", "menu-desk", "t-kecil"],
-  ["menu.js", "chip-segera", "t-catatan"],
-  ["index.html", "chip chip-menu", "t-isi-tebal"],
+  ["menu.js", "menu-utilitas-label", "t-isi"],
+  ["menu.js", "menu-utilitas-nilai", "t-catatan"],
+  ["menu.js", "lisensi-penafian", "t-isi"],
+  ["menu.js", "lisensi-nama", "t-isi"],
+  ["menu.js", "lisensi-rinci", "t-kecil"],
 ];
 
 test("tipografi: elemen memakai kelas .t-* dan style.css tidak lagi mengatur ukuran atau bobotnya", () => {

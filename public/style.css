@@ -120,7 +120,8 @@
 
   /* Lapisan */
   --z-atas: 1100;
-  --z-sheet: 1200;
+  --z-sheet: 1200;     /* sheet dan scrim */
+  --z-popover: 1250;   /* plakat atas dan menu utilitas: tetap di atas scrim (8.1, 8.2) */
   --z-dialog: 1300;
 
   /* Gerak: satu set saja (docs/desain/DESAIN.md). Dimatikan di prefers-reduced-motion. */
@@ -177,10 +178,11 @@ body {
 .leaflet-tile-pane { filter: grayscale(0.85) sepia(0.35) hue-rotate(15deg) contrast(0.92) brightness(1.02); }
 [data-tier="hemat"] .leaflet-tile-pane { filter: none; opacity: 0.85; }
 
-/* Lapisan di atas peta: nama dan legenda. Ruang kanan disisakan untuk tombol zoom. */
+/* Lapisan di atas peta: legenda, tepat di bawah plakat atas (plakat 16 + 48 + jarak 8 = 72).
+   Ruang kanan disisakan untuk tombol zoom. */
 .lapisan-atas {
   position: absolute;
-  top: 8px;
+  top: 72px;
   left: 8px;
   right: 64px;
   z-index: var(--z-atas);
@@ -191,22 +193,264 @@ body {
   pointer-events: none;
 }
 
-/* Semua chip (LOKA, legenda, Menu) satu bentuk: pil (sudut-bulat), tinggi 48px. */
-.merek {
-  display: inline-flex;
+/* Plakat atas (DESIGN v1.1, 8.1): hamburger 48 + celah 8 (pembatas di tengah) + LOKA 64 +
+   kanan 16 = 136 x 48. Border digambar ::after di atas isi, supaya latar tekan hamburger tidak
+   menutupinya dan ukuran isi tetap 48 penuh (tanpa dipotong border 1px). */
+.plakat {
+  position: absolute;
+  top: var(--jarak-tepi);
+  left: var(--jarak-tepi);
+  z-index: var(--z-popover);
+  display: flex;
   align-items: center;
-  height: var(--sentuh);
-  margin: 0;
-  padding: 0 16px;
-  background: var(--permukaan);
-  border: 1px solid var(--garis);
-  border-radius: var(--sudut-bulat);
+  height: var(--jarak-48);
+  padding: 0 var(--jarak-16) 0 0;
+  background: var(--warna-permukaan-dasar);
+  border-radius: var(--radius-16);
   box-shadow: var(--bayang-1);
+}
+
+.plakat::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--warna-garis-halus);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Fokus: cincin 2px mengelilingi seluruh plakat, bukan hanya tombolnya. */
+.plakat:has(.plakat-menu:focus-visible) {
+  outline: 2px solid var(--warna-fokus-cincin);
+  outline-offset: 2px;
+}
+
+.plakat-menu {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--jarak-48);
+  height: var(--jarak-48);
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: var(--warna-zaitun-900);
+  border: 0;
+  /* Kiri ikut sudut plakat (16), kanan lurus ke pembatas. */
+  border-radius: var(--radius-16) 0 0 var(--radius-16);
+  cursor: pointer;
+}
+
+.plakat-menu:focus-visible {
+  outline: none;
+}
+
+.plakat-ikon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--gerak-tekan) var(--kurva-tekan);
+}
+
+.plakat-menu:active .plakat-ikon {
+  transform: scale(0.96);
+}
+
+/* Ikon berganti jadi X selama menu terbuka. */
+.plakat-ikon-tutup,
+.plakat-menu[aria-expanded="true"] .plakat-ikon-buka {
+  display: none;
+}
+
+.plakat-menu[aria-expanded="true"] .plakat-ikon-tutup {
+  display: block;
+}
+
+/* Garis vertikal 1px setinggi 24 di tengah celah 8. */
+.plakat-pembatas {
+  flex: none;
+  width: var(--jarak-8);
+  height: var(--jarak-24);
+  background: linear-gradient(var(--warna-garis-halus), var(--warna-garis-halus)) center / 1px 100% no-repeat;
+}
+
+/* Tulisan LOKA, sementara teks League Spartan 700 sampai wordmark SVG ada (P1 langkah 17).
+   Diukur di Chrome: tinggi kapital League Spartan 0,672 em, jadi 24px memberi kapital 16.
+   Lebar tinta 58 + 3 x 0,04em = sekitar 61, lebar baris 63 (muat di kotak 64, jadi huruf L
+   tidak menempel ke pembatas). Flex menjaga teks di tengah. Kotak baris 48 menaruh kapital 2px terlalu
+   tinggi, jadi diturunkan 2px (koreksi optis, hilang saat diganti SVG). Bukan tombol. */
+.merek {
+  position: relative;
+  top: 2px;
+  display: flex;
+  justify-content: center;
+  width: var(--jarak-64);
+  margin: 0;
   font-family: var(--font-logo);
-  font-size: 32px;
+  font-size: 24px;
   font-weight: 700;
-  line-height: 40px;
-  color: var(--utama);
+  line-height: 48px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: var(--warna-teks-utama);
+  cursor: default;
+  user-select: none;
+}
+
+/* Pola tekan (15.4): yang berubah hanya opacity lapisan, bukan warna latar.
+   ::before = latar tekan zaitun-100 (juga dipakai saat menu terbuka),
+   ::after  = lapis hover gelap tipis (hanya perangkat yang punya hover). */
+.dapat-ditekan {
+  position: relative;
+  isolation: isolate;
+}
+
+.dapat-ditekan::before,
+.dapat-ditekan::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--gerak-tekan) var(--kurva-tekan);
+}
+
+.dapat-ditekan::before {
+  background: var(--warna-zaitun-100);
+}
+
+.dapat-ditekan::after {
+  background: var(--warna-lapis);
+}
+
+@media (hover: hover) {
+  .dapat-ditekan:hover::after {
+    opacity: var(--lapis-hover-terang);
+  }
+}
+
+.dapat-ditekan:active::before,
+.plakat-menu[aria-expanded="true"]::before {
+  opacity: 1;
+}
+
+/* Menu utilitas (8.2): popover 280, di bawah plakat (jarak 8), sudut 24, padding 8.
+   Item 48 bersudut 16 (24 - 8). Tinggi dibatasi sampai 16 di atas strip, isinya digulir. */
+.menu-utilitas {
+  position: absolute;
+  top: calc(var(--jarak-tepi) + var(--jarak-56));
+  left: var(--jarak-tepi);
+  z-index: var(--z-popover);
+  width: 280px;
+  max-height: calc(100% - var(--jarak-tepi) - var(--jarak-56) - var(--jarak-16));
+  padding: var(--jarak-8);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--warna-permukaan-dasar);
+  border: 1px solid var(--warna-garis-halus);
+  border-radius: var(--radius-24);
+  box-shadow: var(--bayang-2);
+  transform-origin: top left;
+}
+
+.menu-utilitas:not([hidden]) {
+  animation: popover-muncul var(--gerak-popup) var(--kurva-standar);
+}
+
+.menu-utilitas[hidden] {
+  display: none;
+}
+
+@keyframes popover-muncul {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.menu-utilitas-daftar {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-utilitas-item {
+  display: flex;
+  align-items: center;
+  gap: var(--jarak-16);
+  width: 100%;
+  min-height: var(--jarak-48);
+  margin: 0;
+  padding: 0 var(--jarak-16);
+  background: none;
+  color: var(--warna-teks-utama);
+  border: 0;
+  border-radius: var(--radius-16);
+  font-family: var(--font-teks);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Di dalam popover: cincin di sisi dalam supaya tidak terpotong. */
+.menu-utilitas-item:focus-visible {
+  outline: 2px solid var(--warna-fokus-cincin);
+  outline-offset: -2px;
+}
+
+.menu-utilitas-ikon {
+  flex: none;
+  color: var(--warna-zaitun-700);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.menu-utilitas-label {
+  flex: 1;
+}
+
+/* Nilai sekarang di kanan item (misalnya "Otomatis" di Tampilan). */
+.menu-utilitas-nilai {
+  flex: none;
+  color: var(--warna-zaitun-600);
+}
+
+/* Pemisah: tinggi 16, garis 1px zaitun-200 di tengah. */
+.menu-utilitas-pemisah {
+  height: var(--jarak-16);
+  background: linear-gradient(var(--warna-zaitun-200), var(--warna-zaitun-200)) center / 100% 1px no-repeat;
+}
+
+/* Hemat (19.3): bayangan diganti garis kuat + bayangan tipis, popover hanya memudar 120ms. */
+[data-tier="hemat"] .plakat,
+[data-tier="hemat"] .menu-utilitas {
+  box-shadow: var(--bayang-hemat);
+}
+
+[data-tier="hemat"] .plakat::after,
+[data-tier="hemat"] .menu-utilitas {
+  border-color: var(--warna-garis-kuat);
+}
+
+[data-tier="hemat"] .menu-utilitas:not([hidden]) {
+  animation: muncul var(--gerak-isi) var(--kurva-standar);
+}
+
+[data-tier="hemat"] .plakat-menu:active .plakat-ikon {
+  transform: none;
 }
 
 /* Legenda */
@@ -584,55 +828,16 @@ body {
   overflow: auto;
 }
 
-/* Chip: tombol bulat melayang di atas peta. Area ketuk 48px. */
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--jarak-8);
-  min-height: var(--sentuh);
-  padding: 0 var(--jarak-16);
-  background: var(--permukaan);
-  color: var(--teks);
-  border: 1px solid var(--garis);
-  border-radius: var(--sudut-bulat);
-  box-shadow: var(--bayang-1);
-  font-family: var(--font-sans);
-  cursor: pointer;
-  transition: transform var(--gerak-tekan) var(--gerak-ease);
-}
-
-.chip:active {
-  transform: scale(0.96);
-}
-
-.chip:focus-visible {
-  outline: 3px solid var(--utama);
-  outline-offset: 2px;
-}
-
-/* Kartu menu ada di dalam daftar yang bisa digulir, jadi cincin fokus di sisi dalam
-   supaya tidak terpotong. */
-.menu-kartu:focus-visible {
-  outline: 3px solid var(--utama);
-  outline-offset: -3px;
-}
-
-.chip-menu {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  z-index: var(--z-atas);
-}
-
-/* Menu: bottom sheet. Sudut luar 32, padding 16, jadi sudut kartu di dalamnya 16. */
-.menu-tirai {
+/* Scrim di bawah menu dan sheet (zaitun-900 24%). Ada di dalam <main>, jadi strip sumber
+   (di luar <main>) tetap terang. */
+.scrim {
   position: absolute;
   inset: 0;
   z-index: var(--z-sheet);
   margin: 0;
   padding: 0;
   border: 0;
-  background: oklch(24% 0.025 123 / 0.32);
+  background: var(--warna-scrim);
   cursor: default;
 }
 
@@ -658,7 +863,7 @@ body {
 }
 
 .sheet[hidden],
-.menu-tirai[hidden] {
+.scrim[hidden] {
   display: none;
 }
 
@@ -674,7 +879,7 @@ body {
   }
 }
 
-.menu-isi {
+.sheet-isi {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -725,7 +930,7 @@ body {
   outline-offset: -3px;
 }
 
-.menu-daftar {
+.sheet-daftar {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -738,65 +943,42 @@ body {
   list-style: none;
 }
 
-.menu-kartu {
+.sheet-daftar:focus-visible {
+  outline: 2px solid var(--warna-fokus-cincin);
+  outline-offset: -2px;
+}
+
+/* Isi sheet "Sumber data dan lisensi" (7.7). */
+.lisensi-penafian {
+  color: var(--warna-teks-utama);
+}
+
+.lisensi-daftar {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  width: 100%;
-  min-height: var(--sentuh);
-  padding: var(--jarak-16);
-  background: var(--permukaan);
-  color: var(--teks);
-  border: 1px solid var(--garis-tegas);
-  border-radius: var(--sudut-16);
-  font-family: var(--font-sans);
-  text-align: left;
-  cursor: pointer;
-  transition: transform var(--gerak-tekan) var(--gerak-ease), background-color var(--gerak-tekan) var(--gerak-ease);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.menu-kartu:hover {
-  background: var(--latar);
+.lisensi-item {
+  display: flex;
+  flex-direction: column;
+  padding: var(--jarak-8) 0;
+  border-top: 1px solid var(--warna-garis-halus);
 }
 
-.menu-kartu:active {
-  transform: scale(0.98);
+.lisensi-nama {
+  color: var(--warna-teks-utama);
 }
 
-.menu-kartu[aria-disabled="true"],
-.menu-kartu[aria-disabled="true"]:hover {
-  background: var(--permukaan);
-  color: var(--teks-redup);
-  border-color: var(--garis);
-  cursor: default;
-}
-
-.menu-kartu[aria-disabled="true"]:active {
-  transform: none;
-}
-
-.menu-sub {
-  color: var(--utama);
-}
-
-.menu-desk {
+.lisensi-rinci {
+  color: var(--warna-teks-redup);
   text-wrap: pretty;
 }
 
-.chip-segera {
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  margin-top: var(--jarak-8);
-  padding: 0 var(--jarak-8);
-  background: var(--latar);
-  color: var(--teks-redup);
-  border: 1px solid var(--garis);
-  border-radius: var(--sudut-bulat);
-}
-
 /* Gerak, satu set: tekan 120ms, popup 200ms, sheet 320ms. Legenda muncul dengan gaya
-   yang sama dengan popup (pudar masuk 200ms), tirai gelap dengan gaya sheet (320ms). */
+   yang sama dengan popup (pudar masuk 200ms), scrim juga memudar 200ms. */
 .leaflet-fade-anim .leaflet-popup {
   transition: opacity var(--gerak-popup) var(--gerak-ease);
 }
@@ -805,8 +987,8 @@ body {
   animation: muncul var(--gerak-popup) var(--gerak-ease);
 }
 
-.menu-tirai:not([hidden]) {
-  animation: muncul var(--gerak-sheet) var(--gerak-ease);
+.scrim:not([hidden]) {
+  animation: muncul var(--gerak-popup) var(--gerak-ease);
 }
 
 @keyframes muncul {
@@ -830,8 +1012,7 @@ body {
     transition: none !important;
   }
 
-  .chip:active,
-  .menu-kartu:active {
+  .plakat-menu:active .plakat-ikon {
     transform: none;
   }
 }
@@ -843,7 +1024,7 @@ body {
     display: none;
   }
 
-  /* Menu terbuka: sheet mulai 96px dari atas dan akan memotong legenda, jadi disembunyikan. */
+  /* Menu terbuka: popover menutupi legenda, jadi legenda disembunyikan. */
   .menu-terbuka #legenda {
     display: none;
   }
@@ -853,15 +1034,11 @@ body {
 @media (min-width: 768px) {
   /* Kanan disisakan 80 = 16 + 48 (tombol zoom) + 16, sama dengan paddingPopup, supaya legenda
      tidak menyentuh tombol zoom. */
+  /* Plakat mulai di 24, jadi legenda di 24 + 48 + 8 = 80. */
   .lapisan-atas {
-    top: 16px;
+    top: 80px;
     left: 16px;
     right: 80px;
-  }
-
-  .chip-menu {
-    left: 16px;
-    bottom: 16px;
   }
 
   .leaflet-top.leaflet-right .leaflet-control {
@@ -883,6 +1060,14 @@ body {
   /* Satu baris (tinggi 48), jadi padding atas layar lebar 128 tetap cukup. */
   .legenda {
     grid-template-columns: repeat(4, max-content);
+  }
+}
+
+/* PC (21): menu tanpa scrim gelap. Scrim tetap ada tapi transparan, supaya ketuk di luar menu
+   tetap menutupnya. */
+@media (min-width: 1024px) {
+  .scrim-menu {
+    background: transparent;
   }
 }
 

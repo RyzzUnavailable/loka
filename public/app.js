@@ -14,17 +14,14 @@
   const elDilewati = document.getElementById("info-dilewati");
   const elLegenda = document.getElementById("legenda");
 
-  // Menu fitur. MDPL aktif (halamannya dibangun di tahap berikutnya, sementara
-  // memilihnya menutup menu dan menaruh #mdpl di alamat). Dua fitur lain berlabel "Segera".
+  // Menu utilitas dari tombol hamburger di plakat atas. Isinya diatur di menu.js (ITEM_UTILITAS).
   window.Menu.pasang({
     dokumen: document,
     tombol: document.getElementById("tombol-menu"),
-    sheet: document.getElementById("menu"),
-    tirai: document.getElementById("menu-tirai"),
-    daftar: window.Menu.DAFTAR_MENU,
-    pilih: (id) => {
-      if (id === "mdpl") window.location.hash = "#mdpl";
-    },
+    menu: document.getElementById("menu-utilitas"),
+    scrimMenu: document.getElementById("menu-scrim"),
+    sheet: document.getElementById("sheet-lisensi"),
+    scrimSheet: document.getElementById("sheet-scrim"),
     // Di layar sempit legenda disembunyikan (lewat CSS) selama menu terbuka.
     saatUbah: (terbuka) => document.body.classList.toggle("menu-terbuka", terbuka),
   });

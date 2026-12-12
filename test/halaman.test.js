@@ -302,12 +302,38 @@ test("font: League Spartan hanya untuk tulisan LOKA, selain itu Plus Jakarta San
   assert.deepEqual(pemakai, [".merek"]);
 });
 
-test("menu: tombol, tirai, dan sheet ada di halaman dan tertutup di awal", () => {
+test("plakat: header berisi hamburger berlabel, pembatas, dan LOKA teks (bukan tombol)", () => {
   const html = baca("index.html");
-  assert.match(html, /<button id="tombol-menu"[^>]*aria-expanded="false"[^>]*aria-controls="menu"/);
-  assert.match(html, /<button id="menu-tirai"[^>]*\bhidden\b/);
-  assert.match(html, /<div id="menu"[^>]*role="dialog"[^>]*\bhidden\b/);
+  const plakat = /<header class="plakat">([\s\S]*?)<\/header>/.exec(html);
+  assert.ok(plakat, "harus ada <header class=\"plakat\">");
+  const isi = plakat[1];
+  assert.match(isi, /<button id="tombol-menu"[^>]*type="button"[^>]*aria-label="Buka menu"[^>]*aria-expanded="false"[^>]*aria-controls="menu-utilitas"/);
+  assert.equal((isi.match(/<svg\b[^>]*width="24" height="24"[^>]*aria-hidden="true"/g) || []).length, 2, "ikon garis tiga dan X, 24px");
+  assert.match(isi, /<path d="M4 6h16M4 12h16M4 18h16"\/>/, "tiga garis");
+  assert.match(isi, /<span class="plakat-pembatas" aria-hidden="true"><\/span>/);
+  assert.match(isi, /<h1 class="merek">LOKA<\/h1>/);
+  assert.equal((isi.match(/<button\b/g) || []).length, 1, "hanya hamburger yang tombol, LOKA bukan");
+  assert.doesNotMatch(html, /chip-menu|id="menu"|menu-tirai/, "chip Menu lama sudah tidak ada");
+});
+
+test("menu utilitas: nav berlabel tertutup di awal, scrim dan sheet di dalam <main>, strip di luar", () => {
+  const html = baca("index.html");
+  assert.match(html, /<nav id="menu-utilitas" class="menu-utilitas" aria-label="Menu utilitas" hidden><\/nav>/);
+  assert.match(html, /<button id="menu-scrim"[^>]*\bhidden\b/);
+  assert.match(html, /<button id="sheet-scrim"[^>]*\bhidden\b/);
+  assert.match(html, /<div id="sheet-lisensi" class="sheet" role="dialog" aria-modal="true" aria-labelledby="lisensi-judul" hidden><\/div>/);
   assert.match(css, /\.sheet\[hidden\]/, "aturan [hidden] harus menang atas display flex");
+  assert.match(css, /\.menu-utilitas\[hidden\]/);
+
+  // Scrim absolut di dalam <main> sehingga tidak pernah menutupi strip sumber (footer di luar <main>).
+  const main = /<main\b[\s\S]*?<\/main>/.exec(html)[0];
+  for (const id of ["menu-scrim", "sheet-scrim", "menu-utilitas", "sheet-lisensi", "tombol-menu"]) {
+    assert.ok(main.includes(`id="${id}"`), `${id} harus di dalam <main>`);
+  }
+  assert.ok(html.indexOf("</main>") < html.indexOf('<footer class="strip"'), "strip di luar <main>");
+  assert.match(aturan(".scrim"), /position:\s*absolute;\s*inset:\s*0/);
+  assert.match(aturan(".scrim"), /background:\s*var\(--warna-scrim\)/);
+  assert.match(aturan(".area-peta"), /position:\s*relative/, "scrim terkurung di area peta");
 });
 
 // Isi satu aturan CSS (tanpa komentar) untuk selektor persis, atau null.
@@ -317,15 +343,62 @@ function aturan(selektor) {
   return m ? m[1] : null;
 }
 
-test("chip seragam: LOKA, legenda, dan Menu berbentuk pil setinggi 48px", () => {
-  for (const selektor of [".merek", ".legenda-item", ".chip"]) {
-    const isi = aturan(selektor);
-    assert.ok(isi, `${selektor} harus punya aturan`);
-    assert.match(isi, /border-radius:\s*var\(--sudut-bulat\)/, `${selektor} harus pil`);
-  }
-  assert.match(aturan(".merek"), /height:\s*var\(--sentuh\)/);
+test("plakat: 48 + 8 + 64 + 16 = 136 x 48, sudut 16, bayang-1, garis halus, di --jarak-tepi", () => {
+  const p = aturan(".plakat");
+  assert.match(p, /top:\s*var\(--jarak-tepi\);\s*left:\s*var\(--jarak-tepi\)/);
+  assert.match(p, /height:\s*var\(--jarak-48\)/);
+  assert.match(p, /padding:\s*0 var\(--jarak-16\) 0 0/, "kanan 16");
+  assert.match(p, /background:\s*var\(--warna-permukaan-dasar\)/);
+  assert.match(p, /border-radius:\s*var\(--radius-16\)/);
+  assert.match(p, /box-shadow:\s*var\(--bayang-1\)/);
+  assert.match(aturan(".plakat::after"), /border:\s*1px solid var\(--warna-garis-halus\)/);
+  const tombol = aturan(".plakat-menu");
+  assert.match(tombol, /width:\s*var\(--jarak-48\);\s*height:\s*var\(--jarak-48\)/, "area tekan 48x48");
+  assert.match(tombol, /border-radius:\s*var\(--radius-16\) 0 0 var\(--radius-16\)/, "radius 16 di kiri, 0 di kanan");
+  assert.match(aturan(".plakat-pembatas"), /width:\s*var\(--jarak-8\);\s*height:\s*var\(--jarak-24\)/);
+  assert.match(aturan(".merek"), /width:\s*var\(--jarak-64\)/);
+  // Kapital League Spartan 0,672 em (diukur di Chrome): 24px -> tinggi kapital 16, lebar sekitar 64.
+  assert.match(aturan(".merek"), /font-size:\s*24px/);
+  assert.match(aturan(".merek"), /letter-spacing:\s*0\.04em/);
+  assert.doesNotMatch(baca("index.html"), /<(?:button|a)\b[^>]*>\s*LOKA/, "LOKA bukan tombol atau link");
+  // Fokus mengelilingi seluruh plakat. Tekan dan terbuka memakai lapis zaitun-100 (opacity), ikon 0.96.
+  assert.match(aturan(".plakat:has(.plakat-menu:focus-visible)"), /outline:\s*2px solid var\(--warna-fokus-cincin\);\s*outline-offset:\s*2px/);
+  assert.match(aturan(".dapat-ditekan::before"), /background:\s*var\(--warna-zaitun-100\)/);
+  assert.match(aturan(".dapat-ditekan:active::before,\n.plakat-menu[aria-expanded=\"true\"]::before"), /opacity:\s*1/);
+  assert.match(aturan(".plakat-menu:active .plakat-ikon"), /transform:\s*scale\(0\.96\)/);
+  assert.match(aturan(".plakat-menu[aria-expanded=\"true\"] .plakat-ikon-tutup"), /display:\s*block/, "terbuka: ikon X");
+  // Legenda tetap pil setinggi 48 (tidak disentuh).
+  assert.match(aturan(".legenda-item"), /border-radius:\s*var\(--sudut-bulat\)/);
   assert.match(aturan(".legenda-item"), /min-height:\s*var\(--sentuh\)/);
-  assert.match(aturan(".chip"), /min-height:\s*var\(--sentuh\)/);
+});
+
+test("menu utilitas: lebar 280 di bawah plakat, sudut 24, padding 8, bayang-2, item 48 sudut 16", () => {
+  const m = aturan(".menu-utilitas");
+  assert.match(m, /top:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-56\)\);\s*left:\s*var\(--jarak-tepi\)/, "y 72 (HP) atau 80, x sama dengan plakat");
+  assert.match(m, /width:\s*280px/);
+  assert.match(m, /max-height:\s*calc\(100% - var\(--jarak-tepi\) - var\(--jarak-56\) - var\(--jarak-16\)\)/, "berhenti 16 di atas strip");
+  assert.match(m, /overflow-y:\s*auto/);
+  assert.match(m, /padding:\s*var\(--jarak-8\)/);
+  assert.match(m, /border-radius:\s*var\(--radius-24\)/);
+  assert.match(m, /box-shadow:\s*var\(--bayang-2\)/);
+  const item = aturan(".menu-utilitas-item");
+  assert.match(item, /min-height:\s*var\(--jarak-48\)/);
+  assert.match(item, /padding:\s*0 var\(--jarak-16\)/);
+  assert.match(item, /gap:\s*var\(--jarak-16\)/);
+  assert.match(item, /border-radius:\s*var\(--radius-16\)/, "24 - 8 = 16");
+  assert.match(aturan(".menu-utilitas-item:focus-visible"), /outline-offset:\s*-2px/);
+  assert.match(aturan(".menu-utilitas-ikon"), /color:\s*var\(--warna-zaitun-700\)/);
+  assert.match(aturan(".menu-utilitas-nilai"), /color:\s*var\(--warna-zaitun-600\)/);
+  assert.match(aturan(".menu-utilitas-pemisah"), /height:\s*var\(--jarak-16\)/);
+  // Plakat dan menu di atas scrim.
+  assert.match(aturan(".plakat"), /z-index:\s*var\(--z-popover\)/);
+  assert.match(m, /z-index:\s*var\(--z-popover\)/);
+  assert.match(aturan(".scrim"), /z-index:\s*var\(--z-sheet\)/);
+  assert.ok(Number(nilaiCss("z-popover")) > Number(nilaiCss("z-sheet")));
+  // Gerak 19.3: Normal dan Penuh opacity + scale 200ms, Hemat opacity 120ms.
+  assert.match(aturan(".menu-utilitas:not([hidden])"), /animation:\s*popover-muncul var\(--gerak-popup\)/);
+  assert.match(cssTanpaKomentar, /@keyframes popover-muncul\s*\{\s*from\s*\{\s*opacity:\s*0;\s*transform:\s*scale\(0\.96\)/);
+  assert.match(aturan('[data-tier="hemat"] .menu-utilitas:not([hidden])'), /animation:\s*muncul var\(--gerak-isi\)/);
 });
 
 test("kontrol zoom: tombol 48px, sudut 16, bayangan bayang-1", () => {
@@ -388,15 +461,16 @@ test("gerak: satu set (tekan 120ms, popup 200ms, sheet 320ms) lewat token, tanpa
   for (const nilai of semua) {
     if (/^none\b/.test(nilai)) continue;
     assert.doesNotMatch(nilai, /\d+(?:\.\d+)?m?s\b/, `durasi mentah: ${nilai}`);
-    assert.match(nilai, /var\(--gerak-(?:tekan|popup|sheet)\)/, `harus memakai token gerak: ${nilai}`);
+    assert.match(nilai, /var\(--gerak-(?:tekan|popup|sheet|isi)\)/, `harus memakai token gerak: ${nilai}`);
   }
 
   // Popup dan legenda sama gaya (durasi popup), sheet dan tirai sama gaya (durasi sheet).
   assert.match(aturan(".leaflet-fade-anim .leaflet-popup"), /var\(--gerak-popup\)/);
   assert.match(cssTanpaKomentar, /\.legenda\s*\{\s*animation:\s*muncul var\(--gerak-popup\) var\(--gerak-ease\)/);
   assert.match(aturan(".sheet"), /animation:\s*sheet-naik var\(--gerak-sheet\)/);
-  assert.match(aturan(".menu-tirai:not([hidden])"), /var\(--gerak-sheet\)/);
-  for (const sel of [".chip", ".menu-kartu", ".sheet-tutup"]) assert.match(aturan(sel), /var\(--gerak-tekan\)/, `${sel} durasi tekan`);
+  assert.match(aturan(".scrim:not([hidden])"), /var\(--gerak-popup\)/);
+  for (const sel of [".plakat-ikon", ".sheet-tutup"]) assert.match(aturan(sel), /var\(--gerak-tekan\)/, `${sel} durasi tekan`);
+  assert.match(aturan(".dapat-ditekan::before,\n.dapat-ditekan::after"), /transition:\s*opacity var\(--gerak-tekan\)/, "tekan: hanya opacity lapis");
   assert.match(aturan(".leaflet-bar a,\n.leaflet-touch .leaflet-bar a"), /var\(--gerak-tekan\)/);
 
   // Animasi yang digerakkan JavaScript Leaflet ikut mati lewat opsi peta.
@@ -503,12 +577,12 @@ test("strip sumber: app.js menulis waktu dalam <time datetime> ISO dan keadaan m
   assert.doesNotMatch(app, /attribution:/, "tidak ada atribusi Leaflet di pojok peta");
 });
 
-test("sheet menu: tinggi dibatasi supaya header tidak tertutup, isi bergulir di dalam, tombol tutup 48px", () => {
+test("sheet: tinggi dibatasi supaya plakat tidak tertutup, isi bergulir di dalam, tombol tutup 48px", () => {
   const sheet = aturan(".sheet");
   assert.match(sheet, /max-height:\s*calc\(100% - 96px\)/, "HP: sisakan 96px di atas");
   assert.match(sheet, /overflow:\s*hidden/);
-  assert.match(aturan(".menu-daftar"), /overflow-y:\s*auto/);
-  assert.match(aturan(".menu-daftar"), /min-height:\s*0/, "tanpa min-height 0 daftar tidak bisa menyusut dan bergulir");
+  assert.match(aturan(".sheet-daftar"), /overflow-y:\s*auto/);
+  assert.match(aturan(".sheet-daftar"), /min-height:\s*0/, "tanpa min-height 0 daftar tidak bisa menyusut dan bergulir");
   assert.match(aturan(".sheet-tutup"), /width:\s*var\(--sentuh\)/);
   assert.match(aturan(".sheet-tutup"), /height:\s*var\(--sentuh\)/);
 
@@ -518,19 +592,19 @@ test("sheet menu: tinggi dibatasi supaya header tidak tertutup, isi bergulir di 
   assert.match(blokLebar[1], /\.sheet\s*\{[^}]*max-height:\s*calc\(100% - 144px\)/);
 });
 
-test("margin tepi layar: zoom 8px di HP dan 16px di PC, sama dengan LOKA dan Menu", () => {
+test("margin tepi layar: zoom 8px di HP dan 16px di PC, legenda tepat di bawah plakat", () => {
   const dasar = aturan(".leaflet-top.leaflet-right .leaflet-control");
   assert.match(dasar, /margin:\s*8px 8px 0 0/);
   const css2 = cssTanpaKomentar.replace(/\r/g, "");
   const blokLebar = /@media\s*\(min-width:\s*768px\)\s*\{([\s\S]*)$/.exec(css2)[1];
   assert.match(blokLebar, /\.leaflet-top\.leaflet-right \.leaflet-control\s*\{\s*margin:\s*16px 16px 0 0/);
-  assert.match(aturan(".lapisan-atas"), /top:\s*8px;\s*left:\s*8px/);
-  assert.match(blokLebar, /\.lapisan-atas\s*\{\s*top:\s*16px;\s*left:\s*16px/);
+  // Plakat di --jarak-tepi (16, atau 24 di 768px ke atas) setinggi 48, lalu jarak 8.
+  assert.match(aturan(".lapisan-atas"), /top:\s*72px;\s*left:\s*8px/, "16 + 48 + 8");
+  assert.match(blokLebar, /\.lapisan-atas\s*\{\s*top:\s*80px;\s*left:\s*16px/, "24 + 48 + 8");
   // Legenda tidak menyentuh tombol zoom: sisa kanan = margin + 48 + margin (64 di HP, 80 di 768px ke atas).
   assert.match(aturan(".lapisan-atas"), /right:\s*64px/);
   assert.match(blokLebar, /\.lapisan-atas\s*\{[^}]*right:\s*80px/, "768px ke atas: 16 + 48 + 16, sama dengan paddingPopup");
-  assert.match(aturan(".chip-menu"), /left:\s*8px;\s*bottom:\s*8px/);
-  assert.match(blokLebar, /\.chip-menu\s*\{\s*left:\s*16px;\s*bottom:\s*16px/);
+  assert.doesNotMatch(css2, /\.chip\b|\.menu-kartu|\.chip-segera|\.menu-tirai/, "CSS chip Menu, kartu fitur, dan tirai lama sudah dihapus");
 });
 
 test("menu terbuka: legenda disembunyikan hanya di layar sempit, dan app.js mengatur kelasnya", () => {
@@ -550,6 +624,7 @@ test("gerak: reduced-motion mematikan transisi dan animasi sheet, area ketuk 48p
   assert.match(blok[1], /transition:\s*none\s*!important/, "semua transisi mati");
   assert.match(blok[1], /\*,[\s\S]*\*::before,[\s\S]*\*::after/, "berlaku untuk semua elemen");
   assert.equal(nilaiCss("sentuh"), "48px");
-  assert.match(cssTanpaKomentar, /\.chip\s*\{[^}]*min-height:\s*var\(--sentuh\)/);
-  assert.match(cssTanpaKomentar, /\.menu-kartu\s*\{[^}]*min-height:\s*var\(--sentuh\)/);
+  assert.match(aturan(".plakat-menu"), /height:\s*var\(--jarak-48\)/);
+  assert.match(aturan(".menu-utilitas-item"), /min-height:\s*var\(--jarak-48\)/);
+  assert.match(blok[1], /\.plakat-menu:active \.plakat-ikon\s*\{\s*transform:\s*none/, "tanpa scale saat kurangi gerakan");
 });
