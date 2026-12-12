@@ -19,7 +19,7 @@
 })(typeof self !== "undefined" ? self : globalThis, function () {
   "use strict";
 
-  const VERSI = "14";
+  const VERSI = "15";
   const AWALAN_SHELL = "loka-shell-v";
   const NAMA_SHELL = AWALAN_SHELL + VERSI;
   const NAMA_API = "loka-api";
@@ -39,7 +39,7 @@
   // karena respons tile bisa opaque dan headernya tidak terbaca.
   const KUNCI_META_TILE = "/__loka-tile-meta";
 
-  // App shell. Manifest dan ikon belum ada, tambahkan di sini saat berkasnya dibuat.
+  // App shell. Termasuk manifest dan ikon aplikasi (apple-touch dipakai iOS saat dipasang).
   const ASET_SHELL = [
     "/",
     "/style.css",
@@ -65,6 +65,12 @@
     "/fonts/pjs-800-latin.woff2",
     "/fonts/league-spartan-latin-700-normal.woff2",
     "/favicon.svg",
+    "/manifest.webmanifest",
+    "/ikon/loka.svg",
+    "/ikon/loka-192.png",
+    "/ikon/loka-512.png",
+    "/ikon/loka-512-maskable.png",
+    "/ikon/apple-touch-180.png",
   ];
 
   // ---- Fungsi murni ----

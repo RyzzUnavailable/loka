@@ -713,3 +713,61 @@ test("gerak: reduced-motion mematikan transisi dan animasi sheet, area ketuk 48p
   assert.match(aturan(".menu-utilitas-item"), /min-height:\s*var\(--jarak-48\)/);
   assert.match(blok[1], /\.plakat-menu:active \.plakat-ikon\s*\{\s*transform:\s*none/, "tanpa scale saat kurangi gerakan");
 });
+
+// ---- PWA: manifest dan ikon ----
+
+const bacaManifest = () => JSON.parse(baca("manifest.webmanifest"));
+
+// Ukuran PNG dibaca dari kepala IHDR (lebar dan tinggi di byte 16 sampai 23).
+function ukuranPng(rel) {
+  const b = fs.readFileSync(path.join(PUBLIC, rel));
+  assert.equal(b.subarray(1, 4).toString("ascii"), "PNG", `${rel} bukan PNG`);
+  return [b.readUInt32BE(16), b.readUInt32BE(20)];
+}
+
+test("manifest: JSON valid dengan field wajib", () => {
+  const m = bacaManifest();
+  assert.equal(m.name, "LOKA");
+  assert.equal(m.short_name, "LOKA");
+  assert.equal(m.lang, "id");
+  assert.equal(m.start_url, "/");
+  assert.equal(m.scope, "/");
+  assert.equal(m.display, "standalone");
+  assert.ok(m.description && m.description.length > 10);
+  assert.match(m.description, /Bukan kanal peringatan resmi PVMBG/, "deskripsi harus menyebut bukan kanal resmi");
+  const tokens = baca("tokens.css");
+  assert.match(m.background_color, /^#[0-9A-F]{6}$/i);
+  assert.match(m.theme_color, /^#[0-9A-F]{6}$/i);
+  assert.ok(tokens.toUpperCase().includes(m.background_color.toUpperCase()), "background_color harus dari tokens.css");
+  assert.ok(tokens.toUpperCase().includes(m.theme_color.toUpperCase()), "theme_color harus dari tokens.css");
+});
+
+test("manifest: ikon 192, 512 (any) dan 512 maskable ada dengan ukuran benar", () => {
+  const m = bacaManifest();
+  const cari = (ukuran, tujuan) => m.icons.find((i) => i.sizes === ukuran && i.purpose === tujuan);
+  for (const [ukuran, tujuan] of [["192x192", "any"], ["512x512", "any"], ["512x512", "maskable"]]) {
+    const ikon = cari(ukuran, tujuan);
+    assert.ok(ikon, `ikon ${ukuran} ${tujuan} belum ada`);
+    assert.equal(ikon.type, "image/png");
+    const [w, h] = ukuranPng(ikon.src.replace(/^\//, ""));
+    assert.equal(`${w}x${h}`, ukuran, `${ikon.src} ukurannya tidak sesuai`);
+  }
+  assert.deepEqual(ukuranPng("ikon/apple-touch-180.png"), [180, 180]);
+  assert.ok(baca("ikon/loka.svg").includes("<svg"));
+});
+
+test("index.html: head memuat manifest, theme-color, apple-touch-icon, dan favicon SVG", () => {
+  const head = baca("index.html").split("</head>")[0];
+  const m = bacaManifest();
+  assert.match(head, /<link rel="manifest" href="\/manifest\.webmanifest">/);
+  assert.match(head, new RegExp(`<meta name="theme-color" content="${m.theme_color}">`, "i"));
+  assert.match(head, /<link rel="apple-touch-icon" href="\/ikon\/apple-touch-180\.png">/);
+  assert.match(head, /<link rel="icon" href="favicon\.svg" type="image\/svg\+xml">/);
+});
+
+test("manifest dan ikon tidak memuat em-dash dan tidak memakai logo instansi", () => {
+  const dash = String.fromCharCode(0x2014);
+  assert.ok(!baca("manifest.webmanifest").includes(dash));
+  assert.ok(!baca("ikon/loka.svg").includes(dash));
+  assert.doesNotMatch(baca("ikon/loka.svg") + baca("manifest.webmanifest"), /pvmbg\.png|esdm|badan geologi/i);
+});

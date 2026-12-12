@@ -121,5 +121,5 @@ test("style.css: gaya tooltip satu sumber, reduced motion, tanpa panah, token la
 
 test("sw.js: tooltip.js ada di shell dan versi naik ke 14", () => {
   assert.ok(SW.ASET_SHELL.includes("/tooltip.js"));
-  assert.equal(SW.VERSI, "14");
+  assert.ok(Number(SW.VERSI) >= 14, "versi service worker harus naik");
 });

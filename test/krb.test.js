@@ -196,7 +196,7 @@ test("krb.js dimuat dari index.html tanpa skrip inline, tanpa innerHTML, tanpa l
 });
 
 test("sw.js: krb.js di shell, versi 14, tile WMS dan /api/konfigurasi tidak di-cache", () => {
-  assert.equal(SW.VERSI, "14");
+  assert.ok(Number(SW.VERSI) >= 14, "versi service worker harus naik");
   assert.ok(SW.ASET_SHELL.includes("/krb.js"));
   const asal = "https://loka.contoh.invalid";
   const p = (url) => SW.pilihStrategi({ method: "GET", url, mode: "no-cors", asal });

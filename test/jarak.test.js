@@ -332,7 +332,7 @@ test("index.html dan sw.js: jarak.js dimuat sebelum sheet.js, ada di shell, vers
   const html = baca("index.html");
   assert.ok(html.indexOf('src="jarak.js"') > -1 && html.indexOf('src="jarak.js"') < html.indexOf('src="sheet.js"'));
   assert.ok(SW.ASET_SHELL.includes("/jarak.js"));
-  assert.equal(SW.VERSI, "14");
+  assert.ok(Number(SW.VERSI) >= 14, "versi service worker harus naik");
 });
 
 test("css jarak: kelipatan 8px dan fokus terlihat", () => {

@@ -372,5 +372,5 @@ test("CSS: toast dan petunjuk titik memakai variabel lebar panel terpakai (tidak
 test("sw.js: cari-hp.js masuk app shell dan versi naik ke 14", () => {
   const sw = require("../public/sw");
   assert.ok(sw.ASET_SHELL.includes("/cari-hp.js"));
-  assert.equal(sw.VERSI, "14");
+  assert.ok(Number(sw.VERSI) >= 14, "versi service worker harus naik");
 });
