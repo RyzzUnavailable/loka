@@ -172,7 +172,7 @@ test("app.js: popup Leaflet diganti sheet gunung, tampilan awal memakai padding 
 // sheet gunung (8.14) memakai token warna level.
 test("style.css: tile papan status memakai token warna level", () => {
   for (const level of [1, 2, 3, 4]) {
-    assert.match(css, new RegExp(`\\.papan-status__tile--${level}\\s*\\{[^}]*background:\\s*var\\(--warna-level-${level}-latar\\)[^}]*color:\\s*var\\(--warna-level-${level}-teks\\)`));
+    assert.match(css, new RegExp(`\\.papan-status__tile--${level}\\s*\\{[^}]*background:\\s*var\\(--warna-level-${level}-latar\\)[^}]*color:\\s*var\\(--warna-teks-di-level-${level}\\)`));
   }
 });
 
@@ -424,7 +424,7 @@ test("marker puncak CSS: visual 32x24, terpilih 40x32, warna dari token level, s
   assert.match(aturan(".marker-gunung__bentuk"), /stroke:\s*var\(--warna-garis-marker\)/);
   for (const level of [1, 2, 3, 4]) {
     assert.match(aturan(`.marker-gunung--level-${level} .marker-gunung__bentuk`), new RegExp(`fill:\\s*var\\(--warna-level-${level}-latar\\)`));
-    assert.match(aturan(`.marker-gunung--level-${level} .marker-gunung__romawi`), new RegExp(`fill:\\s*var\\(--warna-level-${level}-teks\\)`));
+    assert.match(aturan(`.marker-gunung--level-${level} .marker-gunung__romawi`), new RegExp(`fill:\\s*var\\(--warna-teks-di-level-${level}\\)`));
     assert.match(aturan(`.klaster__tile--level-${level}`), new RegExp(`background:\\s*var\\(--warna-level-${level}-latar\\)`));
   }
   const cincin = aturan(".marker-gunung--terpilih::before");
@@ -466,7 +466,7 @@ test("font: legenda memakai kelas .t-* (label 14, kapital, angka, catatan), gaya
   const tampilan = tanpaKomentar(baca("tampilan.js"));
   assert.match(tampilan, /"legenda__label t-kapital"/, "label Level di chip: kapital 12/16");
   assert.match(tampilan, /"legenda__romawi t-angka"/, "romawi di tile: w800 tabular");
-  assert.match(tampilan, /"legenda__jumlah-tile t-catatan-tebal"/, "jumlah di tile: w600");
+  assert.match(tampilan, /"legenda__jumlah-tile t-angka-tebal"/, "jumlah di tile: w600");
   assert.match(tampilan, /"legenda__nama t-label"/, "nama level di popover: label 14/16");
   assert.match(tampilan, /"legenda__jumlah t-catatan"/, "jumlah di popover: catatan 12/16");
   for (const sel of [".legenda__label", ".legenda__tile", ".legenda__nama", ".legenda__jumlah"]) {

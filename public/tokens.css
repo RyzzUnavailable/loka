@@ -14,10 +14,18 @@
   --warna-aksen-tombol: #B16217;
   --warna-dasar-putih: #FFFFFF;
 
-  --warna-level-1-latar: #137738;  --warna-level-1-teks: #FFFFFF;
-  --warna-level-2-latar: #FBD530;  --warna-level-2-teks: #272110;
-  --warna-level-3-latar: #EC7C0E;  --warna-level-3-teks: #26160E;
-  --warna-level-4-latar: #BB0916;  --warna-level-4-teks: #FFFFFF;
+  --warna-level-1-latar: #137738;
+  --warna-level-2-latar: #FBD530;
+  --warna-level-3-latar: #EC7C0E;
+  --warna-level-4-latar: #BB0916;
+
+  /* Teks di atas warna level: satu aturan. Pilih zaitun-50 (terang) atau zaitun-900 (gelap),
+     mana yang kontrasnya lebih tinggi terhadap latar level. Hasil hitung (scripts/audit-kontras.js):
+     level 1 dan 4 terang, level 2 dan 3 gelap. Semua di atas 4,5:1. */
+  --warna-teks-di-level-1: var(--warna-zaitun-50);
+  --warna-teks-di-level-2: var(--warna-zaitun-900);
+  --warna-teks-di-level-3: var(--warna-zaitun-900);
+  --warna-teks-di-level-4: var(--warna-zaitun-50);
 
   /* Semantik */
   --warna-permukaan-dasar: var(--warna-zaitun-50);

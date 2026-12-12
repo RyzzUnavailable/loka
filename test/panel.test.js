@@ -430,7 +430,7 @@ test("CSS: judul kelompok sticky 32, baris 56 radius 8 padding 8, tile 32 radius
   assert.match(t, /height: var\(--jarak-32\)/);
   assert.match(t, /border-radius: 0;/);
   for (const n of [1, 2, 3, 4]) {
-    assert.match(isiAturan(`.panel-tile--${n}`), new RegExp(`var\\(--warna-level-${n}-latar\\).*var\\(--warna-level-${n}-teks\\)`));
+    assert.match(isiAturan(`.panel-tile--${n}`), new RegExp(`var\\(--warna-level-${n}-latar\\).*var\\(--warna-teks-di-level-${n}\\)`));
   }
 });
 

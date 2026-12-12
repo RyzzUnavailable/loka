@@ -14,6 +14,7 @@
 .t-catatan-tebal,
 .t-kapital,
 .t-angka,
+.t-angka-tebal,
 .t-angka-besar {
   margin: 0;
 }
@@ -104,6 +105,15 @@
   font-size: 0.75rem;
   line-height: 1rem;
   font-weight: var(--bobot-pekat);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 12/16, 600, angka tabular. Ukuran tetap di semua lebar (tile chip legenda setinggi 32). */
+.t-angka-tebal {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: var(--bobot-tebal);
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }

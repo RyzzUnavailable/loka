@@ -25,6 +25,7 @@ const TABEL_43 = {
   "t-catatan-tebal": [12, 16, 600, "0.01em"],
   "t-kapital": [12, 16, 800, "0.08em"],
   "t-angka": [12, 16, 800, "0"],
+  "t-angka-tebal": [12, 16, 600, "0"],
   "t-angka-besar": [24, 32, 800, "-0.01em"],
 };
 

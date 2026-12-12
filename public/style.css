@@ -563,10 +563,16 @@ body {
 }
 
 /* Tile level: 40 x 32 di chip, 32 x 32 di popover. Sudut 8 (16 - 8). Warna penuh walau
-   jumlahnya 0. Romawi w800 dan jumlah w600, keduanya 12/16 tabular, di tengah. */
+   jumlahnya 0. Di chip, romawi (w800) di atas dan jumlah (w600) di bawah, dipisah garis tipis
+   inset 8 di tengah, masing-masing satu baris 16. Dua baris 16 = tinggi tile 32, jadi ukuran
+   tile sama untuk semua level dan angka tidak pernah menempel pada romawi. Ukuran teks dikunci
+   12/16 lewat kelas .t-angka dan .t-angka-tebal (tidak ikut naik di 768+), supaya dua baris
+   tetap muat di 32. */
 .legenda__tile {
+  position: relative;
   display: inline-flex;
   flex: none;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   width: var(--jarak-40);
@@ -575,19 +581,33 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Pemisah romawi dan jumlah ("I 42") adalah spasi teks, bukan jarak layout. */
-.legenda__jumlah-tile::before {
-  content: "\00a0";
+.legenda__tile .legenda__romawi,
+.legenda__tile .legenda__jumlah-tile {
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+
+.legenda__tile:has(.legenda__jumlah-tile)::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 0.5px);
+  right: var(--jarak-8);
+  left: var(--jarak-8);
+  height: 1px;
+  background: currentColor;
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 .legenda__tile--baris {
   width: var(--jarak-32);
 }
 
-.legenda__tile--1 { background: var(--warna-level-1-latar); color: var(--warna-level-1-teks); }
-.legenda__tile--2 { background: var(--warna-level-2-latar); color: var(--warna-level-2-teks); }
-.legenda__tile--3 { background: var(--warna-level-3-latar); color: var(--warna-level-3-teks); }
-.legenda__tile--4 { background: var(--warna-level-4-latar); color: var(--warna-level-4-teks); }
+.legenda__tile--1 { background: var(--warna-level-1-latar); color: var(--warna-teks-di-level-1); }
+.legenda__tile--2 { background: var(--warna-level-2-latar); color: var(--warna-teks-di-level-2); }
+.legenda__tile--3 { background: var(--warna-level-3-latar); color: var(--warna-teks-di-level-3); }
+.legenda__tile--4 { background: var(--warna-level-4-latar); color: var(--warna-teks-di-level-4); }
 
 .legenda__chevron,
 .legenda__tutup svg,
@@ -919,10 +939,10 @@ body {
 .marker-gunung--level-2 .marker-gunung__bentuk { fill: var(--warna-level-2-latar); }
 .marker-gunung--level-3 .marker-gunung__bentuk { fill: var(--warna-level-3-latar); }
 .marker-gunung--level-4 .marker-gunung__bentuk { fill: var(--warna-level-4-latar); }
-.marker-gunung--level-1 .marker-gunung__romawi { fill: var(--warna-level-1-teks); }
-.marker-gunung--level-2 .marker-gunung__romawi { fill: var(--warna-level-2-teks); }
-.marker-gunung--level-3 .marker-gunung__romawi { fill: var(--warna-level-3-teks); }
-.marker-gunung--level-4 .marker-gunung__romawi { fill: var(--warna-level-4-teks); }
+.marker-gunung--level-1 .marker-gunung__romawi { fill: var(--warna-teks-di-level-1); }
+.marker-gunung--level-2 .marker-gunung__romawi { fill: var(--warna-teks-di-level-2); }
+.marker-gunung--level-3 .marker-gunung__romawi { fill: var(--warna-teks-di-level-3); }
+.marker-gunung--level-4 .marker-gunung__romawi { fill: var(--warna-teks-di-level-4); }
 
 .marker-gunung--terpilih .marker-gunung__ikon {
   width: var(--jarak-40);
@@ -992,10 +1012,10 @@ body {
 
 .klaster__tile { width: var(--jarak-32); }
 .klaster__jumlah { width: var(--jarak-24); color: var(--warna-teks-utama); }
-.klaster__tile--level-1 { background: var(--warna-level-1-latar); color: var(--warna-level-1-teks); }
-.klaster__tile--level-2 { background: var(--warna-level-2-latar); color: var(--warna-level-2-teks); }
-.klaster__tile--level-3 { background: var(--warna-level-3-latar); color: var(--warna-level-3-teks); }
-.klaster__tile--level-4 { background: var(--warna-level-4-latar); color: var(--warna-level-4-teks); }
+.klaster__tile--level-1 { background: var(--warna-level-1-latar); color: var(--warna-teks-di-level-1); }
+.klaster__tile--level-2 { background: var(--warna-level-2-latar); color: var(--warna-teks-di-level-2); }
+.klaster__tile--level-3 { background: var(--warna-level-3-latar); color: var(--warna-teks-di-level-3); }
+.klaster__tile--level-4 { background: var(--warna-level-4-latar); color: var(--warna-teks-di-level-4); }
 
 /* Pesan galat dan catatan data dilewati: elemen terpisah tepat di atas strip sumber,
    supaya tinggi strip tetap. Hilang kalau kosong. */
@@ -1622,10 +1642,10 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.papan-status__tile--1 { background: var(--warna-level-1-latar); color: var(--warna-level-1-teks); }
-.papan-status__tile--2 { background: var(--warna-level-2-latar); color: var(--warna-level-2-teks); }
-.papan-status__tile--3 { background: var(--warna-level-3-latar); color: var(--warna-level-3-teks); }
-.papan-status__tile--4 { background: var(--warna-level-4-latar); color: var(--warna-level-4-teks); }
+.papan-status__tile--1 { background: var(--warna-level-1-latar); color: var(--warna-teks-di-level-1); }
+.papan-status__tile--2 { background: var(--warna-level-2-latar); color: var(--warna-teks-di-level-2); }
+.papan-status__tile--3 { background: var(--warna-level-3-latar); color: var(--warna-teks-di-level-3); }
+.papan-status__tile--4 { background: var(--warna-level-4-latar); color: var(--warna-teks-di-level-4); }
 
 .papan-status__teks {
   display: flex;
@@ -2431,10 +2451,10 @@ body {
   border-radius: 0;
 }
 
-.panel-tile--1 { background: var(--warna-level-1-latar); color: var(--warna-level-1-teks); }
-.panel-tile--2 { background: var(--warna-level-2-latar); color: var(--warna-level-2-teks); }
-.panel-tile--3 { background: var(--warna-level-3-latar); color: var(--warna-level-3-teks); }
-.panel-tile--4 { background: var(--warna-level-4-latar); color: var(--warna-level-4-teks); }
+.panel-tile--1 { background: var(--warna-level-1-latar); color: var(--warna-teks-di-level-1); }
+.panel-tile--2 { background: var(--warna-level-2-latar); color: var(--warna-teks-di-level-2); }
+.panel-tile--3 { background: var(--warna-level-3-latar); color: var(--warna-teks-di-level-3); }
+.panel-tile--4 { background: var(--warna-level-4-latar); color: var(--warna-teks-di-level-4); }
 
 .panel-baris__teks {
   display: flex;

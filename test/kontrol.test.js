@@ -152,7 +152,7 @@ test("legenda CSS: chip 272 x 48 (224 di bawah 360), x sama dengan plakat, tile 
   const blok320 = [...css.matchAll(/@media\s*\(max-width:\s*359\.98px\)\s*\{([\s\S]*?)\n\}/g)].map((m) => m[1]).join("\n");
   assert.match(blok320, /\.legenda__label\s*\{\s*display:\s*none/);
   for (const level of [1, 2, 3, 4]) {
-    assert.match(css, new RegExp(`\\.legenda__tile--${level}\\s*\\{\\s*background:\\s*var\\(--warna-level-${level}-latar\\);\\s*color:\\s*var\\(--warna-level-${level}-teks\\)`));
+    assert.match(css, new RegExp(`\\.legenda__tile--${level}\\s*\\{\\s*background:\\s*var\\(--warna-level-${level}-latar\\);\\s*color:\\s*var\\(--warna-teks-di-level-${level}\\)`));
   }
 });
 

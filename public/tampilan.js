@@ -68,7 +68,7 @@
     for (const level of Gunung.DAFTAR_LEVEL) {
       const tile = el(dokumen, "span", "legenda__tile legenda__tile--" + level);
       tile.appendChild(el(dokumen, "span", "legenda__romawi t-angka", romawiLevel(level)));
-      tile.appendChild(el(dokumen, "span", "legenda__jumlah-tile t-catatan-tebal", String(jumlahLevel(hitung, level))));
+      tile.appendChild(el(dokumen, "span", "legenda__jumlah-tile t-angka-tebal", String(jumlahLevel(hitung, level))));
       akar.appendChild(tile);
     }
     akar.appendChild(buatChevron(dokumen, "legenda__chevron", 16, "bawah"));
@@ -153,7 +153,7 @@
   }
 
   // Isi marker: SVG puncak + angka romawi level. Warna isi dan teks dari kelas level di CSS
-  // (token --warna-level-N-latar dan -teks). Dekoratif: label ada di aria-label kotak sentuh.
+  // (token --warna-level-N-latar dan --warna-teks-di-level-N). Dekoratif: label ada di aria-label kotak sentuh.
   function buatIsiMarkerGunung(dokumen, level) {
     const svg = dokumen.createElementNS(NS_SVG, "svg");
     svg.setAttribute("class", "marker-gunung__ikon");
