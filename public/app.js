@@ -29,10 +29,13 @@
   };
 
   // Fasilitas terdekat di Pijak (fasilitas.js): permintaan ke Overpass hanya setelah tombol ditekan dan disetujui.
-  const kendaliFasilitas = window.Fasilitas.buatPengendali({
-    ambil: window.fetch.bind(window),
-    mintaPersetujuan: (pilihan) => kendaliMenu.tanyaFasilitas(pilihan),
-  });
+  // Saklar di fitur.js: kalau mati, pengendali tidak dibuat, jadi tidak ada tombol, dialog, atau panggilan.
+  const kendaliFasilitas = window.Fitur.FASILITAS_AKTIF
+    ? window.Fasilitas.buatPengendali({
+        ambil: window.fetch.bind(window),
+        mintaPersetujuan: (pilihan) => kendaliMenu.tanyaFasilitas(pilihan),
+      })
+    : null;
 
   // Jarak ke gunung (jarak.js). Titik GPS hanya di memori halaman ini dan tidak pernah disimpan.
   // Titik manual disimpan di perangkat (kunci "loka-titik-manual") dan dipulihkan saat halaman dibuka.
@@ -147,7 +150,7 @@
       modePilih.batal(false);
       kendaliJarak.hapus();
       petaKabar.bersihkan();
-      kendaliFasilitas.lupa();
+      if (kendaliFasilitas) kendaliFasilitas.lupa();
       window.Jarak.hapusPenyimpanan(ambilPenyimpanan("localStorage"));
       window.Jarak.hapusPenyimpanan(ambilPenyimpanan("sessionStorage"));
       // Pilihan Kinerja peta ikut terhapus (kunci loka-tampilan): kembali ke Otomatis untuk gaya, sisanya berlaku saat dimuat ulang.

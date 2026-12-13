@@ -52,6 +52,7 @@
     "/vendor/leaflet/leaflet.css",
     "/vendor/leaflet/leaflet.js",
     "/tier.js",
+    "/fitur.js",
     "/gunung.js",
     "/tampilan.js",
     "/panel.js",
