@@ -111,6 +111,14 @@
       if (terbuka) tutupSheetGunung();
     },
     saatBukaSheet: tutupSheetGunung,
+    // Kata Siapa memakai seluruh area peta: detail gunung di panel PC, legenda, layar cari, dan mode pilih titik ditutup.
+    // Menu dan sheet sudah ditutup menu.js. Arah sebaliknya sudah ada di masing-masing pembuka.
+    saatBukaKataSiapa: () => {
+      modePilih.batal(false);
+      legenda.tutup(false);
+      cariHp.tutup(false);
+      if (panel.detailTerbuka()) panel.kembali({ fokus: false });
+    },
     // "Hapus data saya": lupakan posisi (termasuk titik manual yang tersimpan), hapus kunci LOKA
     // di penyimpanan browser, lalu beri tahu.
     // Cache shell dan cache API (data publik) dan service worker tidak disentuh.

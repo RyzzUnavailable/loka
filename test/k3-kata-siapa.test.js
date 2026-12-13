@@ -531,3 +531,40 @@ test("app.js: rute dan segmen memakai bukaFitur; Lihat di peta menutup lalu memi
   assert.equal((app.match(/kendaliMenu\.segarkanKataSiapa\(\)/g) || []).length, 2);
   assert.match(baca("menu.js"), /if \(id === "kata-siapa" && sheetKataSiapa\) return bukaKataSiapa\(asal\)/);
 });
+
+test("R8 A1: membuka Kata Siapa mengabari pemanggil lebih dulu, supaya lapisan lain ditutup", () => {
+  const catatan = [];
+  const dokumen = buatDokumenPalsu();
+  const el = (tag) => Object.assign(new ElemenPalsu(tag), { hidden: true });
+  const [menu, scrimMenu, sheet, scrimSheet, sheetSegera, sheetKataSiapa] = ["nav", "button", "div", "button", "div", "div"].map(el);
+  const segmen = new ElemenPalsu("button");
+  segmen.setAttribute("data-fitur", "kata-siapa");
+  Menu.pasang({
+    dokumen, tombol: new ElemenPalsu("button"), menu, scrimMenu, sheet, scrimSheet, sheetSegera, sheetKataSiapa, segmenFitur: [segmen],
+    buatIsiKataSiapa: (tutup) => KataSiapa.buatIsi(dokumen, { tutup, ambilDaftar: () => DAFTAR, ambilKonteks: () => KONTEKS, lihatDiPeta: () => {} }),
+    saatBukaKataSiapa: () => catatan.push(sheetKataSiapa.hidden),
+  });
+  segmen.picu("click");
+  assert.deepEqual(catatan, [true], "dikabari sekali, sebelum wadah tampil");
+  assert.equal(sheetKataSiapa.hidden, false);
+});
+
+test("R8 A1: app.js menutup detail panel, legenda, layar cari, dan mode pilih; CSS menyembunyikan seluruh isi kartu panel", () => {
+  const app = fs.readFileSync(path.join(__dirname, "..", "public", "app.js"), "utf8");
+  const blok = app.slice(app.indexOf("saatBukaKataSiapa:"), app.indexOf("// \"Hapus data saya\""));
+  for (const t of ["modePilih.batal(false)", "legenda.tutup(false)", "cariHp.tutup(false)", "panel.kembali({ fokus: false })"]) assert.ok(blok.includes(t), t);
+  const css = fs.readFileSync(path.join(__dirname, "..", "public", "style.css"), "utf8");
+  assert.match(css, /:has\(\.sheet-kabar:not\(\[hidden\]\)\) \.panel-gunung \*\s*\{\s*visibility: hidden;/);
+});
+
+test("R8 A2: jawaban gunung menggantikan jawaban terdekat, garisnya dibuang dan tidak ada garis baru", () => {
+  const PetaKabar = require("../public/peta-kabar");
+  const gambar = [];
+  let bersih = 0;
+  const p = PetaKabar.buatPengatur({ gambar: (r) => gambar.push(r), bersihkan: () => bersih++, jadwal: (f) => f(), batal: () => {} });
+  const g = { nama: "Iya", lat: -8.9, lon: 121.6 };
+  p.atur({ jenis: "terdekat", posisi: { lat: -7.5, lon: 110.4 }, gunung: [g] });
+  p.atur({ jenis: "gunung", posisi: null, gunung: [g] });
+  assert.equal(bersih, 1, "lapisan lama dibersihkan sebelum jawaban baru");
+  assert.equal(gambar.at(-1).ruas.length, 0);
+});

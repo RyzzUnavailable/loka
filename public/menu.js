@@ -408,8 +408,9 @@
   //               menu tetap terbuka; selain PC menu menutup dan jendela naik seperti sheet biasa.
   // saatUbah(terbuka) dikabari tiap menu membuka atau menutup.
   // saatBukaSheet() dikabari sebelum sheet lisensi atau Segera dibuka (menutup sheet gunung).
+  // saatBukaKataSiapa() dikabari sebelum Kata Siapa dibuka.
   // saatHapusData() dipanggil saat "Hapus data saya" dipilih (menu sudah tertutup).
-  function pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, sheetSegera, sheetKataSiapa, buatIsiKataSiapa, dialogHapus, scrimDialog, segmenFitur = [], pengaturanKinerja, ambilVersi, daftar = ITEM_UTILITAS, diPc = () => false, saatUbah, saatBukaSheet, saatTutupSegera, saatHapusData }) {
+  function pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, sheetSegera, sheetKataSiapa, buatIsiKataSiapa, dialogHapus, scrimDialog, segmenFitur = [], pengaturanKinerja, ambilVersi, daftar = ITEM_UTILITAS, diPc = () => false, saatUbah, saatBukaSheet, saatBukaKataSiapa, saatTutupSegera, saatHapusData }) {
     let fokusMenu = [];
     let tombolItem = []; // tombol item menu yang sedang tampil, untuk penanda aktif
     // Sheet yang sedang terbuka: { wadah, fokusan, asal, melekat }. asal = tombol yang membukanya,
@@ -511,6 +512,8 @@
     // Bebas (bukan modal): tanpa scrim dan tanpa jebakan Tab, peta tetap bisa dipakai. Fokus kembali ke segmen fitur.
     function bukaKataSiapa(asal) {
       if (!sheetKataSiapa || !buatIsiKataSiapa) return;
+      // Lapisan lain di atas peta (detail gunung, legenda, layar cari, mode pilih titik) ditutup oleh pemanggil.
+      if (saatBukaKataSiapa) saatBukaKataSiapa();
       bukaSheet(sheetKataSiapa, buatIsiKataSiapa(() => tutupSheet(true)), asal, false, true, true);
       if (sheetAktif && sheetAktif.isi.idJudul) sheetKataSiapa.setAttribute("aria-labelledby", sheetAktif.isi.idJudul);
       if (sheetAktif && sheetAktif.isi.pasang) sheetAktif.isi.pasang();

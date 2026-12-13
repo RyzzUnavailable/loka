@@ -3558,7 +3558,9 @@ body {
   }
 
   /* Wadah Kata Siapa selebar area peta, jadi kartu daftar gunung menyingkir selama terbuka (keadaannya tidak diubah). */
-  .area-peta:has(.sheet-kabar:not([hidden])) .panel-gunung {
+  /* Anak kartu memasang visibility: visible sendiri (.panel-isi), jadi ikut disembunyikan satu per satu. */
+  .area-peta:has(.sheet-kabar:not([hidden])) .panel-gunung,
+  .area-peta:has(.sheet-kabar:not([hidden])) .panel-gunung * {
     visibility: hidden;
   }
 }
