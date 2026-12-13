@@ -86,7 +86,8 @@ LOKA adalah aplikasi web (PWA) yang dirancang mobile-first dan tetap nyaman di P
 | 🧾 | **Strip sumber** | Selalu tampak di bawah: "MAGMA Indonesia, PVMBG", waktu data (WIB), dan "Bukan kanal peringatan resmi PVMBG" |
 | ⏳ | **Penanda data lama** | Saat data sudah lama atau server MAGMA tidak terjangkau, tampil pesan "Data mungkin tertinggal" beserta umurnya. Data lama tidak pernah ditampilkan seolah terkini |
 | 🔗 | **Bagikan** | Teks ringkas berisi nama, level, waktu WIB, dan sumber, tanpa tafsiran |
-| ⚙️ | **Menu** | Cara pakai, pengaturan kinerja peta (Otomatis, Hemat, Normal, Penuh), Tentang LOKA, sumber data dan lisensi, dan Hapus data saya |
+| ⚙️ | **Menu** | Kontak Darurat (nomor layanan umum yang bisa diketuk), Pengaturan (Hapus data saya dan kinerja peta), Tentang LOKA, Syarat dan Ketentuan, Privasi dan Penyimpanan, Cara Pakai, serta Sumber data dan lisensi |
+| 🙋 | **Penjelasan sebelum izin lokasi** | Sebelum browser meminta izin, LOKA menjelaskan dulu untuk apa lokasi dipakai. "Nanti saja" tidak meminta apa pun, dan titik manual tetap bisa dipilih |
 
 ### Yang sudah berjalan di Kata Siapa
 
@@ -102,6 +103,11 @@ Tanya singkat atau tempel kabar yang kamu terima, lalu cocokkan dengan data resm
 | 🗺️ | **Peta tetap hidup** | Kata Siapa berupa wadah di bagian bawah, bukan jendela yang menutup peta. Peta hanya menampilkan gunung yang cocok dengan jawaban, dan tiap kartu punya tombol "Lihat di MDPL" |
 
 Teks yang kamu ketik tidak dikirim ke server dan tidak disimpan.
+
+### Batasan yang diketahui
+
+- Di layar sangat pendek (misalnya 360x640), panel Kata Siapa dapat menutupi tombol lapisan peta; menutup panel mengembalikannya.
+- Di layar 320x568, menu perlu digulir sedikit selama pita "Data mungkin tertinggal" tampil.
 
 **Alamat:** `/mdpl` adalah fitur MDPL. `/kata-siapa` adalah fitur Kata Siapa. `/pijak` membuka halaman Segera. Alamat yang tidak dikenal mendapat halaman 404 yang sama.
 
@@ -227,7 +233,7 @@ Repository memuat `Dockerfile`. Image yang sama bisa dijalankan di Fly.io (konfi
 4. Di detail gunung, lihat status resmi, waktu data, dan rekomendasi. Ketuk **Lihat jarak** untuk jarak dari lokasimu.
 5. Ketuk tombol **lapisan** di kanan untuk menyalakan layer KRB.
 6. Perhatikan **strip bawah**: sumber, waktu data, dan keterangan bahwa LOKA bukan kanal peringatan resmi. Untuk kabar terbaru, selalu cek MAGMA Indonesia.
-7. Ketuk **menu** (pojok kiri atas) untuk cara pakai, pengaturan, sumber data dan lisensi, atau menghapus data di perangkatmu.
+7. Ketuk **menu** (pojok kiri atas) untuk Kontak Darurat, Pengaturan (termasuk Hapus data saya), Privasi, Cara Pakai, serta sumber data dan lisensi.
 8. Pilih **Kata Siapa** di bar fitur, lalu ketik atau tempel kabar, atau ketuk salah satu contoh perintah.
 
 ## Keamanan dan privasi
@@ -240,7 +246,7 @@ Repository memuat `Dockerfile`. Image yang sama bisa dijalankan di Fly.io (konfi
 | 🧼 **Log bersih** | Hanya kalimat tetap dan kode status, tanpa URL, token, secret, atau App ID. Dijaga tes otomatis |
 | 📵 **Tanpa unggah dan administrasi** | Server LOKA tidak menerima unggahan berkas atau masukan bebas, dan tidak ada halaman admin. Teks di Kata Siapa diproses di browser saja |
 | 🔐 **HTTPS** | Aplikasi online memakai HTTPS dan mengalihkan HTTP ke HTTPS |
-| 📍 **Privasi lokasi** | Lokasi tidak dikirim ke server dan tidak disimpan. Hanya titik manual yang kamu pilih tersimpan di perangkatmu, dan bisa dihapus lewat **Hapus data saya** |
+| 📍 **Privasi lokasi** | Titik GPS tidak dikirim ke server LOKA dan tidak disimpan. Kalau peta digeser ke lokasimu, gambar peta daerah itu diminta dari OpenStreetMap. Hanya titik manual yang kamu pilih tersimpan di perangkatmu, dan bisa dihapus lewat **Hapus data saya** |
 | 🧪 **Pemindaian dependensi** | `npm audit`: 0 kerentanan pada pemeriksaan terakhir |
 
 ## Komponen, lisensi, dan pemakaian AI
