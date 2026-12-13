@@ -19,6 +19,17 @@
     { id: "pijak", nama: "Pijak", subjudul: null, deskripsi: "Bijak sebelum berpijak.", aktif: false },
   ];
 
+  // Keadaan setelah sheet Segera tertutup (fungsi murni, tanpa DOM): yang tampil peta MDPL, jadi
+  // segmen MDPL disorot dan alamat kembali ke /mdpl. ganti = alamat perlu diganti (replaceState).
+  function rencanaTutupSegera(jalurSekarang) {
+    return { id: "mdpl", jalur: "/mdpl", ganti: jalurSekarang !== "/mdpl" };
+  }
+
+  // Segmen mana yang disorot (aria-current=page) untuk satu fitur aktif. Tepat satu yang true.
+  function statusSegmen(idAktif, daftarId) {
+    return daftarId.map((id) => ({ id, aktif: id === idAktif }));
+  }
+
   // Ikon 24 (stroke 2, ujung bulat). Satu ikon = daftar path SVG.
   const IKON = {
     info: ["M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z", "M12 11v5", "M12 8h.01"],
@@ -398,7 +409,7 @@
   // saatUbah(terbuka) dikabari tiap menu membuka atau menutup.
   // saatBukaSheet() dikabari sebelum sheet lisensi atau Segera dibuka (menutup sheet gunung).
   // saatHapusData() dipanggil saat "Hapus data saya" dipilih (menu sudah tertutup).
-  function pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, sheetSegera, dialogHapus, scrimDialog, segmenFitur = [], pengaturanKinerja, ambilVersi, daftar = ITEM_UTILITAS, diPc = () => false, saatUbah, saatBukaSheet, saatHapusData }) {
+  function pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, sheetSegera, dialogHapus, scrimDialog, segmenFitur = [], pengaturanKinerja, ambilVersi, daftar = ITEM_UTILITAS, diPc = () => false, saatUbah, saatBukaSheet, saatTutupSegera, saatHapusData }) {
     let fokusMenu = [];
     let tombolItem = []; // tombol item menu yang sedang tampil, untuk penanda aktif
     // Sheet yang sedang terbuka: { wadah, fokusan, asal, melekat }. asal = tombol yang membukanya,
@@ -426,9 +437,11 @@
       if (kembaliKeTombol) tombol.focus();
     }
 
-    function tutupSheet(kembaliKeAsal) {
+    // Satu-satunya titik tutup sheet. Tombol X, ketuk scrim, Esc, dan "Kembali ke MDPL" semuanya lewat sini.
+    // gantiSegera = ditutup karena diganti sheet Segera lain, jadi tidak mengabari saatTutupSegera.
+    function tutupSheet(kembaliKeAsal, gantiSegera = false) {
       if (!sheetAktif) return;
-      const { wadah, asal, melekat } = sheetAktif;
+      const { wadah, asal, melekat, segera } = sheetAktif;
       sheetAktif = null;
       wadah.hidden = true;
       scrimSheet.hidden = true;
@@ -438,18 +451,19 @@
         for (const b of tombolItem) aturAktif(b, false);
       }
       if (kembaliKeAsal) asal.focus();
+      if (segera && !gantiSegera && saatTutupSegera) saatTutupSegera();
     }
 
     // Satu jalan untuk semua sheet: tutup lapisan lain dulu, isi, tampilkan, fokus ke tombol tutup.
     // melekat: menu dibiarkan terbuka, tanpa scrim sheet (scrim menu yang menangkap ketuk di luar),
     // dan jendela tidak modal karena menu di sampingnya tetap bisa dipakai.
-    function bukaSheet(wadah, isi, asal, melekat = false) {
+    function bukaSheet(wadah, isi, asal, melekat = false, segera = false) {
       if (saatBukaSheet) saatBukaSheet();
       if (!melekat) tutupMenu(false);
-      tutupSheet(false);
+      tutupSheet(false, segera);
       kosongkan(wadah);
       wadah.appendChild(isi.akar);
-      sheetAktif = { wadah, fokusan: isi.fokusan, asal, melekat };
+      sheetAktif = { wadah, fokusan: isi.fokusan, asal, melekat, segera };
       wadah.hidden = false;
       if (melekat) wadah.setAttribute("aria-modal", "false");
       else scrimSheet.hidden = false;
@@ -488,7 +502,7 @@
     function bukaSheetSegera(id, asal) {
       const fitur = DAFTAR_FITUR.find((f) => f.id === id);
       if (!fitur || fitur.aktif || !sheetSegera) return;
-      bukaSheet(sheetSegera, buatIsiSegera(dokumen, fitur, () => tutupSheet(true)), asal);
+      bukaSheet(sheetSegera, buatIsiSegera(dokumen, fitur, () => tutupSheet(true)), asal, false, true);
     }
 
     // Memilih item selalu menutup menu dulu, lalu membuka isinya.
@@ -586,5 +600,5 @@
     return { bukaMenu, tutupMenu, menuTerbuka, bukaJendela, bukaIsi, bukaSheetLisensi, bukaSheetSegera, tutupSheet, sheetTerbuka, bukaDialogHapus, tutupDialog, dialogTerbuka: () => dialogAktif !== null };
   }
 
-  return { DAFTAR_FITUR, ITEM_UTILITAS, DAFTAR_LISENSI, TEKS_HAPUS, CARA_PAKAI, PENGATURAN, TENTANG, buatDaftarUtilitas, buatIsiLisensi, buatIsiLegendaKrb, buatIsiCaraPakai, buatIsiPengaturan, buatIsiTentang, buatIsiSegera, buatIsiHapus, muatVersi, pasang };
+  return { DAFTAR_FITUR, ITEM_UTILITAS, DAFTAR_LISENSI, TEKS_HAPUS, CARA_PAKAI, PENGATURAN, TENTANG, buatDaftarUtilitas, buatIsiLisensi, buatIsiLegendaKrb, buatIsiCaraPakai, buatIsiPengaturan, buatIsiTentang, buatIsiSegera, buatIsiHapus, rencanaTutupSegera, statusSegmen, muatVersi, pasang };
 });

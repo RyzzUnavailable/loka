@@ -81,6 +81,8 @@
     dialogHapus: document.getElementById("dialog-hapus"),
     scrimDialog: document.getElementById("dialog-scrim"),
     segmenFitur: Array.from(document.querySelectorAll(".bar-fitur__segmen")),
+    // Sheet Segera tertutup (X, scrim, Esc, Kembali ke MDPL, atau cara lain): yang tampil peta MDPL.
+    saatTutupSegera: () => selaraskanSetelahTutupSegera(),
     // PC: jendela lisensi menempel di samping menu dan menu tetap terbuka (menu.js).
     diPc: () => layarPc.matches,
     // Di layar sempit legenda disembunyikan (lewat CSS) selama menu terbuka.
@@ -1013,14 +1015,32 @@
     return "mdpl";
   }
   // Segmen yang disorot mengikuti rute. Fitur Segera membuka sheet Segera, MDPL menutupnya.
-  function terapkanRute(id) {
-    for (const b of document.querySelectorAll(".bar-fitur__segmen")) {
-      if (b.getAttribute("data-fitur") === id) b.setAttribute("aria-current", "page");
+  function sorotSegmen(id) {
+    const segmenSemua = Array.from(document.querySelectorAll(".bar-fitur__segmen"));
+    const status = window.Menu.statusSegmen(id, segmenSemua.map((b) => b.getAttribute("data-fitur")));
+    segmenSemua.forEach((b, i) => {
+      if (status[i].aktif) b.setAttribute("aria-current", "page");
       else b.removeAttribute("aria-current");
-    }
+    });
+  }
+  // Dari popstate alamat sudah benar (dibaca dari riwayat), jadi tidak boleh diganti lagi.
+  let dariRiwayat = false;
+  // Dipanggil menu.js tiap sheet Segera tertutup: sorot MDPL, lalu alamat jadi /mdpl tanpa riwayat baru.
+  function selaraskanSetelahTutupSegera() {
+    const rencana = window.Menu.rencanaTutupSegera(window.location.pathname);
+    sorotSegmen(rencana.id);
+    if (rencana.ganti && !dariRiwayat) window.history.replaceState({ fitur: rencana.id }, "", rencana.jalur);
+  }
+  function terapkanRute(id) {
+    sorotSegmen(id);
     const segmen = document.querySelector('.bar-fitur__segmen[data-fitur="' + id + '"]');
-    if (id === "mdpl") kendaliMenu.tutupSheet(false);
-    else if (segmen) kendaliMenu.bukaSheetSegera(id, segmen);
+    dariRiwayat = true;
+    try {
+      if (id === "mdpl") kendaliMenu.tutupSheet(false);
+      else if (segmen) kendaliMenu.bukaSheetSegera(id, segmen);
+    } finally {
+      dariRiwayat = false;
+    }
   }
   // Ketuk segmen: sorot dan tambah riwayat ke jalur kanoniknya (sheet Segera dibuka oleh menu.js).
   for (const b of document.querySelectorAll(".bar-fitur__segmen")) {
@@ -1028,12 +1048,10 @@
       const id = b.getAttribute("data-fitur");
       const jalur = JALUR_FITUR[id];
       if (!jalur) return;
-      for (const lain of document.querySelectorAll(".bar-fitur__segmen")) {
-        if (lain === b) lain.setAttribute("aria-current", "page");
-        else lain.removeAttribute("aria-current");
-      }
-      if (id === "mdpl") kendaliMenu.tutupSheet(false);
+      sorotSegmen(id);
+      // Alamat dulu, baru sheet ditutup: kalau urutannya terbalik, penutupan mengganti alamat lama dan riwayatnya ganda.
       if (window.location.pathname !== jalur) window.history.pushState({ fitur: id }, "", jalur);
+      if (id === "mdpl") kendaliMenu.tutupSheet(false);
     });
   }
   // Tombol Back dan Forward.
