@@ -4,7 +4,7 @@
 
 **Lega karena tahu, bukan karena dijamin aman.**
 
-![Versi](https://img.shields.io/badge/versi-2.0.1-6B7A4A?style=flat-square&labelColor=1D2114)
+![Versi](https://img.shields.io/badge/versi-3.0.0-6B7A4A?style=flat-square&labelColor=1D2114)
 ![Tim](https://img.shields.io/badge/tim-Velography-6B7A4A?style=flat-square&labelColor=1D2114)
 ![Lomba](https://img.shields.io/badge/MAGMA_API_Hackathon-2026-6B7A4A?style=flat-square&labelColor=1D2114)
 
@@ -34,7 +34,7 @@ Video demonstrasi: [TAUTAN DIISI SEBELUM KIRIM]
 | Nama | LOKA, webapp (PWA) info bahaya geologi untuk masyarakat |
 | Tim | Velography: Muhammad Rizky Handoko (Ryzz, ketua) dan Lionel Azarya Londongbassi |
 | Aplikasi online | https://loka.lat |
-| Versi yang dikumpulkan | v2.0.1 |
+| Versi yang dikumpulkan | v3.0.0 |
 | Sumber data | MAGMA Indonesia, PVMBG |
 | Status | Bukan kanal peringatan resmi PVMBG |
 
@@ -75,7 +75,9 @@ Pertanyaan soal prakiraan dijawab bahwa LOKA tidak memprediksi.
 
 ### Pijak ("Bijak sebelum berpijak.")
 
-Satu titik lokasi, lalu data resmi di sekitarnya apa adanya. LOKA tidak menilai lokasi. Jarak dihitung di perangkat, tanpa endpoint baru di server LOKA dan tanpa AI. Satu layanan luar dipakai hanya atas persetujuan: Overpass API (OpenStreetMap) untuk fasilitas terdekat.
+Satu titik lokasi, lalu data resmi di sekitarnya apa adanya. LOKA tidak menilai lokasi. Jarak dihitung di perangkat: tanpa endpoint baru di server LOKA, tanpa layanan pihak ketiga baru, dan tanpa AI.
+
+Isi v3.0.0: jarak ke 3 gunung terdekat, level resmi, rekomendasi resmi, garis jarak, dan layer KRB.
 
 ```mermaid
 flowchart LR
@@ -92,22 +94,8 @@ flowchart LR
 | Cincin | Hanya angka yang menempel pada kata "radius" di rekomendasi. Angka sektoral, berarah, atau dari tepi sungai tidak digambar | `public/pijak.js` (`jarakResmi`) |
 | Garis dan cincin di peta | Penggambar yang sama dengan Kata Siapa | `public/peta-kabar.js`, `public/app.js` |
 | Titik | Titik manual memakai kunci `loka-titik-manual` yang sudah ada; titik GPS tidak disimpan | `public/jarak.js` |
-| Fasilitas terdekat | Tombol, dialog persetujuan (berlaku selama halaman terbuka), lalu satu permintaan POST ke Overpass dengan titik dibulatkan ke 3 desimal, pencarian 5 km, batas waktu 35 detik dengan tombol Batal. Gagal: tombol Coba lagi. Hasil tidak disimpan | `public/fasilitas.js` |
 
-```mermaid
-sequenceDiagram
-    participant P as Pengguna
-    participant L as LOKA di perangkat
-    participant O as Server Overpass (luar LOKA)
-    P->>L: Lihat fasilitas terdekat
-    L->>P: Dialog: titik dibulatkan akan dikirim
-    P->>L: Lanjutkan
-    L->>O: Titik dibulatkan (3 desimal)
-    O-->>L: Data OpenStreetMap (tak tepercaya)
-    L->>P: Terdekat per kelompok, jarak lurus dari titik persis
-```
-
-Nama dari OpenStreetMap dibersihkan (karakter kontrol dibuang, maksimal 80 karakter) dan hanya ditulis lewat `textContent`. CSP `connect-src` memuat satu host Overpass secara persis. Service worker tidak menyimpan balasan lintas-asal.
+**Fasilitas terdekat: belum tersedia (rencana v3.1.0).** Pada tes nyata server Overpass publik lambat atau gagal, jadi fitur dimatikan lewat `FASILITAS_AKTIF = false` di `public/fitur.js`: tanpa tombol, tanpa dialog, tanpa panggilan, dan host Overpass tidak ada di CSP. Kode (`public/fasilitas.js`) dan tesnya tetap ada di repo.
 
 **Cara pakai:** ketuk **Pijak**, ketuk peta (atau "Pakai lokasiku"), baca daftar, buka "Rekomendasi resmi", dan nyalakan layer KRB bila perlu. Tutup dengan X atau Esc.
 
@@ -378,6 +366,7 @@ Tabel lengkap, disalin dari [PEMAKAIAN-AI.md](PEMAKAIAN-AI.md):
 | 2026-12-13 | Claude Code (Sonnet 5.5) | P1: fitur Pijak versi minimal: satu titik, 3 gunung terdekat, rekomendasi resmi, cincin, layer KRB, SW 60 (`public/`, `scripts/`, `test/`, `docs/`, `README.md`) | Menulis draf kode, tes, dan dokumentasi, memotret di Chrome headless (mode arsip, alamat KRB tiruan), menjalankan tes dan audit kontras, membuat commit. AI tidak membuka `.env`, tanpa MAGMA | Menentukan konsep, aturan kata, dan batasan; memeriksa hasil |
 | 2026-12-13 | Claude Code (Sonnet 5.5) | P2: fasilitas terdekat di Pijak (Overpass/OpenStreetMap sebagai sumber data, bukan AI), dialog persetujuan, Privasi dan Syarat, perapian tata letak Pijak, tes, SW 61 (`public/`, `src/`, `test/`, `docs/`, `README.md`) | Menulis draf kode, tes, dan dokumentasi; memotret di Chrome headless dengan data sample dan Overpass tiruan; satu panggilan nyata ke Overpass tanpa menyimpan isi (balasan bukan JSON); membuat commit. AI tidak membuka `.env`, tanpa MAGMA | Menentukan fitur, aturan privasi, aturan kata, dan batasan; memeriksa hasil |
 | 2026-12-13 | Claude Code (Sonnet 5.5) | P3: perbaikan fasilitas terdekat setelah tes nyata (batas waktu, kueri, satu server, tombol Batal), panel Pijak diringkas, aturan Overpass di `CLAUDE.md`, SW 62 (`public/`, `src/`, `test/`, `docs/`) | Menulis draf perubahan, menjalankan tes dan audit kontras, memeriksa CSP dan tampilan di Chrome headless dengan host luar diblokir, membuat commit. AI tidak membuka `.env`, tanpa MAGMA, tanpa panggilan Overpass | Mengetes dengan panggilan nyata, menentukan perbaikan, memeriksa hasil |
+| 2026-12-13 | Claude Code (Sonnet 5.5) | P4: rilis v3.0.0: fasilitas terdekat dimatikan lewat satu saklar, teks dan CSP disesuaikan, SW 63, dokumentasi (`public/`, `src/`, `test/`, `docs/`, `README.md`) | Menulis draf perubahan, menjalankan tes dan audit kontras, memotret di Chrome headless dengan host luar diblokir, membuat commit. AI tidak membuka `.env`, tanpa MAGMA | Mengetes dengan panggilan nyata, memutuskan menunda fitur ke v3.1.0, memeriksa hasil |
 
 ## 9. Batasan dan rencana pengembangan
 
@@ -385,7 +374,7 @@ Tabel lengkap, disalin dari [PEMAKAIAN-AI.md](PEMAKAIAN-AI.md):
 - Di layar 320x568, menu perlu digulir sedikit selama pita "Data mungkin tertinggal" tampil.
 - Pijak versi minimal: cincin hanya untuk angka jarak yang ditulis sebagai "radius" di rekomendasi. Angka lain hanya terbaca di kutipan.
 - Di layar sangat pendek (tinggi di bawah 600, atau landscape) panel Pijak hanya memuat 2 gunung tanpa digulir.
-- Fasilitas terdekat bergantung pada server Overpass publik dan kelengkapan data OpenStreetMap. Server bisa butuh belasan detik (tes nyata: 14,5 detik untuk Yogyakarta, sebelum kueri dipercepat).
+- Fasilitas terdekat belum tersedia (rencana v3.1.0).
 - Data mengikuti MAGMA dan bisa tertunda.
 - Gambar peta dasar memakai server ubin OpenStreetMap yang ditujukan untuk pemakaian ringan.
 
