@@ -7,7 +7,7 @@
 //   node scripts/ukur-tampilan.js --rinci                 (semua angka dalam JSON)
 //   node scripts/ukur-tampilan.js --kontras "#414833,#fff" (rasio WCAG dua warna, tanpa Chrome)
 //
-// Aksi: kata-siapa, kata-siapa-awal-pc (keadaan awal dengan mouse), kata-siapa-hasil, kata-siapa-pc, kata-siapa-terdekat, kata-siapa-terdekat-pc (titik manual palsu), default, krb-nyala, sheet-detail, menu-terbuka, legenda-terbuka, cari-hp-terbuka, panel-pc, panel-tablet,
+// Aksi: kata-siapa, kata-siapa-awal-pc (keadaan awal dengan mouse), kata-siapa-hasil, kata-siapa-pc, kata-siapa-level, kata-siapa-nama, kata-siapa-elevasi, kata-siapa-provinsi, kata-siapa-terdekat, kata-siapa-terdekat-pc (titik manual palsu), default, krb-nyala, sheet-detail, menu-terbuka, legenda-terbuka, cari-hp-terbuka, panel-pc, panel-tablet,
 // legenda-pc dan legenda-pc-panel (mouse; legenda dibuka saat kartu gunung ciut atau terbuka, mencetak irisannya)
 // (panel-pc dan panel-tablet membuka panel gunung dan mencetak tabel letak kolom cari, judul, jumlah, grup, tile,
 // scrollbar, dan margin tinta judul/jumlah. panel-pc memakai mouse, panel-tablet memakai sentuh.)
@@ -370,12 +370,12 @@ async function jalankanAksi(evalJs, aksi) {
   } else if (aksi === "panel-tablet") {
     if (!(await klik("#cari-hp-buka"))) return "tombol cari HP tidak ada, aksi dilewati";
     await tidur(800);
-  } else if (aksi === "kata-siapa" || aksi === "kata-siapa-awal-pc" || aksi === "kata-siapa-hasil" || aksi === "kata-siapa-pc" || aksi === "kata-siapa-level" || aksi === "kata-siapa-nama" || /^kata-siapa-terdekat/.test(aksi)) {
+  } else if (aksi === "kata-siapa" || aksi === "kata-siapa-awal-pc" || aksi === "kata-siapa-hasil" || aksi === "kata-siapa-pc" || aksi === "kata-siapa-level" || aksi === "kata-siapa-nama" || aksi === "kata-siapa-elevasi" || aksi === "kata-siapa-provinsi" || /^kata-siapa-terdekat/.test(aksi)) {
     // Buka Kata Siapa lewat segmen bar fitur. "-hasil" dan "-pc" juga mengisi contoh kabar dan menekan Cek kabar.
     if (!(await klik('.bar-fitur__segmen[data-fitur="kata-siapa"]'))) return "segmen Kata Siapa tidak ada, aksi dilewati";
     await tidur(700);
     if (aksi !== "kata-siapa" && aksi !== "kata-siapa-awal-pc") {
-      const perintah = /terdekat/.test(aksi) ? "gunung api terdekat" : /level/.test(aksi) ? "gunung level siaga" : /nama/.test(aksi) ? "merapi" : "apakh gununh rinyani akan erupsi sore ni??";
+      const perintah = /terdekat/.test(aksi) ? "gunung api terdekat" : /level/.test(aksi) ? "gunung level siaga" : /nama/.test(aksi) ? "merapi" : /elevasi/.test(aksi) ? "gunung api tertinggi" : /provinsi/.test(aksi) ? "gunung di jawa timur" : "apakh gununh rinyani akan erupsi sore ni??";
       await evalJs("(() => { document.getElementById('kata-siapa-kolom').value = " + JSON.stringify(perintah) + "; })()");
       await klik("#sheet-kata-siapa .kabar-aksi .tombol-tegas");
       await tidur(2200); // jeda gambar, terbang peta, lalu garis
