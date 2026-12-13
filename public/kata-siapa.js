@@ -1,7 +1,8 @@
 // LOKA - tampilan Kata Siapa ("Dari kata ke data."). Satu-satunya modul tampilan yang memanggil kabar.js.
 //
-// Pengguna menempel atau mengetik kabar, menekan "Cek kabar", lalu melihat data resmi MAGMA untuk gunung
-// yang disebut. LOKA tidak menilai kabarnya. Teks pengguna hanya dibaca lewat .value saat tombol ditekan:
+// Gaya "tanya LOKA": kolom ketik di bawah, hasil di atasnya. Perintah dibaca perintah.js (aturan kata, tanpa AI):
+// gunung terdekat, gunung per level, nama gunung, atau kabar yang ditempel. Yang tampil data resmi MAGMA.
+// LOKA tidak menilai kabarnya. Teks pengguna hanya dibaca lewat .value saat tombol ditekan:
 // tidak dikirim ke server, tidak disimpan (tanpa localStorage, cookie, atau log), dan tidak masuk DOM sebagai HTML.
 // Semua teks dari data ditulis lewat createElement dan textContent.
 //
@@ -9,12 +10,11 @@
 // dari luar, sama seperti menu.js.
 
 (function (akar, pabrik) {
-  if (typeof module === "object" && module.exports) module.exports = pabrik(require("./tampilan"), require("./kabar"), require("./sheet"), require("./menu"), require("./panel"), require("./jarak"));
-  else akar.KataSiapa = pabrik(akar.Tampilan, akar.Kabar, akar.Sheet, akar.Menu, akar.Panel, akar.Jarak);
-})(typeof self !== "undefined" ? self : this, function (Tampilan, Kabar, Sheet, Menu, Panel, Jarak) {
+  if (typeof module === "object" && module.exports) module.exports = pabrik(require("./tampilan"), require("./kabar"), require("./sheet"), require("./menu"), require("./panel"), require("./jarak"), require("./perintah"), require("./gunung"));
+  else akar.KataSiapa = pabrik(akar.Tampilan, akar.Kabar, akar.Sheet, akar.Menu, akar.Panel, akar.Jarak, akar.Perintah, akar.Gunung);
+})(typeof self !== "undefined" ? self : this, function (Tampilan, Kabar, Sheet, Menu, Panel, Jarak, Perintah, Gunung) {
   const el = Tampilan.el;
   const TEKS_KABAR = Kabar.TEKS_KABAR;
-  const JUMLAH_TERTINGGI = 3;
   const JUMLAH_TERDEKAT = 3;
   const ID_JUDUL = "kata-siapa-judul";
   const ID_HASIL = "kata-siapa-hasil-judul";
@@ -30,6 +30,17 @@
     hapus: "Hapus isi",
     hapusLabel: "Hapus isi kolom kabar",
     kosong: "Tulis atau tempel kabar dulu.",
+    placeholder: "Tanya atau tempel kabar",
+    kirim: "Kirim",
+    saran: "Contoh perintah",
+    judulGunung: "Data resmi gunung",
+    judulTertinggi: "Gunung level tertinggi",
+    judulLevel: "Gunung",
+    judulBantuan: "Yang bisa ditanyakan",
+    bantuan: "Coba: \"gunung api terdekat\", \"level Siaga\", \"Merapi\", atau tempel kabar yang menyebut nama gunung.",
+    mintaKabar: "Tempel atau ketik kabar yang menyebut nama gunung, lalu kirim.",
+    levelKosong: "Tidak ada gunung dengan level ini di data.",
+    sumber: "Sumber: MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi PVMBG.",
     belumMuat: "Data gunung dari MAGMA belum termuat. Coba lagi sebentar lagi.",
     lihatDiPeta: "Lihat di peta",
     kartu: "Hasil per gunung",
@@ -40,31 +51,49 @@
     jarakCatatan: "Jarak garis lurus ke titik gunung, bukan jarak tempuh.",
   });
 
+  // Teks tombol saran. Mengetuk saran mengisi kolom lalu menjalankannya.
+  const SARAN = Object.freeze(["Gunung api terdekat", "Gunung level tertinggi", "Gunung level Siaga", "Cek kabar gunung"]);
+  // Selisih lebih kecil dari ini bukan keyboard virtual (misalnya bilah alamat browser).
+  const BATAS_KEYBOARD = 80;
+
+  // Berapa piksel keyboard virtual menutupi bagian bawah area peta, dibulatkan ke atas kelipatan 8.
+  // bawahArea: tepi bawah area peta (getBoundingClientRect). vv: window.visualViewport. Cubit zoom diabaikan.
+  function tumpangKeyboard(bawahArea, vv) {
+    if (!vv || !Number.isFinite(bawahArea) || (vv.scale || 1) > 1.01) return 0;
+    const selisih = bawahArea - (vv.offsetTop + vv.height);
+    return selisih > BATAS_KEYBOARD ? Math.ceil(selisih / 8) * 8 : 0;
+  }
+
   const adaNama = (g) => g && typeof g === "object" && typeof g.nama === "string";
 
   // Susun hasil dari teks dan daftar gunung (data MAGMA yang sudah dimuat). Murni: tanpa DOM, tanpa jaringan.
-  // Mengembalikan { status, gunung, catatan[], prakiraan, konfirmasi, kalimat }:
+  // Mengembalikan { status, jenis, level, gunung[], catatan, prakiraan, konfirmasi, kalimat }:
   //   status      "kosong" (tanpa teks) | "belum-muat" (daftar kosong) | "hasil"
-  //   gunung      objek gunung asli dari daftar (maksimal BATAS_HASIL), urutan kemunculan di kabar
-  //   konfirmasi  kalimat "Maksudmu ..." untuk hasil mirip atau sebagian, atau null. Data tidak diubah.
-  //   kalimat     kalimat nama tak dikenal atau tanpa nama, atau null (gunung = tiga level tertinggi)
+  //   jenis       jenis perintah dari perintah.js
+  //   gunung      objek gunung asli dari daftar, urutan kemunculan (level: level tertinggi dulu, lalu nama)
+  //   konfirmasi  kalimat "Maksudmu ..." untuk hasil mirip atau sebagian, atau null
+  //   kalimat     bantuan untuk perintah tak dikenal, atau keterangan daftar level kosong, atau null
   function susunHasil(teks, daftar) {
-    const hasil = { status: "hasil", gunung: [], catatan: TEKS_KABAR.catatan, prakiraan: null, konfirmasi: null, kalimat: null };
     const bersih = Array.isArray(daftar) ? daftar.filter(adaNama) : [];
-    if (typeof teks !== "string" || !Kabar.normalisasi(teks)) return Object.assign(hasil, { status: "kosong" });
-    if (bersih.length === 0) return Object.assign(hasil, { status: "belum-muat" });
-
-    const r = Kabar.cariGunung(teks, bersih);
-    if (r.prakiraan) hasil.prakiraan = TEKS_KABAR.prakiraan;
-    if (r.gunung.length > 0) {
-      hasil.gunung = r.gunung.map((h) => h.gunung);
-      const takTepat = r.gunung.filter((h) => h.kecocokan !== "tepat");
+    const p = Perintah.bacaPerintah(teks, bersih);
+    const hasil = { status: "hasil", jenis: p.jenis, level: p.level, gunung: [], catatan: TEKS_KABAR.catatan, prakiraan: null, konfirmasi: null, kalimat: null };
+    if (p.jenis === "kosong" || p.jenis === "belum-muat") return Object.assign(hasil, { status: p.jenis });
+    if (p.prakiraan) hasil.prakiraan = TEKS_KABAR.prakiraan;
+    if (p.jenis === "gunung" || p.jenis === "kabar") {
+      hasil.gunung = p.gunung.map((h) => h.gunung);
+      const takTepat = p.gunung.filter((h) => h.kecocokan !== "tepat");
       if (takTepat.length === 1) hasil.konfirmasi = Kabar.teksMirip(takTepat[0].gunung.nama);
       else if (takTepat.length > 1) hasil.konfirmasi = TEKS_KABAR.miripBanyak;
-      return hasil;
+    } else if (p.jenis === "level") {
+      const urut = Kabar.gunungTertinggi(bersih, bersih.length);
+      const level = p.level === null ? (urut[0] ? urut[0].level : null) : p.level;
+      hasil.level = level;
+      hasil.gunung = urut.filter((g) => g.level === level);
+      if (!hasil.gunung.length) hasil.kalimat = TEKS.levelKosong;
+    } else if (p.jenis === "tak-dikenal") {
+      const awal = p.mintaKabar ? TEKS.mintaKabar : p.namaTakDikenal ? TEKS_KABAR.namaTakDikenal : "";
+      hasil.kalimat = p.mintaKabar ? awal : (awal ? awal + " " : "") + TEKS.bantuan;
     }
-    hasil.kalimat = r.jenis === "nama-tak-dikenal" ? TEKS_KABAR.namaTakDikenal : TEKS_KABAR.tanpaNama;
-    hasil.gunung = Kabar.gunungTertinggi(bersih, JUMLAH_TERTINGGI);
     return hasil;
   }
 
@@ -156,61 +185,101 @@
     return { li, tombol, fokusan: tombolRekomendasi ? [tombolRekomendasi, tombol] : [tombol] };
   }
 
-  // Isi sheet Kata Siapa. opsi: { tutup, ambilDaftar(), ambilKonteks(), lihatDiPeta(gunung), jarak }.
+  // Satu baris daftar level: nama, wilayah, dan label level persis MAGMA. Diketuk: sama dengan "Lihat di peta".
+  function buatBarisLevel(dokumen, g, lihatDiPeta) {
+    const li = el(dokumen, "li", "kabar-level__item");
+    const tombol = el(dokumen, "button", "tombol-sekunder dapat-ditekan kabar-level__tombol");
+    tombol.setAttribute("type", "button");
+    tombol.appendChild(el(dokumen, "span", "t-isi-tebal", g.nama));
+    tombol.appendChild(el(dokumen, "span", "kabar-level__rinci t-kecil", Gunung.labelLevel(g.level)));
+    tombol.appendChild(el(dokumen, "span", "kabar-level__rinci t-kecil", Sheet.teksWilayah(g)));
+    tombol.addEventListener("click", () => lihatDiPeta(g));
+    li.appendChild(tombol);
+    return { li, tombol };
+  }
+
+  // Ikon 24 (stroke 2, ujung bulat), sama gayanya dengan ikon lain di aplikasi.
+  const IKON_KIRIM = ["M12 19V5", "M6 11l6-6 6 6"];
+  const IKON_HAPUS = ["M5 7h14", "M9 7V4h6v3", "M7 7l1 13h8l1-13"];
+
+  // Isi sheet Kata Siapa. opsi: { tutup, ambilDaftar(), ambilKonteks(), lihatDiPeta(gunung), jarak, aksiPeta }.
   // jarak (opsional): pengendali jarak yang sama dengan "Lihat jarak" di sheet gunung (posisi, keadaan, minta, ikuti).
-  // Tanpa jarak, blok "Gunung terdekat dari kamu" tidak dibuat. Membuka sheet tidak pernah meminta lokasi:
-  // lokasi hanya diminta saat tombol di blok itu diketuk.
-  // Mengembalikan { akar, fokusan, idJudul, segarkan, lepas }. fokusan diubah di tempat tiap hasil berganti, supaya
-  // jebakan fokus di menu.js selalu memakai daftar yang benar. segarkan() membangun ulang kartu dari data terbaru
-  // (waktu data dan laporan yang baru dimuat) tanpa menyentuh isi kolom. lepas() berhenti mengikuti perubahan posisi;
-  // menu.js memanggilnya tiap sheet ditutup.
+  // aksiPeta (opsional): disiapkan untuk garis dan zoom di peta, belum dipanggil.
+  // Membuka sheet tidak pernah meminta lokasi: lokasi hanya diminta saat perintah terdekat dijalankan.
+  // Mengembalikan { akar, fokusan, awal, idJudul, segarkan, lepas }. awal: kolom ketik, difokus saat dibuka.
+  // fokusan diubah di tempat tiap hasil berganti, supaya jebakan fokus di menu.js selalu memakai daftar yang benar.
   function buatIsi(dokumen, opsi) {
     const k = Menu.buatKerangka(dokumen, ID_JUDUL, TEKS.judul, opsi.tutup);
     k.akar.className += " kabar-isi";
-    // Badan berisi kolom isian dan tombol, jadi sudah punya tujuan fokus sendiri: tidak perlu jadi tujuan Tab.
     k.badan.removeAttribute("tabindex");
     k.badan.className += " kabar-badan";
     const badan = k.badan;
     const jarak = opsi.jarak && typeof opsi.jarak.posisi === "function" ? opsi.jarak : null;
 
-    badan.appendChild(el(dokumen, "p", "kabar-tagline t-isi", TEKS.tagline));
+    function tombolIkon(kelas, jalur) {
+      const b = el(dokumen, "button", kelas);
+      b.setAttribute("type", "button");
+      const svg = dokumen.createElementNS("http://www.w3.org/2000/svg", "svg");
+      for (const [n, v] of [["viewBox", "0 0 24 24"], ["width", "24"], ["height", "24"], ["aria-hidden", "true"], ["focusable", "false"]]) svg.setAttribute(n, v);
+      for (const d of jalur) {
+        const p = dokumen.createElementNS("http://www.w3.org/2000/svg", "path");
+        p.setAttribute("d", d);
+        svg.appendChild(p);
+      }
+      b.appendChild(svg);
+      return b;
+    }
 
-    const label = el(dokumen, "label", "kabar-label t-label", TEKS.label);
-    label.setAttribute("for", ID_KOLOM);
-    badan.appendChild(label);
-    const kolom = el(dokumen, "textarea", "kabar-kolom t-isi");
-    kolom.setAttribute("id", ID_KOLOM);
-    kolom.setAttribute("rows", "4");
-    kolom.setAttribute("maxlength", String(Kabar.BATAS_TEKS));
-    kolom.setAttribute("placeholder", TEKS_KABAR.placeholder);
-    kolom.setAttribute("autocomplete", "off");
-    kolom.setAttribute("autocapitalize", "none");
-    kolom.setAttribute("spellcheck", "false");
-    badan.appendChild(kolom);
-
-    const aksi = el(dokumen, "div", "kabar-aksi");
-    const cek = el(dokumen, "button", "tombol-tegas dapat-ditekan dapat-ditekan--gelap t-isi-tebal", TEKS_KABAR.tombol);
-    cek.setAttribute("type", "button");
-    const hapus = el(dokumen, "button", "tombol-sekunder dapat-ditekan t-isi-tebal kabar-hapus", TEKS.hapus);
-    hapus.setAttribute("type", "button");
-    hapus.setAttribute("aria-label", TEKS.hapusLabel);
-    aksi.appendChild(cek);
-    aksi.appendChild(hapus);
-    badan.appendChild(aksi);
-
+    const tagline = el(dokumen, "p", "kabar-tagline t-isi", TEKS.tagline);
+    badan.appendChild(tagline);
     const hasilWadah = el(dokumen, "section", "kabar-hasil");
     hasilWadah.hidden = true;
     badan.appendChild(hasilWadah);
 
-    // Urutan Tab mengikuti urutan di layar: tutup, kolom, Cek kabar, Hapus isi, tombol kartu kabar, lalu blok terdekat.
-    const fokusan = [k.tombolTutup, kolom, cek, hapus];
-    const fokusKabar = [];
-    const fokusTerdekat = [];
+    // Di bawah badan: saran (bisa digulir mendatar), lalu kolom ketik.
+    const saranWadah = el(dokumen, "div", "kabar-saran");
+    saranWadah.setAttribute("role", "group");
+    saranWadah.setAttribute("aria-label", TEKS.saran);
+    const saran = SARAN.map((teks) => {
+      const b = el(dokumen, "button", "tombol-sekunder dapat-ditekan t-isi-tebal kabar-saran__tombol", teks);
+      b.setAttribute("type", "button");
+      saranWadah.appendChild(b);
+      return b;
+    });
+    k.akar.appendChild(saranWadah);
+
+    const aksi = el(dokumen, "div", "kabar-aksi");
+    const label = el(dokumen, "label", "info-label", TEKS.label);
+    label.setAttribute("for", ID_KOLOM);
+    const kolom = el(dokumen, "textarea", "kabar-kolom t-isi");
+    kolom.setAttribute("id", ID_KOLOM);
+    kolom.setAttribute("rows", "1");
+    kolom.setAttribute("maxlength", String(Kabar.BATAS_TEKS));
+    kolom.setAttribute("placeholder", TEKS.placeholder);
+    kolom.setAttribute("autocomplete", "off");
+    kolom.setAttribute("autocapitalize", "none");
+    kolom.setAttribute("spellcheck", "false");
+    kolom.setAttribute("enterkeyhint", "send");
+    const cek = tombolIkon("tombol-tegas dapat-ditekan dapat-ditekan--gelap kabar-kirim", IKON_KIRIM);
+    cek.setAttribute("aria-label", TEKS.kirim);
+    const hapus = tombolIkon("tombol-sekunder dapat-ditekan kabar-hapus", IKON_HAPUS);
+    hapus.setAttribute("aria-label", TEKS.hapusLabel);
+    hapus.hidden = true;
+    aksi.appendChild(label);
+    aksi.appendChild(kolom);
+    aksi.appendChild(cek);
+    aksi.appendChild(hapus);
+    k.akar.appendChild(aksi);
+
+    // Urutan Tab mengikuti urutan di layar: tutup, tombol hasil, saran, kolom, Kirim, Hapus isi.
+    const fokusan = [];
+    const fokusHasil = [];
     const susunFokus = () => {
-      fokusan.length = 4;
-      fokusan.push(...fokusKabar, ...fokusTerdekat);
+      fokusan.length = 0;
+      fokusan.push(k.tombolTutup, ...fokusHasil, ...saran, kolom, cek);
+      if (!hapus.hidden) fokusan.push(hapus);
     };
-    let terakhir = null; // { gunung[], ... } hasil susunHasil yang sedang tampil (tanpa teks pengguna)
+    let terakhir = null; // hasil susunHasil yang sedang tampil (tanpa teks pengguna)
 
     const kosongkan = (wadah) => {
       while (wadah.firstChild) wadah.removeChild(wadah.firstChild);
@@ -223,164 +292,214 @@
     };
     let kunciKabar = "";
 
-    // Bangun hasil. pindahFokus: true saat tombol baru ditekan, false saat hanya menyegarkan data.
-    function gambar(hasil, pindahFokus) {
-      kosongkan(hasilWadah);
-      fokusKabar.length = 0;
-      const judul = el(dokumen, "h3", "kabar-hasil__judul t-subjudul", TEKS_KABAR.judul);
-      judul.setAttribute("id", ID_HASIL);
+    const buatJudul = (teks, id) => {
+      const judul = el(dokumen, "h3", "kabar-hasil__judul t-subjudul", teks);
+      judul.setAttribute("id", id);
       judul.setAttribute("tabindex", "-1");
-      hasilWadah.setAttribute("aria-labelledby", ID_HASIL);
-      hasilWadah.appendChild(judul);
+      return judul;
+    };
 
-      if (hasil.status !== "hasil") {
-        hasilWadah.appendChild(catat("kabar-pesan", hasil.status === "kosong" ? TEKS.kosong : TEKS.belumMuat));
-      } else {
-        hasilWadah.appendChild(catat("kabar-pesan kabar-pesan--catatan", hasil.catatan));
-        if (hasil.prakiraan) hasilWadah.appendChild(catat("kabar-pesan", hasil.prakiraan));
-        if (hasil.konfirmasi) hasilWadah.appendChild(catat("kabar-pesan", hasil.konfirmasi));
-        if (hasil.kalimat) hasilWadah.appendChild(catat("kabar-pesan", hasil.kalimat));
+    // ---- Blok gunung terdekat (hanya untuk perintah terdekat) ----
+    // Dibuat sekali dan dipasang ke hasil saat dipakai, supaya pesan role=status tetap elemen yang sama.
+    const blok = el(dokumen, "div", "kabar-terdekat");
+    const judulT = buatJudul(TEKS_KABAR.terdekat, ID_TERDEKAT);
+    const status = el(dokumen, "div", "kabar-terdekat__status");
+    status.setAttribute("role", "status");
+    status.setAttribute("tabindex", "-1");
+    const aksiT = el(dokumen, "div", "kabar-terdekat__aksi");
+    const daftarT = el(dokumen, "ul", "kabar-daftar");
+    daftarT.setAttribute("aria-label", TEKS.kartuTerdekat);
+    blok.appendChild(judulT);
+    blok.appendChild(status);
+    blok.appendChild(aksiT);
+    blok.appendChild(daftarT);
+
+    const pesan = (teks) => status.appendChild(el(dokumen, "p", "jarak__pesan t-isi", teks));
+    const tombolMinta = (teks) => {
+      const b = el(dokumen, "button", "tombol-sekunder dapat-ditekan t-isi-tebal kabar-terdekat__tombol", teks);
+      b.setAttribute("type", "button");
+      b.setAttribute("data-aksi", "terdekat");
+      b.addEventListener("click", () => {
+        status.focus();
+        jarak.minta();
+      });
+      return b;
+    };
+
+    function gambarTerdekat() {
+      const aktif = dokumen.activeElement;
+      const fokusDiStatus = aktif === status;
+      const fokusDiBagian = !!aktif && (aksiT.contains(aktif) || daftarT.contains(aktif));
+      kosongkan(status);
+      kosongkan(aksiT);
+      kosongkan(daftarT);
+      fokusHasil.length = 0;
+      const h = jarak
+        ? susunTerdekat(opsi.ambilDaftar(), jarak.posisi(), jarak.keadaan())
+        : { status: "tidak-didukung", item: [] };
+      status.setAttribute("data-keadaan", h.status);
+      if (h.status === "hasil") {
         const konteks = opsi.ambilKonteks();
         const pita = pitaDari(konteks);
+        status.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", h.asal === "manual" ? Jarak.TEKS.asalManual : Jarak.TEKS.asalGps));
+        status.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", TEKS.jarakCatatan));
+        if (pita) status.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--lama t-kecil", pita));
+        for (const t of h.item) {
+          const kartu = buatKartu(dokumen, t.gunung, konteks, opsi.lihatDiPeta, t.jarakKm);
+          daftarT.appendChild(kartu.li);
+          fokusHasil.push(...kartu.fokusan);
+        }
+      } else if (h.status === "memuat") {
+        pesan(Jarak.TEKS.memuat);
+      } else if (h.status === "belum-muat") {
+        pesan(TEKS.belumMuat);
+      } else if (h.status === "tidak-didukung") {
+        pesan(Jarak.TEKS.tidakDidukung);
+      } else {
+        if (h.status !== "awal") pesan(h.status === "ditolak" ? Jarak.TEKS.ditolak : Jarak.TEKS.tidakTersedia);
+        const b = tombolMinta(h.status === "awal" ? Jarak.TEKS.tombol : Jarak.TEKS.ulang);
+        aksiT.appendChild(b);
+        fokusHasil.push(b);
+      }
+      susunFokus();
+      if (fokusDiBagian || (fokusDiStatus && h.status === "hasil")) judulT.focus();
+    }
+
+    // Kartu gunung untuk perintah nama atau kabar, dan daftar ringkas untuk perintah level.
+    function gambarGunung(hasil) {
+      const konteks = opsi.ambilKonteks();
+      const pita = pitaDari(konteks);
+      if (hasil.jenis === "level") {
+        const data = konteks.waktuWib ? "Data " + konteks.waktuWib + ". " : "Waktu data tidak diketahui. ";
+        hasilWadah.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", data + TEKS.sumber));
         if (pita) hasilWadah.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--lama t-kecil", pita));
-        // Posisi yang sudah diketahui menambah baris jarak di tiap kartu. Posisi tidak pernah diminta dari sini.
-        const posisi = jarak ? jarak.posisi() : null;
-        const kmKe = (g) => (titikValid(posisi) ? Jarak.hitungJarakKm(posisi.lat, posisi.lon, g.lat, g.lon) : undefined);
-        if (hasil.gunung.some((g) => Number.isFinite(kmKe(g)))) hasilWadah.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", TEKS.jarakCatatan));
-        const daftar = el(dokumen, "ul", "kabar-daftar");
-        daftar.setAttribute("aria-label", TEKS.kartu);
+        if (hasil.kalimat) hasilWadah.appendChild(catat("kabar-pesan", hasil.kalimat));
+        const daftar = el(dokumen, "ul", "kabar-level");
         for (const g of hasil.gunung) {
-          const kartu = buatKartu(dokumen, g, konteks, opsi.lihatDiPeta, kmKe(g));
-          daftar.appendChild(kartu.li);
-          fokusKabar.push(...kartu.fokusan);
+          const baris = buatBarisLevel(dokumen, g, opsi.lihatDiPeta);
+          daftar.appendChild(baris.li);
+          fokusHasil.push(baris.tombol);
         }
         hasilWadah.appendChild(daftar);
+        return;
+      }
+      if (hasil.gunung.length) hasilWadah.appendChild(catat("kabar-pesan kabar-pesan--catatan", hasil.catatan));
+      if (hasil.prakiraan) hasilWadah.appendChild(catat("kabar-pesan", hasil.prakiraan));
+      if (hasil.konfirmasi) hasilWadah.appendChild(catat("kabar-pesan", hasil.konfirmasi));
+      if (hasil.kalimat) hasilWadah.appendChild(catat("kabar-pesan", hasil.kalimat));
+      if (!hasil.gunung.length) return;
+      if (pita) hasilWadah.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--lama t-kecil", pita));
+      // Posisi yang sudah diketahui menambah baris jarak di tiap kartu. Posisi tidak pernah diminta dari sini.
+      const posisi = jarak ? jarak.posisi() : null;
+      const kmKe = (g) => (titikValid(posisi) ? Jarak.hitungJarakKm(posisi.lat, posisi.lon, g.lat, g.lon) : undefined);
+      if (hasil.gunung.some((g) => Number.isFinite(kmKe(g)))) hasilWadah.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", TEKS.jarakCatatan));
+      const daftar = el(dokumen, "ul", "kabar-daftar");
+      daftar.setAttribute("aria-label", TEKS.kartu);
+      for (const g of hasil.gunung) {
+        const kartu = buatKartu(dokumen, g, konteks, opsi.lihatDiPeta, kmKe(g));
+        daftar.appendChild(kartu.li);
+        fokusHasil.push(...kartu.fokusan);
+      }
+      hasilWadah.appendChild(daftar);
+    }
+
+    function judulHasil(hasil) {
+      if (hasil.status !== "hasil" || hasil.jenis === "tak-dikenal") return TEKS.judulBantuan;
+      if (hasil.jenis === "level") return hasil.level === null || hasil.tertinggi ? TEKS.judulTertinggi : TEKS.judulLevel + " " + Gunung.labelLevel(hasil.level);
+      return hasil.jenis === "gunung" ? TEKS.judulGunung : TEKS_KABAR.judul;
+    }
+
+    // Bangun hasil. pindahFokus: true saat perintah baru dijalankan, false saat hanya menyegarkan data.
+    function gambar(hasil, pindahFokus) {
+      kosongkan(hasilWadah);
+      fokusHasil.length = 0;
+      let judul = judulT;
+      tagline.hidden = true;
+      hasilWadah.hidden = false;
+      k.akar.setAttribute("data-hasil", hasil.jenis);
+      hapus.hidden = false;
+      if (hasil.jenis === "terdekat") {
+        hasilWadah.setAttribute("aria-labelledby", ID_TERDEKAT);
+        hasilWadah.appendChild(blok);
+        gambarTerdekat();
+      } else {
+        judul = buatJudul(judulHasil(hasil), ID_HASIL);
+        hasilWadah.setAttribute("aria-labelledby", ID_HASIL);
+        hasilWadah.appendChild(judul);
+        if (hasil.status === "hasil") gambarGunung(hasil);
+        else hasilWadah.appendChild(catat("kabar-pesan", hasil.status === "kosong" ? TEKS.kosong : TEKS.belumMuat));
       }
       kunciKabar = kunciPosisi();
-      hasilWadah.hidden = false;
       susunFokus();
       if (pindahFokus) judul.focus();
     }
 
-    // Pemrosesan hanya saat tombol ditekan, tidak per ketukan huruf. Teks dibaca lewat .value saja.
-    cek.addEventListener("click", () => {
-      const hasil = susunHasil(kolom.value, opsi.ambilDaftar());
+    // Pemrosesan hanya saat perintah dikirim, tidak per ketukan huruf. Teks dibaca lewat .value saja.
+    function jalankan() {
+      const teks = kolom.value;
+      const hasil = susunHasil(teks, opsi.ambilDaftar());
+      // Judul "tertinggi" dibedakan dari level yang disebut pengguna.
+      hasil.tertinggi = hasil.jenis === "level" && Perintah.bacaPerintah(teks, opsi.ambilDaftar()).level === null;
       terakhir = hasil;
       gambar(hasil, true);
+      // Perintah terdekat: baru sekarang lokasi diminta, dan hanya kalau titik belum ada.
+      if (hasil.jenis === "terdekat" && jarak && !titikValid(jarak.posisi())) jarak.minta();
+    }
+
+    cek.addEventListener("click", jalankan);
+    // Enter mengirim, Shift+Enter baris baru.
+    kolom.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+      e.preventDefault();
+      jalankan();
     });
+    for (const b of saran) {
+      b.addEventListener("click", () => {
+        kolom.value = b.textContent;
+        jalankan();
+      });
+    }
     hapus.addEventListener("click", () => {
       kolom.value = "";
       terakhir = null;
       kosongkan(hasilWadah);
       hasilWadah.hidden = true;
-      fokusKabar.length = 0;
+      tagline.hidden = false;
+      k.akar.removeAttribute("data-hasil");
+      hapus.hidden = true;
+      fokusHasil.length = 0;
       susunFokus();
       kolom.focus();
     });
 
-    // ---- Gunung terdekat dari kamu ----
-    // Blok terpisah dari hasil kabar, di bawahnya. Satu tombol memakai pengendali jarak yang sudah ada.
-    // Posisi tidak disimpan di sini: dibaca dari pengendali tiap kali blok digambar.
-    let gambarTerdekat = () => {};
-    let berhenti = null;
-    if (jarak) {
-      const blok = el(dokumen, "section", "kabar-terdekat");
-      blok.setAttribute("aria-labelledby", ID_TERDEKAT);
-      const judulT = el(dokumen, "h3", "kabar-hasil__judul t-subjudul", TEKS_KABAR.terdekat);
-      judulT.setAttribute("id", ID_TERDEKAT);
-      judulT.setAttribute("tabindex", "-1");
-      // Pesan keadaan. role status membuat perubahan dibacakan; tetap di tempat supaya fokus tidak hilang saat mencari.
-      const status = el(dokumen, "div", "kabar-terdekat__status");
-      status.setAttribute("role", "status");
-      status.setAttribute("tabindex", "-1");
-      const aksiT = el(dokumen, "div", "kabar-terdekat__aksi");
-      const daftarT = el(dokumen, "ul", "kabar-daftar");
-      daftarT.setAttribute("aria-label", TEKS.kartuTerdekat);
-      blok.appendChild(judulT);
-      blok.appendChild(status);
-      blok.appendChild(aksiT);
-      blok.appendChild(daftarT);
-      badan.appendChild(blok);
-
-      const tombolMinta = (teks) => {
-        const b = el(dokumen, "button", "tombol-sekunder dapat-ditekan t-isi-tebal kabar-terdekat__tombol", teks);
-        b.setAttribute("type", "button");
-        b.setAttribute("data-aksi", "terdekat");
-        b.addEventListener("click", () => {
-          // Fokus ke pesan dulu: tombol hilang saat mencari, jadi fokus tidak boleh jatuh ke halaman.
-          status.focus();
-          jarak.minta();
-        });
-        return b;
-      };
-      const pesan = (teks) => status.appendChild(el(dokumen, "p", "jarak__pesan t-isi", teks));
-
-      gambarTerdekat = function () {
-        const aktif = dokumen.activeElement;
-        const fokusDiStatus = aktif === status;
-        const fokusDiBagian = !!aktif && (aksiT.contains(aktif) || daftarT.contains(aktif));
-        kosongkan(status);
-        kosongkan(aksiT);
-        kosongkan(daftarT);
-        fokusTerdekat.length = 0;
-        const h = susunTerdekat(opsi.ambilDaftar(), jarak.posisi(), jarak.keadaan());
-        status.setAttribute("data-keadaan", h.status);
-        aksiT.className = "kabar-terdekat__aksi";
-        if (h.status === "hasil") {
-          const konteks = opsi.ambilKonteks();
-          const pita = pitaDari(konteks);
-          status.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", h.asal === "manual" ? Jarak.TEKS.asalManual : Jarak.TEKS.asalGps));
-          status.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", TEKS.jarakCatatan));
-          if (pita) status.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--lama t-kecil", pita));
-          for (const t of h.item) {
-            const kartu = buatKartu(dokumen, t.gunung, konteks, opsi.lihatDiPeta, t.jarakKm);
-            daftarT.appendChild(kartu.li);
-            fokusTerdekat.push(...kartu.fokusan);
-          }
-        } else if (h.status === "memuat") {
-          pesan(Jarak.TEKS.memuat);
-        } else if (h.status === "belum-muat") {
-          pesan(TEKS.belumMuat);
-        } else if (h.status === "tidak-didukung") {
-          pesan(Jarak.TEKS.tidakDidukung);
-        } else if (h.status === "ditolak" || h.status === "tidak-tersedia") {
-          pesan(h.status === "ditolak" ? Jarak.TEKS.ditolak : Jarak.TEKS.tidakTersedia);
-          const b = tombolMinta(Jarak.TEKS.ulang);
-          aksiT.appendChild(b);
-          fokusTerdekat.push(b);
-        } else {
-          const b = tombolMinta(Jarak.TEKS.tombol);
-          aksiT.appendChild(b);
-          fokusTerdekat.push(b);
-        }
-        susunFokus();
-        // Bagian yang dibangun ulang membuat fokusnya hilang: pindah ke judul blok. Pesan yang fokus tetap di tempat,
-        // kecuali hasil sudah ada.
-        if (fokusDiBagian || (fokusDiStatus && h.status === "hasil")) judulT.focus();
-      };
-
-      gambarTerdekat();
-      // Posisi atau keadaan berubah (dari tombol ini, Lokasiku di peta, titik manual, atau Hapus data saya):
-      // blok terdekat dibangun ulang. Kartu kabar hanya ikut kalau titiknya berubah, dan isi kolom tidak disentuh.
-      berhenti = jarak.ikuti(() => {
-        gambarTerdekat();
-        if (terakhir && terakhir.status === "hasil" && kunciPosisi() !== kunciKabar) {
-          gambar(terakhir, hasilWadah.contains(dokumen.activeElement));
-        }
-      });
-    }
+    // Posisi atau keadaan berubah: hasil terdekat dibangun ulang; kartu lain hanya kalau titiknya berubah.
+    const berhentiIkut = jarak
+      ? jarak.ikuti(() => {
+          if (!terakhir) return;
+          if (terakhir.jenis === "terdekat") gambarTerdekat();
+          else if (terakhir.jenis !== "level" && terakhir.gunung.length && kunciPosisi() !== kunciKabar) gambar(terakhir, hasilWadah.contains(dokumen.activeElement));
+        })
+      : null;
+    let berhenti = berhentiIkut;
 
     // Data baru: cocokkan ulang gunung yang sama (kunci sama) dengan data terbaru, tanpa membaca kolom lagi.
     function segarkan() {
-      if (terakhir && terakhir.status === "hasil") {
-        const baru = opsi.ambilDaftar();
-        const gunung = terakhir.gunung.map((g) => baru.find((b) => Panel.kunciGunung(b) === Panel.kunciGunung(g)) || g);
-        terakhir = Object.assign({}, terakhir, { gunung });
-        // Kartu dibangun ulang: kalau fokus ada di dalam hasil, fokus pindah ke judul hasil supaya tidak hilang.
-        const fokusDiHasil = hasilWadah.contains(dokumen.activeElement);
-        gambar(terakhir, fokusDiHasil);
+      if (!terakhir) return;
+      if (terakhir.jenis === "terdekat") return gambarTerdekat();
+      if (terakhir.status !== "hasil") return;
+      const baru = opsi.ambilDaftar();
+      let gunung = terakhir.gunung.map((g) => baru.find((b) => Panel.kunciGunung(b) === Panel.kunciGunung(g)) || g);
+      let kalimat = terakhir.kalimat;
+      let level = terakhir.level;
+      if (terakhir.jenis === "level") {
+        const urut = Kabar.gunungTertinggi(baru.filter(adaNama), baru.length);
+        if (terakhir.tertinggi && urut[0]) level = urut[0].level;
+        gunung = urut.filter((g) => g.level === level);
+        kalimat = gunung.length ? null : TEKS.levelKosong;
       }
-      gambarTerdekat();
+      terakhir = Object.assign({}, terakhir, { gunung, level, kalimat });
+      // Hasil dibangun ulang: kalau fokus ada di dalamnya, pindah ke judul supaya tidak hilang.
+      gambar(terakhir, hasilWadah.contains(dokumen.activeElement));
     }
 
     function lepas() {
@@ -388,8 +507,9 @@
       berhenti = null;
     }
 
-    return { akar: k.akar, fokusan, idJudul: ID_JUDUL, segarkan, lepas };
+    susunFokus();
+    return { akar: k.akar, fokusan, awal: kolom, idJudul: ID_JUDUL, segarkan, lepas };
   }
 
-  return { TEKS, ID_JUDUL, ID_HASIL, ID_KOLOM, ID_TERDEKAT, JUMLAH_TERTINGGI, JUMLAH_TERDEKAT, susunHasil, susunTerdekat, buatBarisJarak, buatKartu, buatIsi };
+  return { TEKS, SARAN, tumpangKeyboard, ID_JUDUL, ID_HASIL, ID_KOLOM, ID_TERDEKAT, JUMLAH_TERDEKAT, susunHasil, susunTerdekat, buatBarisJarak, buatKartu, buatIsi };
 });

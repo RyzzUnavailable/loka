@@ -121,6 +121,18 @@
     },
   });
 
+  // Keyboard virtual: angkat kolom ketik Kata Siapa di atasnya (CSS membaca --tumpang-keyboard).
+  if (window.visualViewport) {
+    const areaPeta = document.querySelector(".area-peta");
+    const aturKeyboard = () => {
+      const tumpang = window.KataSiapa.tumpangKeyboard(areaPeta.getBoundingClientRect().bottom, window.visualViewport);
+      areaPeta.style.setProperty("--tumpang-keyboard", tumpang + "px");
+      areaPeta.classList.toggle("ada-keyboard", tumpang > 0);
+    };
+    window.visualViewport.addEventListener("resize", aturKeyboard);
+    window.visualViewport.addEventListener("scroll", aturKeyboard);
+  }
+
   // Legenda chip dan popover (8.4, 8.5). Perilaku di kontrol.js.
   legenda = window.Kontrol.pasangLegenda({
     dokumen: document,

@@ -359,12 +359,13 @@ async function jalankanAksi(evalJs, aksi) {
   } else if (aksi === "panel-tablet") {
     if (!(await klik("#cari-hp-buka"))) return "tombol cari HP tidak ada, aksi dilewati";
     await tidur(800);
-  } else if (aksi === "kata-siapa" || aksi === "kata-siapa-hasil" || aksi === "kata-siapa-pc" || /^kata-siapa-terdekat/.test(aksi)) {
+  } else if (aksi === "kata-siapa" || aksi === "kata-siapa-hasil" || aksi === "kata-siapa-pc" || aksi === "kata-siapa-level" || /^kata-siapa-terdekat/.test(aksi)) {
     // Buka Kata Siapa lewat segmen bar fitur. "-hasil" dan "-pc" juga mengisi contoh kabar dan menekan Cek kabar.
     if (!(await klik('.bar-fitur__segmen[data-fitur="kata-siapa"]'))) return "segmen Kata Siapa tidak ada, aksi dilewati";
     await tidur(700);
     if (aksi !== "kata-siapa") {
-      await evalJs("(() => { document.getElementById('kata-siapa-kolom').value = 'apakh gununh rinyani akan erupsi sore ni??'; })()");
+      const perintah = /terdekat/.test(aksi) ? "gunung api terdekat" : /level/.test(aksi) ? "gunung level siaga" : "apakh gununh rinyani akan erupsi sore ni??";
+      await evalJs("(() => { document.getElementById('kata-siapa-kolom').value = " + JSON.stringify(perintah) + "; })()");
       await klik("#sheet-kata-siapa .kabar-aksi .tombol-tegas");
       await tidur(600);
     }
@@ -378,6 +379,8 @@ async function jalankanAksi(evalJs, aksi) {
       const tombol = [...sheet.querySelectorAll('button')].map((b) => ({ t: (b.textContent || b.getAttribute('aria-label')).slice(0, 18), h: Math.round(b.getBoundingClientRect().height), w: Math.round(b.getBoundingClientRect().width) }));
       const pesan = q('#info-baris');
       return {
+        barTurun: Number(getComputedStyle(q('.bar-fitur')).opacity) === 0 && q('.bar-fitur').getBoundingClientRect().top >= q('.area-peta').getBoundingClientRect().bottom,
+        fokusKolom: document.activeElement.id === 'kata-siapa-kolom',
         sheet: r(sheet), kolom: r(q('#kata-siapa-kolom')), badanTampil: gulir ? gulir.clientHeight : null, strip: r(q('.strip')), pesanData: pesan && !pesan.hidden ? r(pesan) : 'tidak tampil', bar: r(q('.bar-fitur')), plakat: r(q('.plakat')),
         hasilJudul: r(sheet.querySelector('.kabar-hasil__judul')), kartuPertama: r(kartu), tombolKecil: tombol.filter((b) => b.h < 48),
         fokusDiJudulHasil: document.activeElement && document.activeElement.className.includes('kabar-hasil__judul'),

@@ -3986,36 +3986,62 @@ body {
    bagian rekomendasi, .tombol-tegas dan .tombol-sekunder. Radius dalam = radius luar - padding = 0, jadi kolom isian dan
    kartu bersudut 0 seperti tombol dan papan status. HP: sheet bawah (selebar bar, 8 di atas bar). Tablet: kiri bawah
    seperti .sheet. PC: panel kiri, sejajar kartu daftar gunung (kartu itu disembunyikan selama Kata Siapa terbuka). */
+/* Kata Siapa: kolom ketik di bawah, di tempat bar fitur. --bawah-kabar: jarak dari bawah area peta, naik di atas
+   keyboard virtual (--tumpang-keyboard dari app.js). Animasi masuk paling lama 240ms (opacity dan transform). */
+.sheet-kabar {
+  --bawah-kabar: max(var(--jarak-tepi), calc(var(--tumpang-keyboard, 0px) + var(--jarak-8)));
+  border-radius: var(--radius-wadah);
+  animation-duration: min(var(--gerak-sheet), 240ms);
+}
+
+/* Pita offline turun ke tempat bar, sheet duduk 8 di atasnya. */
+.ada-pita .sheet-kabar {
+  --bawah-kabar: max(calc(var(--jarak-tepi) + var(--tinggi-pita, 48px) + var(--jarak-8)), calc(var(--tumpang-keyboard, 0px) + var(--jarak-8)));
+}
+
+/* Bar fitur turun keluar layar selama Kata Siapa terbuka, kembali saat ditutup. Tanpa visibility, supaya fokus
+   bisa langsung kembali ke segmennya. */
+.area-peta:has(.sheet-kabar:not([hidden])) .bar-fitur {
+  transform: translateY(calc(100% + var(--jarak-24)));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.area-peta:has(.sheet-kabar:not([hidden])) .pita-data {
+  transform: translateY(calc(var(--tinggi-menu-fitur) + var(--jarak-8)));
+}
+
 @media (max-width: 767.98px) {
   .sheet-kabar {
     left: var(--tepi-kiri);
     right: var(--tepi-kanan);
-    bottom: calc(var(--jarak-tepi) + var(--tinggi-menu-fitur) + var(--jarak-8));
+    bottom: var(--bawah-kabar);
     max-width: var(--lebar-panel);
-    /* Atas dibatasi di bawah plakat (tepi atas + 48 + 16); bawah sama dengan sheet Segera. */
-    max-height: calc(100% - var(--tepi-atas) - var(--jarak-48) - var(--jarak-16) - var(--jarak-tepi) - var(--tinggi-menu-fitur) - var(--jarak-8));
-  }
-
-  /* Pita offline di atas bar: sheet naik di atasnya (pita + 8), seperti sheet gunung. */
-  .ada-pita .sheet-kabar {
-    bottom: calc(var(--jarak-tepi) + var(--tinggi-menu-fitur) + var(--jarak-8) + var(--tinggi-pita, 48px) + var(--jarak-8));
-    max-height: calc(100% - var(--tepi-atas) - var(--jarak-48) - var(--jarak-16) - var(--jarak-tepi) - var(--tinggi-menu-fitur) - var(--jarak-8) - var(--tinggi-pita, 48px) - var(--jarak-8));
+    /* Atas dibatasi di bawah plakat (tepi atas + 48 + 16). */
+    max-height: calc(100% - var(--tepi-atas) - var(--jarak-48) - var(--jarak-16) - var(--bawah-kabar));
   }
 }
 
-/* Tablet (768 sampai 1023): bar fitur ada di tengah bawah, jadi sheet duduk 8 di atasnya (24 + 64 + 8), rata kiri 24.
-   Dengan begitu segmen fitur tetap terlihat dan fokus kembali ke segmen yang tidak tertutup. */
+/* Tablet (768 sampai 1023): rata kiri 24. */
 @media (min-width: 768px) and (max-width: 1023.98px) {
   .sheet-kabar {
     left: var(--tepi-kiri);
-    bottom: calc(var(--jarak-tepi) + var(--tinggi-menu-fitur) + var(--jarak-8));
-    max-height: calc(100% - var(--tepi-atas) - var(--jarak-48) - var(--jarak-16) - var(--jarak-tepi) - var(--tinggi-menu-fitur) - var(--jarak-8));
+    bottom: var(--bawah-kabar);
+    max-height: calc(100% - var(--tepi-atas) - var(--jarak-48) - var(--jarak-16) - var(--bawah-kabar));
   }
+}
 
-  .ada-pita .sheet-kabar {
-    bottom: calc(var(--jarak-tepi) + var(--tinggi-menu-fitur) + var(--jarak-8) + var(--tinggi-pita, 48px) + var(--jarak-8));
-    max-height: calc(100% - var(--tepi-atas) - var(--jarak-48) - var(--jarak-16) - var(--jarak-tepi) - var(--tinggi-menu-fitur) - var(--jarak-8) - var(--tinggi-pita, 48px) - var(--jarak-8));
-  }
+/* Keyboard terbuka: ruang sempit, sheet boleh sampai 8 dari atas, plakat disembunyikan. */
+.area-peta.ada-keyboard .sheet-kabar {
+  max-height: calc(100% - var(--jarak-8) - var(--bawah-kabar));
+}
+
+.area-peta.ada-keyboard:has(.sheet-kabar:not([hidden])) .plakat {
+  visibility: hidden;
+}
+
+.area-peta.ada-keyboard .kabar-isi[data-hasil] .kabar-saran {
+  display: none;
 }
 
 .kabar-badan {
@@ -4032,22 +4058,30 @@ body {
   color: var(--warna-teks-utama);
 }
 
-/* Kolom banyak baris: garis 1px zaitun-300 seperti tombol sekunder, tinggi minimal 128 (4 baris), huruf 16 supaya
-   iOS tidak memperbesar halaman saat difokus. */
+/* Kolom ketik: 48 (satu baris), tumbuh sampai 96 bila didukung, huruf 16 supaya iOS tidak memperbesar halaman. */
 .kabar-kolom {
   display: block;
   box-sizing: border-box;
-  flex: none;
-  width: 100%;
-  min-height: calc(var(--jarak-48) * 2 + var(--jarak-32));
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--jarak-48);
+  max-height: calc(var(--jarak-48) * 2);
+  field-sizing: content;
   margin: 0;
-  padding: var(--jarak-8) var(--jarak-16);
+  padding: var(--jarak-8);
   background: var(--warna-permukaan-dasar);
   color: var(--warna-teks-utama);
   border: 1px solid var(--warna-garis-kuat);
   border-radius: 0;
   font-family: var(--font-teks);
-  resize: vertical;
+  resize: none;
+}
+
+@supports (field-sizing: content) {
+  .kabar-kolom {
+    height: auto;
+    min-height: var(--jarak-48);
+  }
 }
 
 .kabar-kolom::placeholder {
@@ -4060,28 +4094,81 @@ body {
   outline-offset: 2px;
 }
 
-/* Baris aksi: Cek kabar mengisi sisa, Hapus isi di kanan. Dua-duanya 48. */
+/* Saran: satu baris, digulir mendatar. Padding 2 memberi tempat cincin fokus. */
+.kabar-saran {
+  display: flex;
+  flex: none;
+  gap: var(--jarak-8);
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.kabar-saran__tombol {
+  flex: none;
+  padding: 0 var(--jarak-16);
+  white-space: nowrap;
+}
+
+.kabar-saran__tombol:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Baris kolom ketik: kolom, Kirim, lalu Hapus isi. Semua minimal 48. */
 .kabar-aksi {
   display: flex;
   flex: none;
-  flex-wrap: wrap;
+  align-items: flex-end;
   gap: var(--jarak-8);
-  margin-top: var(--jarak-8);
 }
 
-.kabar-aksi .tombol-tegas {
-  flex: 1 1 auto;
-  width: auto;
-  min-width: 0;
-}
-
+.kabar-aksi .tombol-tegas,
 .kabar-aksi .tombol-sekunder {
   flex: none;
+  width: var(--jarak-48);
+  height: var(--jarak-48);
+  min-height: var(--jarak-48);
+  padding: 0;
+}
+
+.kabar-aksi svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kabar-aksi .tombol-sekunder[hidden] {
+  display: none;
+}
+
+.kabar-level {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jarak-8);
+  margin: var(--jarak-16) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kabar-level__tombol {
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  width: 100%;
+  height: auto;
+  padding: var(--jarak-8) var(--jarak-16);
+  text-align: left;
+}
+
+.kabar-level__rinci {
+  color: var(--warna-teks-redup);
 }
 
 .kabar-hasil {
   flex: none;
-  margin-top: var(--jarak-16);
 }
 
 .kabar-hasil__judul {
@@ -4145,13 +4232,9 @@ body {
   text-wrap: balance;
 }
 
-/* Gunung terdekat dari kamu: blok terpisah di bawah hasil kabar, dipisah garis halus. Kartunya sama dengan kartu hasil
-   kabar. Jarak hanya angka dan catatan, tanpa warna level. Satu tombol 48 selebar penuh (komponen tombol sekunder). */
+/* Gunung terdekat: hasil perintah terdekat. Jarak hanya angka dan catatan, tanpa warna level. */
 .kabar-terdekat {
   flex: none;
-  margin-top: var(--jarak-16);
-  padding-top: var(--jarak-16);
-  border-top: 1px solid var(--warna-garis-halus);
 }
 
 .kabar-terdekat__status {
@@ -4190,29 +4273,28 @@ body {
   margin: var(--jarak-8) 0 0;
 }
 
-/* Landscape pendek: bar fitur ada di kanan bawah (272, 8 di kiri kolom kontrol), jadi sheet duduk di KIRI bar dan bar
-   tetap terlihat. Tinggi dipakai penuh, dari 16 di atas sampai 8 di atas batas bawah area peta. Plakat digantikan
-   sheet: ini dialog modal. Pita offline ada di kolom bar, jadi sheet tidak perlu naik (.ada-pita). */
+/* Landscape pendek: sheet di kiri, selebar maksimal 400, tidak menimpa kolom kontrol kanan. Tinggi dipakai penuh
+   (plakat digantikan sheet: ini dialog modal). Setelah ada hasil, saran disembunyikan supaya hasil terlihat. */
 @media (max-height: 479px) and (orientation: landscape) and (max-width: 1023.98px) {
-  .sheet-kabar,
-  .ada-pita .sheet-kabar {
+  .sheet-kabar {
+    --bawah-kabar: max(var(--jarak-8), calc(var(--tumpang-keyboard, 0px) + var(--jarak-8)));
     right: auto;
-    bottom: var(--jarak-8);
+    bottom: var(--bawah-kabar);
     left: var(--tepi-kiri);
-    width: min(var(--lebar-panel), calc(100% - var(--tepi-kiri) - var(--tepi-kanan) - var(--jarak-48) - var(--jarak-8) - 272px - var(--jarak-8)));
+    width: min(var(--lebar-panel), calc(100% - var(--tepi-kiri) - var(--tepi-kanan) - var(--jarak-48) - var(--jarak-8)));
     margin: 0;
-    max-height: calc(100% - var(--tepi-atas) - var(--jarak-8));
+    max-height: calc(100% - var(--tepi-atas) - var(--bawah-kabar));
   }
 
-  /* Plakat ada di atas scrim (8.1) dan akan menimpa judul sheet: disembunyikan selama Kata Siapa terbuka. */
+  .ada-pita .sheet-kabar {
+    --bawah-kabar: max(calc(var(--jarak-tepi) + var(--tinggi-pita, 48px) + var(--jarak-8)), calc(var(--tumpang-keyboard, 0px) + var(--jarak-8)));
+  }
+
   .area-peta:has(.sheet-kabar:not([hidden])) .plakat {
     visibility: hidden;
   }
-}
 
-/* Landscape sempit (contoh 568x320): kolom di kiri bar hanya 200, jadi teks papan status turun ke bawah kotak level. */
-@media (max-height: 479px) and (orientation: landscape) and (max-width: 599.98px) {
-  .sheet-kabar .papan-status {
-    flex-wrap: wrap;
+  .kabar-isi[data-hasil] .kabar-saran {
+    display: none;
   }
 }

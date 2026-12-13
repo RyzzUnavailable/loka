@@ -66,12 +66,18 @@ function siapkan({ daftar = DAFTAR, konteks = KONTEKS, jarak = buatJarak() } = {
   const catatan = { peta: [] };
   const isi = KataSiapa.buatIsi(dokumen, { tutup() {}, ambilDaftar: () => daftar, ambilKonteks: () => konteks, lihatDiPeta: (g) => catatan.peta.push(g), jarak: jarak.pengendali });
   const kolom = isi.akar.cariTag("textarea")[0];
-  const [tombolTutup, , cek, hapus] = isi.fokusan;
-  const blok = isi.akar.cariKelas("kabar-terdekat")[0];
+  const tombolTutup = isi.akar.cariKelas("sheet-tutup")[0];
+  const cek = isi.akar.cariKelas("tombol-tegas").find((b) => b.atribut["aria-label"] === "Kirim");
+  const hapus = isi.akar.cariKelas("kabar-hapus")[0];
+  const saran = isi.akar.cariKelas("kabar-saran__tombol");
+  const perintah = () => saran[0].picu("click"); // "Gunung api terdekat"
+  // Blok hanya ada di hasil perintah terdekat; sebelum itu dianggap kosong.
+  const kosong = new ElemenPalsu("div");
+  const blok = { get el() { return isi.akar.cariKelas("kabar-terdekat")[0] || kosong; }, cariTag: (t) => blok.el.cariTag(t), cariKelas: (k) => blok.el.cariKelas(k), semua: () => blok.el.semua(), get atribut() { return blok.el.atribut; } };
   const tombolTerdekat = () => blok.cariTag("button").find((b) => b.atribut["data-aksi"] === "terdekat");
   const kartuTerdekat = () => blok.cariKelas("kabar-kartu");
   const namaTerdekat = () => kartuTerdekat().map((k) => k.cariTag("h4")[0].textContent);
-  return { dokumen, isi, kolom, cek, hapus, tombolTutup, catatan, jarak, blok, tombolTerdekat, kartuTerdekat, namaTerdekat };
+  return { dokumen, isi, kolom, cek, hapus, tombolTutup, catatan, jarak, blok, saran, perintah, tombolTerdekat, kartuTerdekat, namaTerdekat };
 }
 const berhasilGps = (geolokasi, titik = TITIK_PENGGUNA) => geolokasi.menunggu.shift().ok({ coords: { latitude: titik.lat, longitude: titik.lon, accuracy: 30 } });
 const semuaTeks = (akar) => akar.semua().map((e) => e._teks || "").filter(Boolean);
@@ -149,45 +155,40 @@ test("Jarak.ikuti: dipanggil tiap keadaan atau posisi berubah, bisa dilepas, gal
 
 // ---- Blok di panel ----
 
-test("membuka panel: blok terdekat ada di bawah kabar, TIDAK ada permintaan lokasi, tombol memakai komponen yang ada", () => {
+test("membuka panel: tidak ada blok terdekat dan TIDAK ada permintaan lokasi sebelum perintah", () => {
   const s = siapkan();
-  assert.equal(s.jarak.geolokasi.panggilan, 0, "membuka panel tidak meminta lokasi");
-  const badan = s.isi.akar.cariKelas("kabar-badan")[0];
-  assert.ok(badan.children.indexOf(s.blok) > badan.children.indexOf(s.isi.akar.cariKelas("kabar-hasil")[0]), "terdekat di bawah blok kabar");
-  assert.equal(s.blok.cariTag("h3")[0].textContent, Kabar.TEKS_KABAR.terdekat);
-  assert.equal(s.blok.atribut["aria-labelledby"], KataSiapa.ID_TERDEKAT);
-  const t = s.tombolTerdekat();
-  assert.equal(t.textContent, Jarak.TEKS.tombol);
-  assert.match(t.className, /\btombol-sekunder\b/);
-  assert.match(t.className, /\bdapat-ditekan\b/);
-  assert.equal(s.kartuTerdekat().length, 0);
-  assert.deepEqual(s.isi.fokusan, [s.tombolTutup, s.kolom, s.cek, s.hapus, t], "tutup, kolom, cek, hapus, lalu tombol terdekat");
+  assert.equal(s.jarak.geolokasi.panggilan, 0);
+  assert.equal(s.isi.akar.cariKelas("kabar-terdekat").length, 0);
+  s.kolom.value = "gunung semeru";
+  s.cek.picu("click");
+  assert.equal(s.isi.akar.cariKelas("kabar-terdekat").length, 0, "hasil hanya sesuai perintah");
+  assert.equal(s.jarak.geolokasi.panggilan, 0);
 });
 
-test("tanpa pengendali jarak, blok terdekat tidak dibuat dan Tab tetap empat tombol", () => {
+test("tanpa pengendali jarak, perintah terdekat hanya memberi pesan", () => {
   const dokumen = buatDokumenPalsu();
   const isi = KataSiapa.buatIsi(dokumen, { tutup() {}, ambilDaftar: () => DAFTAR, ambilKonteks: () => KONTEKS, lihatDiPeta() {} });
-  assert.equal(isi.akar.cariKelas("kabar-terdekat").length, 0);
-  assert.equal(isi.fokusan.length, 4);
+  isi.akar.cariKelas("kabar-saran__tombol")[0].picu("click");
+  assert.ok(semuaTeks(isi.akar).includes(Jarak.TEKS.tidakDidukung));
   assert.doesNotThrow(() => isi.lepas());
   assert.doesNotThrow(() => isi.segarkan());
 });
 
-test("ketuk tombol: satu permintaan lokasi, pesan 'Mencari lokasi...', fokus ke pesan, tombol hilang", () => {
+test("perintah terdekat: satu permintaan lokasi, pesan 'Mencari lokasi...', fokus ke judul hasil", () => {
   const s = siapkan();
-  s.tombolTerdekat().picu("click");
+  s.perintah();
   assert.equal(s.jarak.geolokasi.panggilan, 1);
   const status = s.blok.cariKelas("kabar-terdekat__status")[0];
   assert.equal(status.atribut.role, "status");
   assert.equal(status.cariTag("p")[0].textContent, Jarak.TEKS.memuat);
-  assert.equal(ElemenPalsu.fokus, status);
+  assert.equal(ElemenPalsu.fokus, s.blok.cariTag("h3")[0]);
+  assert.equal(s.blok.cariTag("h3")[0].textContent, Kabar.TEKS_KABAR.terdekat);
   assert.equal(s.tombolTerdekat(), undefined);
-  assert.equal(s.isi.fokusan.length, 4);
 });
 
 test("lokasi berhasil: tiga kartu terdekat dengan baris jarak, label, catatan, asal titik, fokus ke judul blok", () => {
   const s = siapkan();
-  s.tombolTerdekat().picu("click");
+  s.perintah();
   berhasilGps(s.jarak.geolokasi);
   assert.deepEqual(s.namaTerdekat(), ["Rinjani", "Merapi", "Marapi"]);
   const teks = semuaTeks(s.blok);
@@ -206,7 +207,7 @@ test("lokasi berhasil: tiga kartu terdekat dengan baris jarak, label, catatan, a
 
 test("kartu terdekat sama bentuknya dengan kartu hasil kabar: status persis MAGMA, waktu WIB, rekomendasi utuh, Lihat di peta", () => {
   const s = siapkan();
-  s.tombolTerdekat().picu("click");
+  s.perintah();
   berhasilGps(s.jarak.geolokasi);
   const kartu = s.kartuTerdekat()[1];
   assert.equal(kartu.cariTag("h4")[0].textContent, "Merapi");
@@ -226,12 +227,12 @@ test("kartu terdekat sama bentuknya dengan kartu hasil kabar: status persis MAGM
   const anak = kartu.children;
   assert.ok(anak.indexOf(kartu.cariKelas("kabar-jarak")[0]) > anak.indexOf(papan) && anak.indexOf(kartu.cariKelas("kabar-jarak")[0]) < anak.indexOf(rekom));
   assert.equal(papan.cariKelas("kabar-jarak").length, 0);
-  assert.deepEqual(s.isi.fokusan.slice(4), s.kartuTerdekat().flatMap((k) => k.cariTag("button")), "Tab: kartu terdekat setelah empat tombol utama");
+  assert.deepEqual(s.isi.fokusan.slice(1, 7), s.kartuTerdekat().flatMap((k) => k.cariTag("button")), "Tab: kartu terdekat setelah tombol tutup");
 });
 
 test("lokasi ditolak, tidak tersedia, dan tidak didukung memakai teks Jarak.TEKS; Coba lagi memakai pengendali yang sama", () => {
   const s = siapkan();
-  s.tombolTerdekat().picu("click");
+  s.perintah();
   s.jarak.geolokasi.menunggu.shift().gagal({ code: 1 });
   const status = s.blok.cariKelas("kabar-terdekat__status")[0];
   assert.equal(status.cariTag("p")[0].textContent, Jarak.TEKS.ditolak);
@@ -246,7 +247,7 @@ test("lokasi ditolak, tidak tersedia, dan tidak didukung memakai teks Jarak.TEKS
   assert.equal(ElemenPalsu.fokus, status, "fokus tetap di pesan, pembaca layar mendengar perubahannya");
 
   const tanpa = siapkan({ jarak: buatJarak({ geolokasi: null }) });
-  tanpa.tombolTerdekat().picu("click");
+  tanpa.perintah();
   assert.equal(tanpa.blok.cariKelas("kabar-terdekat__status")[0].cariTag("p")[0].textContent, Jarak.TEKS.tidakDidukung);
   assert.equal(tanpa.tombolTerdekat(), undefined);
 });
@@ -256,11 +257,12 @@ test("titik manual yang tersimpan langsung dipakai tanpa meminta lokasi, dan hil
   const jarak = buatJarak({ penyimpanan });
   assert.equal(jarak.pengendali.pulihkan(), true);
   const s = siapkan({ jarak });
+  s.perintah();
   assert.equal(jarak.geolokasi.panggilan, 0);
   assert.deepEqual(s.namaTerdekat(), ["Rinjani", "Merapi", "Marapi"]);
   assert.ok(semuaTeks(s.blok).includes(Jarak.TEKS.asalManual));
   assert.equal(s.tombolTerdekat(), undefined);
-  // "Hapus data saya": pengendali.hapus() menghapus kunci, blok kembali ke keadaan awal.
+  // "Hapus data saya": pengendali.hapus() menghapus kunci, blok kembali ke keadaan awal tanpa meminta lokasi.
   jarak.pengendali.hapus();
   Jarak.hapusPenyimpanan(penyimpanan);
   assert.equal(penyimpanan.isi.size, 0);
@@ -271,6 +273,8 @@ test("titik manual yang tersimpan langsung dipakai tanpa meminta lokasi, dan hil
 
 test("posisi berubah dari luar panel: blok dibangun ulang, isi kolom kabar tidak tersentuh", () => {
   const s = siapkan();
+  s.perintah();
+  s.jarak.geolokasi.menunggu.length = 0;
   s.kolom.value = "kabar penting yang sedang diketik";
   s.jarak.pengendali.tetapkanManual(-6.1, 110.9);
   assert.equal(s.namaTerdekat()[0], "Batur");
@@ -286,6 +290,7 @@ test("data baru: segarkan membangun ulang blok terdekat dengan data dan waktu te
   const s = siapkan({ konteks, daftar });
   const isi = KataSiapa.buatIsi(buatDokumenPalsu(), { tutup() {}, ambilDaftar: () => daftar, ambilKonteks: () => konteks, lihatDiPeta() {}, jarak: s.jarak.pengendali });
   s.jarak.pengendali.tetapkanManual(-7, 110);
+  isi.akar.cariKelas("kabar-saran__tombol")[0].picu("click");
   assert.equal(isi.akar.cariKelas("papan-status__waktu")[0].textContent, "Data " + KONTEKS.waktuWib);
   konteks.waktuWib = "11 Des 2026, 11.05 WIB";
   daftar = DAFTAR.map((g) => (g.nama === "Rinjani" ? { ...g, level: 4 } : g));
@@ -297,6 +302,8 @@ test("data baru: segarkan membangun ulang blok terdekat dengan data dan waktu te
 
 test("daftar gunung belum termuat: pesan 'belum termuat', bukan kartu kosong", () => {
   const s = siapkan({ daftar: [] });
+  s.perintah();
+  s.jarak.geolokasi.menunggu.length = 0;
   s.jarak.pengendali.tetapkanManual(-7, 110);
   assert.equal(s.kartuTerdekat().length, 0);
   assert.ok(semuaTeks(s.blok).includes(KataSiapa.TEKS.belumMuat));
@@ -304,6 +311,8 @@ test("daftar gunung belum termuat: pesan 'belum termuat', bukan kartu kosong", (
 
 test("mode luring: pesan data lama tampil di blok terdekat bersama waktu data di kartu", () => {
   const s = siapkan({ konteks: { ...KONTEKS, pita: "offline-lama" } });
+  s.perintah();
+  s.jarak.geolokasi.menunggu.length = 0;
   s.jarak.pengendali.tetapkanManual(-7, 110);
   const lama = s.blok.cariKelas("kabar-pesan--lama")[0];
   assert.match(lama.textContent, /offline/i);
@@ -349,23 +358,18 @@ test("posisi berubah tanpa titik berubah (hanya keadaan): hasil kabar tidak diga
   s.kolom.value = "gunung semeru";
   s.cek.picu("click");
   const kartuSebelum = s.isi.akar.cariKelas("kabar-kartu")[0];
-  s.tombolTerdekat().picu("click"); // keadaan memuat, posisi belum ada
+  s.jarak.pengendali.minta(); // keadaan memuat, posisi belum ada
   assert.equal(s.isi.akar.cariKelas("kabar-kartu")[0], kartuSebelum);
 });
 
-test("urutan Tab: tutup, kolom, cek, hapus, tombol kartu kabar, lalu blok terdekat", () => {
+test("urutan Tab: tutup, tombol hasil, saran, kolom, Kirim, Hapus isi", () => {
   const s = siapkan();
   s.kolom.value = "gunung semeru";
   s.cek.picu("click");
-  const kabar = s.isi.akar.cariKelas("kabar-hasil")[0].cariKelas("kabar-kartu")[0].cariTag("button");
-  assert.deepEqual(s.isi.fokusan, [s.tombolTutup, s.kolom, s.cek, s.hapus, ...kabar, s.tombolTerdekat()]);
-  s.jarak.pengendali.tetapkanManual(-7, 110);
-  const nanti = s.isi.fokusan.slice(6);
-  assert.deepEqual(s.isi.fokusan.slice(4, 6), s.isi.akar.cariKelas("kabar-hasil")[0].cariKelas("kabar-kartu")[0].cariTag("button"));
-  assert.deepEqual(nanti, s.kartuTerdekat().flatMap((k) => k.cariTag("button")));
+  const kartu = s.isi.akar.cariKelas("kabar-kartu")[0].cariTag("button");
+  assert.deepEqual(s.isi.fokusan, [s.tombolTutup, ...kartu, ...s.saran, s.kolom, s.cek, s.hapus]);
   s.hapus.picu("click");
-  assert.deepEqual(s.isi.fokusan.slice(0, 4), [s.tombolTutup, s.kolom, s.cek, s.hapus]);
-  assert.equal(s.isi.fokusan.length, 10, "Hapus isi hanya mengosongkan kabar, terdekat tetap");
+  assert.deepEqual(s.isi.fokusan, [s.tombolTutup, ...s.saran, s.kolom, s.cek]);
 });
 
 // ---- Buka tutup berulang ----
@@ -417,6 +421,7 @@ test("buka tutup berulang: pengikut tidak menumpuk, kolom tidak bocor, tanpa per
   assert.equal(jarak.geolokasi.panggilan, 0);
   m.segmen[1].picu("click");
   assert.ok(!m.sheetKataSiapa.cariTag("textarea")[0].value, "tidak ada isi dari panel sebelumnya");
+  m.sheetKataSiapa.cariKelas("kabar-saran__tombol")[0].picu("click");
   assert.equal(m.sheetKataSiapa.cariKelas("kabar-kartu").length, 3, "titik manual tersimpan langsung dipakai panel baru");
   m.kendali.bukaSheetSegera("pijak", m.segmen[2]);
   assert.equal(jarak.aktif.size, 0, "pindah ke Pijak menutup panel dan melepas pengikut");
@@ -436,8 +441,8 @@ test("kata-siapa.js: tidak menyentuh lokasi, jaringan, atau penyimpanan; hanya l
   assert.doesNotMatch(kode, /\bfetch\b|XMLHttpRequest|sendBeacon|WebSocket|localStorage|sessionStorage|document\.cookie|indexedDB|\bcaches\b/);
   assert.doesNotMatch(kode, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\s*\(/);
   assert.doesNotMatch(kode, /console\./);
-  assert.equal((kode.match(/jarak\.minta\(\)/g) || []).length, 1, "satu tempat meminta lokasi: tombol di blok terdekat");
-  assert.equal((kode.match(/kolom\.value/g) || []).length, 2, "kolom hanya dibaca saat Cek kabar dan dikosongkan saat Hapus isi");
+  assert.equal((kode.match(/jarak\.minta\(\)/g) || []).length, 2, "dua tempat: perintah terdekat dan tombol Coba lagi");
+  assert.equal((kode.match(/kolom\.value/g) || []).length, 3, "dibaca saat kirim, diisi saran, dikosongkan saat Hapus isi");
 });
 
 test("app.js: panel Kata Siapa menerima kendaliJarak yang sama, tanpa penyimpanan baru", () => {
@@ -459,11 +464,11 @@ test("teks blok terdekat: tanpa kata terlarang, em-dash, radius, zona, dan tidak
     }
   };
   lihat();
-  s.tombolTerdekat().picu("click");
+  s.perintah();
   lihat();
   s.jarak.geolokasi.menunggu.shift().gagal({ code: 1 });
   lihat();
-  s.tombolTerdekat().picu("click");
+  s.perintah();
   berhasilGps(s.jarak.geolokasi);
   lihat();
   // Jarak tidak diberi warna level: baris jarak tidak memakai kelas level atau tile.
@@ -480,7 +485,7 @@ test("CSS blok terdekat: tanpa warna baru, tanpa radius, tanpa line-height, jara
   for (const m of potong.matchAll(/(?:margin|padding)[a-z-]*:\s*([^;]+);/g)) {
     for (const nilai of m[1].match(/-?\d+(?:\.\d+)?px/g) || []) assert.equal(parseFloat(nilai) % 8, 0, m[0]);
   }
-  assert.match(potong, /\.kabar-terdekat \{[^}]*border-top:\s*1px solid var\(--warna-garis-halus\)/);
+  assert.doesNotMatch(potong, /border-top/, "blok terdekat berdiri sendiri sebagai hasil");
   assert.match(potong, /\.kabar-terdekat__tombol/);
   assert.doesNotMatch(potong, /\.kabar-terdekat__tombol \{[^}]*height/, "tinggi 48 datang dari .tombol-sekunder");
 });

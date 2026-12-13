@@ -469,7 +469,7 @@
       wadah.hidden = false;
       if (melekat) wadah.setAttribute("aria-modal", "false");
       else scrimSheet.hidden = false;
-      isi.fokusan[0].focus();
+      (isi.awal || isi.fokusan[0]).focus();
     }
 
     // Di PC dengan menu terbuka: jendela menempel di samping menu, item "lisensi" ditandai, dan X
