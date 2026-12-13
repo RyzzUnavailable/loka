@@ -160,7 +160,7 @@ Lalu buka `http://localhost:3000`. Isi `.env` sesuai nama variabel di `.env.exam
 | Pemeriksaan | Hasil |
 | --- | --- |
 | `npm audit` (13 Desember 2026) | `found 0 vulnerabilities` |
-| Riwayat git | Pemeriksaan dijalankan manual oleh ketua tim. Hasil pemeriksaan manual 13 Desember 2026: tidak ada nilai rahasia dan tidak ada berkas sensitif di riwayat semua cabang. AI tidak membaca `.env` |
+| Riwayat git | Pemeriksaan manual oleh ketua tim pada 13 Desember 2026: tidak ada nilai rahasia dan tidak ada berkas sensitif di riwayat semua cabang. AI tidak membaca `.env` |
 
 | Perlindungan | Keterangan |
 | --- | --- |
