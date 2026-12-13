@@ -515,33 +515,36 @@ body {
   margin: var(--jarak-8) 0;
 }
 
-/* Kaki menu (R14, R15): ikon GitHub dan logo kampus sebaris, keterangan pembuat di bawahnya. */
+/* Kaki menu (R14, R15, R18): tautan GitHub di kiri dan logo kampus di kanan, keterangan pembuat di bawahnya. */
 .menu-kaki {
   display: flex;
   flex-direction: column;
   gap: var(--jarak-8);
-  padding: 0 var(--jarak-16) var(--jarak-8);
+  padding: 0 var(--jarak-8) var(--jarak-8);
 }
 
 .menu-kaki__baris {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--jarak-16);
+  justify-content: space-between;
+  gap: var(--jarak-8) var(--jarak-16);
   min-height: var(--jarak-48);
+  padding-right: var(--jarak-8);
 }
 
-/* Tautan GitHub: tombol ikon 48x48. Ruang kosong 12 di kiri-kanan ikon ditarik balik, supaya ikon rata
-   dengan teks di bawahnya dan jarak yang terlihat ke logo sama dengan gap baris (16). */
+/* Tautan GitHub: ikon dan tulisan dalam satu tombol, gaya teks sama dengan item menu. */
 .menu-kaki__tautan {
-  margin: 0 calc((var(--jarak-24) - var(--jarak-48)) / 2);
   display: flex;
   flex: none;
   align-items: center;
-  justify-content: center;
-  width: var(--jarak-48);
-  height: var(--jarak-48);
+  gap: var(--jarak-8);
+  min-height: var(--jarak-48);
+  padding: 0 var(--jarak-8);
   border-radius: var(--radius-8);
   color: var(--warna-zaitun-700);
+  font-family: var(--font-teks);
+  text-decoration: none;
 }
 
 .menu-kaki__ikon {
@@ -563,6 +566,7 @@ body {
 .menu-kaki__logo-wadah {
   display: block;
   flex: none;
+  margin-left: auto;
   height: var(--jarak-40);
   background-color: var(--warna-zaitun-700);
   -webkit-mask: var(--logo-kampus, url("/assets/logo-kampus.png")) center / contain no-repeat;
@@ -594,6 +598,7 @@ body {
 
 .menu-kaki__teks {
   margin: 0;
+  padding: 0 var(--jarak-8);
   color: var(--warna-teks-redup);
 }
 
@@ -621,7 +626,7 @@ body {
   }
 
   .menu-kaki {
-    padding: 0 var(--jarak-8);
+    padding: 0;
   }
 }
 

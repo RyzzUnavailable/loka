@@ -20,7 +20,8 @@ test("R14: kaki menu: tautan GitHub, keterangan pembuat, logo tersembunyi sampai
   assert.equal(a.atribut.rel, "noopener");
   assert.equal(a.atribut["aria-label"], "GitHub loka");
   assert.equal(a.atribut["data-tip"], "GitHub loka");
-  assert.equal(a.textContent, "", "hanya ikon");
+  assert.equal(a.textContent, "GitHub", "ikon dan tulisan dalam satu tautan");
+  assert.equal(a.cariKelas("menu-kaki__label")[0].className, "menu-kaki__label t-isi", "gaya teks sama dengan item menu");
   assert.equal(a.cariKelas("menu-kaki__ikon").length, 1, "kelas sendiri, tidak ikut disembunyikan di layar pendek");
   assert.equal(a.cariKelas("menu-kaki__ikon")[0].atribut["aria-hidden"], "true");
   assert.ok(SW.ASET_SHELL.includes("/ikon/mark-github.svg"));

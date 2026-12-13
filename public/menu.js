@@ -250,6 +250,7 @@
     const ikon = el(dokumen, "span", "menu-kaki__ikon");
     ikon.setAttribute("aria-hidden", "true");
     tautan.appendChild(ikon);
+    tautan.appendChild(el(dokumen, "span", "menu-kaki__label t-isi", "GitHub"));
     baris.appendChild(tautan);
     // Logo asli berwarna putih. Wadahnya mewarnai ulang lewat CSS mask; <img> tembus pandang di dalamnya memberi
     // ukuran (rasio asli) dan teks alt. Berkasnya tidak diubah.
