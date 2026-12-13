@@ -443,8 +443,6 @@
       if (!sheetAktif) return;
       const { wadah, asal, melekat, segera, isi } = sheetAktif;
       sheetAktif = null;
-      // Animasi tutup diukur selagi sheet masih tampil.
-      if (isi && typeof isi.keluar === "function") isi.keluar(wadah, asal);
       // Isi yang berlangganan sesuatu (misalnya perubahan posisi) melepasnya di sini, supaya buka tutup berulang tidak menumpuk.
       if (isi && typeof isi.lepas === "function") isi.lepas();
       wadah.hidden = true;
@@ -461,16 +459,16 @@
     // Satu jalan untuk semua sheet: tutup lapisan lain dulu, isi, tampilkan, fokus ke tombol tutup.
     // melekat: menu dibiarkan terbuka, tanpa scrim sheet (scrim menu yang menangkap ketuk di luar),
     // dan jendela tidak modal karena menu di sampingnya tetap bisa dipakai.
-    function bukaSheet(wadah, isi, asal, melekat = false, segera = false) {
+    function bukaSheet(wadah, isi, asal, melekat = false, segera = false, bebas = false) {
       if (saatBukaSheet) saatBukaSheet();
       if (!melekat) tutupMenu(false);
       tutupSheet(false, segera);
       kosongkan(wadah);
       wadah.appendChild(isi.akar);
-      sheetAktif = { wadah, fokusan: isi.fokusan, asal, melekat, segera, isi };
+      sheetAktif = { wadah, fokusan: isi.fokusan, asal, melekat, segera, bebas, isi };
       wadah.hidden = false;
       if (melekat) wadah.setAttribute("aria-modal", "false");
-      else scrimSheet.hidden = false;
+      else if (!bebas) scrimSheet.hidden = false;
       (isi.awal || isi.fokusan[0]).focus();
     }
 
@@ -509,13 +507,13 @@
       bukaSheet(sheetSegera, buatIsiSegera(dokumen, fitur, () => tutupSheet(true)), asal, false, true);
     }
 
-    // Kata Siapa (K3): sheet sendiri (HP: sheet bawah, PC: panel kiri), dikelola seperti sheet Segera supaya penutupan
-    // mengembalikan sorotan ke MDPL. Fokus kembali ke segmen fitur saat Esc, X, atau ketuk latar.
+    // Kata Siapa (K3): wadah bawah sendiri, dikelola seperti sheet Segera supaya penutupan mengembalikan sorotan ke MDPL.
+    // Bebas (bukan modal): tanpa scrim dan tanpa jebakan Tab, peta tetap bisa dipakai. Fokus kembali ke segmen fitur.
     function bukaKataSiapa(asal) {
       if (!sheetKataSiapa || !buatIsiKataSiapa) return;
-      bukaSheet(sheetKataSiapa, buatIsiKataSiapa(() => tutupSheet(true)), asal, false, true);
+      bukaSheet(sheetKataSiapa, buatIsiKataSiapa(() => tutupSheet(true)), asal, false, true, true);
       if (sheetAktif && sheetAktif.isi.idJudul) sheetKataSiapa.setAttribute("aria-labelledby", sheetAktif.isi.idJudul);
-      if (sheetAktif && sheetAktif.isi.masuk) sheetAktif.isi.masuk(sheetKataSiapa, asal);
+      if (sheetAktif && sheetAktif.isi.pasang) sheetAktif.isi.pasang();
     }
 
     // Satu pintu bar fitur dan rute: fitur aktif selain MDPL membuka sheetnya, fitur Segera membuka sheet Segera.
@@ -612,7 +610,7 @@
       if (e.key === "Escape") {
         if (sheetTerbuka()) tutupSheet(true);
         else tutupMenu(true);
-      } else if (sheetTerbuka()) {
+      } else if (sheetTerbuka() && !sheetAktif.bebas) {
         // Jendela yang menempel pada menu tidak modal: Tab berputar di menu dan jendela sekaligus.
         const jebak = sheetAktif.melekat ? [...fokusMenu, ...sheetAktif.fokusan] : sheetAktif.fokusan;
         jebakFokus(dokumen, e, jebak);

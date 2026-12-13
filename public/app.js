@@ -74,11 +74,13 @@
     scrimSheet: document.getElementById("sheet-scrim"),
     // Bar fitur (8.6): ketuk Kata Siapa atau Pijak membuka sheet Segera.
     sheetSegera: document.getElementById("sheet-segera"),
-    // Kata Siapa (K3): sheet bawah di HP, panel kiri di PC. Isi dibuat kata-siapa.js; teks pengguna tidak keluar dari modul itu.
+    // Kata Siapa (K3): wadah bawah, bukan modal. Isi dibuat kata-siapa.js; teks pengguna tidak keluar dari modul itu.
     sheetKataSiapa: document.getElementById("sheet-kata-siapa"),
     buatIsiKataSiapa: (tutup) =>
       window.KataSiapa.buatIsi(document, {
         tutup,
+        // Pijak di baris judul: sama dengan mengetuk segmen Pijak di bar (riwayat, sorotan, sheet Segera).
+        pijak: () => document.querySelector('.bar-fitur__segmen[data-fitur="pijak"]').click(),
         ambilDaftar: () => titikGunung.map((t) => t.gunung),
         ambilKonteks: () => konteksSheet(),
         // Pengendali jarak yang sama dengan "Lihat jarak" di sheet gunung: posisi, permintaan lokasi, dan perubahan posisi.

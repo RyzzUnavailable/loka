@@ -107,11 +107,10 @@ function siapkan(daftar = DAFTAR, konteks = KONTEKS) {
     lihatDiPeta: (g) => catatan.peta.push(g),
   });
   const kolom = isi.akar.cariTag("textarea")[0];
-  const tombolTutup = isi.akar.cariKelas("sheet-tutup")[0];
   const cek = isi.akar.cariKelas("tombol-tegas").find((b) => b.atribut["aria-label"] === "Kirim");
   const hapus = isi.akar.cariKelas("kabar-hapus")[0];
   const saran = isi.akar.cariKelas("kabar-saran__tombol");
-  return { dokumen, isi, kolom, cek, hapus, tombolTutup, saran, catatan };
+  return { dokumen, isi, kolom, cek, hapus, saran, catatan };
 }
 
 test("kolom: textarea berlabel terhubung, maxlength 500, satu baris, menjadi tujuan fokus awal", () => {
@@ -124,22 +123,19 @@ test("kolom: textarea berlabel terhubung, maxlength 500, satu baris, menjadi tuj
   assert.equal(kolom.atribut.placeholder, KataSiapa.TEKS.placeholder);
   assert.equal(isi.awal, kolom);
   assert.equal(isi.akar.cariTag("h2")[0].textContent, "Kata Siapa");
-  assert.equal(isi.akar.cariKelas("kabar-tagline")[0].textContent, "Dari kata ke data.");
   assert.equal(isi.idJudul, "kata-siapa-judul");
-  assert.deepEqual(isi.akar.children.slice(-2).map((e) => e.className), ["kabar-aksi", "kabar-saran"], "kolom lalu saran, keduanya paling bawah");
+  assert.deepEqual(isi.akar.children.map((e) => e.className), ["kabar-kepala", "kabar-aksi", "kabar-saran", "kabar-hasil"], "urutan DOM = urutan Tab");
 });
 
-test("tombol: Kirim tombol-tegas, Hapus isi tombol-sekunder dan baru tampil setelah ada hasil, urutan Tab", () => {
-  const { isi, cek, hapus, kolom, tombolTutup, saran } = siapkan();
+test("tombol: Kirim tombol-tegas, Hapus isi tombol-sekunder dan baru tampil setelah ada hasil", () => {
+  const { cek, hapus, kolom } = siapkan();
   assert.match(cek.className, /\btombol-tegas\b/);
   assert.match(hapus.className, /\btombol-sekunder\b/);
   assert.equal(hapus.atribut["aria-label"], KataSiapa.TEKS.hapusLabel);
   assert.equal(hapus.hidden, true);
-  assert.deepEqual(isi.fokusan, [tombolTutup, kolom, cek, ...saran]);
   kolom.value = "gunung semeru";
   cek.picu("click");
   assert.equal(hapus.hidden, false);
-  assert.deepEqual(isi.fokusan.slice(-5), [hapus, ...saran]);
 });
 
 test("saran: empat tombol, mengetuk mengisi kolom lalu menjalankan", () => {
@@ -192,12 +188,11 @@ test("tumpangKeyboard: kelipatan 8, abaikan selisih kecil dan cubit zoom", () =>
   assert.match(baca("app.js"), /--tumpang-keyboard/);
 });
 
-test("bar pill: turun selama Kata Siapa terbuka (transform dan opacity saja), animasi paling lama 240ms", () => {
+test("bar pill: turun dan tidak bisa difokus selama Kata Siapa terbuka", () => {
   const aturan = css.match(/\.area-peta:has\(\.sheet-kabar:not\(\[hidden\]\)\) \.bar-fitur \{([^}]*)\}/)[1];
   assert.match(aturan, /transform:\s*translateY/);
   assert.match(aturan, /opacity:\s*0/);
-  assert.doesNotMatch(aturan, /visibility|display/);
-  assert.match(css, /animation-duration:\s*min\(var\(--gerak-sheet\), 240ms\)/);
+  assert.match(aturan, /visibility:\s*hidden/);
 });
 
 test("hasil tidak ada sebelum Cek kabar ditekan, dan mengetik tidak memprosesnya", () => {
@@ -208,7 +203,7 @@ test("hasil tidak ada sebelum Cek kabar ditekan, dan mengetik tidak memprosesnya
 });
 
 test("Cek kabar: judul hasil, catatan, kartu per gunung, fokus pindah ke judul hasil (tabindex -1)", () => {
-  const { isi, kolom, cek, tombolTutup } = siapkan();
+  const { isi, kolom, cek } = siapkan();
   kolom.value = "apakh gununh rinyani akan erupsi sore ni??";
   cek.picu("click");
   const hasil = isi.akar.cariKelas("kabar-hasil")[0];
@@ -225,8 +220,6 @@ test("Cek kabar: judul hasil, catatan, kartu per gunung, fokus pindah ke judul h
   const kartu = hasil.cariKelas("kabar-kartu");
   assert.equal(kartu.length, 1);
   assert.equal(kartu[0].cariTag("h4")[0].textContent, "Rinjani");
-  assert.deepEqual(isi.fokusan.slice(1, 3), kartu[0].cariTag("button"), "tombol kartu masuk urutan Tab setelah tutup");
-  assert.equal(tombolTutup, isi.fokusan[0]);
 });
 
 test("kartu: papan status persis MAGMA, waktu data, rekomendasi utuh dengan nomor dan tanggal, sumber, tombol", () => {
@@ -303,7 +296,6 @@ test("Hapus isi: kolom dan hasil dikosongkan, fokus ke kolom", () => {
   assert.equal(isi.akar.cariKelas("kabar-hasil")[0].hidden, true);
   assert.equal(isi.akar.cariKelas("kabar-kartu").length, 0);
   assert.equal(ElemenPalsu.fokus, kolom);
-  assert.equal(isi.fokusan.length, 7);
 });
 
 test("segarkan: kartu memakai data dan waktu terbaru tanpa membaca kolom, fokus tidak hilang", () => {
@@ -366,18 +358,9 @@ test("rekomendasi: tanpa laporan tidak ada tombol; CSS tombol minimal 48", () =>
   kolom.value = "gunung semeru";
   cek.picu("click");
   assert.equal(isi.akar.cariKelas("kabar-rekomendasi__tombol").length, 0);
-  assert.equal(isi.fokusan.length, 9, "tutup, Lihat di peta, 4 saran, kolom, Kirim, Hapus isi");
   assert.match(blok(".tombol-sekunder"), /min-height:\s*var\(--jarak-48\)/);
   assert.match(blok(".kabar-rekomendasi__tombol"), /height:\s*auto/);
   assert.doesNotMatch(blok(".kabar-rekomendasi__tombol"), /min-height/);
-});
-
-test("CSS landscape pendek: sheet di kiri, tidak menimpa kolom kontrol, plakat disembunyikan", () => {
-  const m = css.match(/@media \(max-height: 479px\) and \(orientation: landscape\) and \(max-width: 1023\.98px\) \{\s*\.sheet-kabar \{([^}]*)\}/);
-  assert.ok(m);
-  assert.match(m[1], /left:\s*var\(--tepi-kiri\)/);
-  assert.match(m[1], /width:\s*min\(var\(--lebar-panel\)/);
-  assert.match(css, /\.area-peta:has\(\.sheet-kabar:not\(\[hidden\]\)\) \.plakat \{\s*visibility:\s*hidden/);
 });
 
 // ---- Teks: tanpa kata terlarang dan tanpa em-dash ----
@@ -422,7 +405,7 @@ test("index.html: skrip kata-siapa.js setelah kabar, sheet, menu dan sebelum app
   const skrip = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1]);
   const i = skrip.indexOf("/kata-siapa.js");
   assert.ok(i > skrip.indexOf("/kabar.js") && i > skrip.indexOf("/sheet.js") && i > skrip.indexOf("/menu.js") && i > skrip.indexOf("/panel.js") && i < skrip.indexOf("/app.js"));
-  assert.match(html, /<div id="sheet-kata-siapa" class="sheet sheet-kabar" role="dialog" aria-modal="true" aria-labelledby="kata-siapa-judul" hidden><\/div>/);
+  assert.match(html, /<div id="sheet-kata-siapa" class="sheet-kabar" role="region" aria-labelledby="kata-siapa-judul" hidden><\/div>/);
   const segmen = html.match(/<button[^>]*data-fitur="kata-siapa"[^>]*>[\s\S]*?<\/button>/)[0];
   assert.doesNotMatch(segmen, /--segera|aria-describedby|Segera/);
   const pijak = html.match(/<button[^>]*data-fitur="pijak"[^>]*>[\s\S]*?<\/button>/)[0];
@@ -444,34 +427,17 @@ function blok(selektor) {
   return hasil.join("\n");
 }
 
-test("CSS Kata Siapa: radius 0 (16 - padding 16), kolom 48 dengan garis zaitun-300, tanpa line-height baru", () => {
-  assert.match(blok(".kabar-kolom"), /border-radius:\s*0\b/);
+test("CSS Kata Siapa: radius 24 di wadah 32, kolom 48 dengan garis zaitun-300, tanpa line-height dan warna baru", () => {
+  assert.match(blok(".sheet-kabar"), /border-radius:\s*var\(--radius-32\)/);
+  assert.match(blok(".sheet-kabar"), /padding:\s*var\(--jarak-8\)/);
+  assert.match(blok(".kabar-kolom"), /border-radius:\s*var\(--radius-24\)/);
   assert.match(blok(".kabar-kolom"), /height:\s*var\(--jarak-48\)/);
   assert.match(blok(".kabar-kolom"), /border:\s*1px solid var\(--warna-garis-kuat\)/);
   assert.match(blok(".kabar-kolom:focus-visible"), /outline:\s*2px solid var\(--warna-fokus-cincin\)/);
   assert.match(blok(".kabar-hasil__judul:focus-visible"), /outline:\s*2px solid/);
-  const awal = css.indexOf(".kabar-badan");
-  assert.ok(awal > 0);
-  const blokKabar = css.slice(awal);
+  const blokKabar = css.slice(css.indexOf(".sheet-kabar"));
   assert.doesNotMatch(blokKabar, /line-height/);
-  assert.doesNotMatch(blokKabar, /border-radius:\s*[^0\s]/, "tidak ada radius baru di blok Kata Siapa");
   assert.doesNotMatch(blokKabar, /#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(/, "warna hanya dari token");
-});
-
-test("CSS Kata Siapa: HP sheet di dasar layar (tempat bar), PC panel kiri di blok PC yang sama dengan kartu daftar", () => {
-  const hp = css.match(/@media \(max-width: 767\.98px\) \{\s*\.sheet-kabar \{([^}]*)\}/)[1];
-  assert.match(hp, /bottom:\s*var\(--bawah-kabar\)/);
-  assert.match(hp, /max-width:\s*var\(--lebar-panel\)/);
-  assert.match(css, /--bawah-kabar:\s*max\(var\(--jarak-tepi\)/);
-  const kunciPc = "@media (min-width: 1024px) and (hover: hover) and (pointer: fine)";
-  assert.equal(css.split(kunciPc).length - 1, 1, "tetap satu blok PC");
-  const aturanPc = css.slice(css.indexOf(kunciPc)).match(/\n  \.sheet-kabar \{([^}]*)\}/)[1];
-  assert.match(aturanPc, /top:\s*calc\(var\(--tepi-atas\) \+ var\(--jarak-48\) \+ var\(--jarak-16\)\)/);
-  assert.match(aturanPc, /left:\s*var\(--tepi-kiri\)/);
-  assert.match(aturanPc, /width:\s*var\(--lebar-panel\)/);
-  assert.match(aturanPc, /bottom:\s*auto/);
-  assert.match(aturanPc, /max-height:\s*calc\(100% -/);
-  assert.match(css, /\.area-peta:has\(\.sheet-kabar:not\(\[hidden\]\)\) \.panel-gunung \{\s*visibility:\s*hidden/);
 });
 
 // ---- menu.js: bar fitur, fokus, Esc ----
@@ -507,7 +473,7 @@ test("bar: Kata Siapa aktif membuka sheetnya sendiri, bukan sheet Segera; Pijak 
   segmen[1].picu("click");
   assert.equal(sheetKataSiapa.hidden, false);
   assert.equal(sheetSegera.hidden, true);
-  assert.equal(scrimSheet.hidden, false);
+  assert.equal(scrimSheet.hidden, true);
   assert.equal(sheetKataSiapa.atribut["aria-labelledby"], "kata-siapa-judul");
   assert.equal(ElemenPalsu.fokus, sheetKataSiapa.cariTag("textarea")[0], "fokus langsung ke kolom saat dibuka");
   segmen[2].picu("click");
@@ -516,12 +482,11 @@ test("bar: Kata Siapa aktif membuka sheetnya sendiri, bukan sheet Segera; Pijak 
   assert.equal(sheetSegera.cariTag("h2")[0].textContent, "LOKA: Pijak");
 });
 
-test("Esc, X, dan ketuk latar menutup Kata Siapa, fokus kembali ke segmen fitur, sorotan MDPL dikabari", () => {
-  const { dokumen, segmen, sheetKataSiapa, scrimSheet, catatan } = siapkanMenu();
+test("Esc dan tombol MDPL menutup Kata Siapa, fokus kembali ke segmen fitur, sorotan MDPL dikabari", () => {
+  const { dokumen, segmen, sheetKataSiapa, catatan } = siapkanMenu();
   const cara = {
     esc: () => dokumen.picu("keydown", { key: "Escape" }),
-    x: () => sheetKataSiapa.cariKelas("sheet-tutup")[0].picu("click"),
-    scrim: () => scrimSheet.picu("click"),
+    mdpl: () => sheetKataSiapa.cariKelas("kabar-pil--mdpl")[0].picu("click"),
   };
   let n = 0;
   for (const [nama, tutup] of Object.entries(cara)) {
@@ -534,23 +499,6 @@ test("Esc, X, dan ketuk latar menutup Kata Siapa, fokus kembali ke segmen fitur,
     assert.equal(ElemenPalsu.fokus, segmen[1], nama + ": fokus ke segmen Kata Siapa");
     assert.equal(catatan.tutupSegera, n);
   }
-});
-
-test("Tab berputar di dalam Kata Siapa termasuk tombol kartu hasil", () => {
-  const { dokumen, segmen, sheetKataSiapa } = siapkanMenu();
-  segmen[1].picu("click");
-  sheetKataSiapa.cariTag("textarea")[0].value = "gunung semeru";
-  sheetKataSiapa.cariTag("button").find((b) => b.atribut["aria-label"] === "Kirim").picu("click");
-  const kartu = sheetKataSiapa.cariKelas("kabar-kartu__peta")[0];
-  const tutup = sheetKataSiapa.cariKelas("sheet-tutup")[0];
-  const tab = (shiftKey) => dokumen.picu("keydown", { key: "Tab", shiftKey, preventDefault() {} });
-  const akhir = sheetKataSiapa.cariKelas("kabar-saran__tombol").at(-1);
-  assert.ok(kartu);
-  ElemenPalsu.fokus = akhir;
-  tab(false);
-  assert.equal(ElemenPalsu.fokus, tutup, "dari tombol terakhir kembali ke X");
-  tab(true);
-  assert.equal(ElemenPalsu.fokus, akhir);
 });
 
 test("Lihat di peta dari sheet: callback dipanggil dengan gunung asli", () => {

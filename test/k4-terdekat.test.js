@@ -66,7 +66,6 @@ function siapkan({ daftar = DAFTAR, konteks = KONTEKS, jarak = buatJarak() } = {
   const catatan = { peta: [] };
   const isi = KataSiapa.buatIsi(dokumen, { tutup() {}, ambilDaftar: () => daftar, ambilKonteks: () => konteks, lihatDiPeta: (g) => catatan.peta.push(g), jarak: jarak.pengendali });
   const kolom = isi.akar.cariTag("textarea")[0];
-  const tombolTutup = isi.akar.cariKelas("sheet-tutup")[0];
   const cek = isi.akar.cariKelas("tombol-tegas").find((b) => b.atribut["aria-label"] === "Kirim");
   const hapus = isi.akar.cariKelas("kabar-hapus")[0];
   const saran = isi.akar.cariKelas("kabar-saran__tombol");
@@ -77,7 +76,7 @@ function siapkan({ daftar = DAFTAR, konteks = KONTEKS, jarak = buatJarak() } = {
   const tombolTerdekat = () => blok.cariTag("button").find((b) => b.atribut["data-aksi"] === "terdekat");
   const kartuTerdekat = () => blok.cariKelas("kabar-kartu");
   const namaTerdekat = () => kartuTerdekat().map((k) => k.cariTag("h4")[0].textContent);
-  return { dokumen, isi, kolom, cek, hapus, tombolTutup, catatan, jarak, blok, saran, perintah, tombolTerdekat, kartuTerdekat, namaTerdekat };
+  return { dokumen, isi, kolom, cek, hapus, catatan, jarak, blok, saran, perintah, tombolTerdekat, kartuTerdekat, namaTerdekat };
 }
 const berhasilGps = (geolokasi, titik = TITIK_PENGGUNA) => geolokasi.menunggu.shift().ok({ coords: { latitude: titik.lat, longitude: titik.lon, accuracy: 30 } });
 const semuaTeks = (akar) => akar.semua().map((e) => e._teks || "").filter(Boolean);
@@ -227,7 +226,6 @@ test("kartu terdekat sama bentuknya dengan kartu hasil kabar: status persis MAGM
   const anak = kartu.children;
   assert.ok(anak.indexOf(kartu.cariKelas("kabar-jarak")[0]) > anak.indexOf(papan) && anak.indexOf(kartu.cariKelas("kabar-jarak")[0]) < anak.indexOf(rekom));
   assert.equal(papan.cariKelas("kabar-jarak").length, 0);
-  assert.deepEqual(s.isi.fokusan.slice(1, 7), s.kartuTerdekat().flatMap((k) => k.cariTag("button")), "Tab: kartu terdekat setelah tombol tutup");
 });
 
 test("lokasi ditolak, tidak tersedia, dan tidak didukung memakai teks Jarak.TEKS; Coba lagi memakai pengendali yang sama", () => {
@@ -362,16 +360,6 @@ test("posisi berubah tanpa titik berubah (hanya keadaan): hasil kabar tidak diga
   assert.equal(s.isi.akar.cariKelas("kabar-kartu")[0], kartuSebelum);
 });
 
-test("urutan Tab: tutup, tombol hasil, kolom, Kirim, Hapus isi, saran", () => {
-  const s = siapkan();
-  s.kolom.value = "gunung semeru";
-  s.cek.picu("click");
-  const kartu = s.isi.akar.cariKelas("kabar-kartu")[0].cariTag("button");
-  assert.deepEqual(s.isi.fokusan, [s.tombolTutup, ...kartu, s.kolom, s.cek, s.hapus, ...s.saran]);
-  s.hapus.picu("click");
-  assert.deepEqual(s.isi.fokusan, [s.tombolTutup, s.kolom, s.cek, ...s.saran]);
-});
-
 // ---- Buka tutup berulang ----
 
 function siapkanMenu(jarak) {
@@ -402,8 +390,7 @@ test("buka tutup berulang: pengikut tidak menumpuk, kolom tidak bocor, tanpa per
   const m = siapkanMenu(jarak);
   const cara = [
     () => m.dokumen.picu("keydown", { key: "Escape" }),
-    () => m.sheetKataSiapa.cariKelas("sheet-tutup")[0].picu("click"),
-    () => m.scrimSheet.picu("click"),
+    () => m.sheetKataSiapa.cariKelas("kabar-pil--mdpl")[0].picu("click"),
     () => m.segmen[0].picu("click") || m.kendali.tutupSheet(false),
     () => m.segmen[2].picu("click"),
   ];

@@ -129,7 +129,6 @@ test("15 kali buka, tanya, tutup: peta selalu bersih, tanpa antrean atau pendeng
     });
     isi.akar.cariKelas("kabar-saran__tombol")[0].picu("click");
     p.jalankan();
-    assert.ok("data-peta" in isi.akar.atribut);
     isi.segarkan();
     if (i % 2) isi.akar.cariKelas("kabar-hapus")[0].picu("click");
     isi.lepas();
@@ -157,7 +156,6 @@ test("catatan cincin hanya bila cincin tampil; Hapus data saya membersihkan peta
   assert.equal(panggilan.at(-1).jenis, "terdekat");
   jarak.hapus();
   assert.equal(panggilan.at(-1), null);
-  assert.ok(!("data-peta" in isi.akar.atribut));
   assert.match(baca("app.js"), /kendaliJarak\.hapus\(\);\s*petaKabar\.bersihkan\(\);/);
 });
 
