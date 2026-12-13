@@ -124,7 +124,7 @@ Ini bukan paket yang dipasang, tetapi data dan layanan yang dipakai aplikasi.
 | Data dan layer peta KRB MAGMA Indonesia, PVMBG | Data gunung api, laporan, dan layer KRB | Milik PVMBG, Badan Geologi | Dipakai sesuai ketentuan MAGMA API Hackathon 2026, dengan atribusi "MAGMA Indonesia, PVMBG" |
 | OpenStreetMap (tile peta di `tile.openstreetmap.org`) | Gambar peta dasar | ODbL 1.0 | Wajib menampilkan atribusi "© OpenStreetMap contributors" (ada di pojok peta). Server tile OSM untuk pemakaian ringan, mengikuti kebijakan pemakaian tile OSM. Kalau trafik membesar, perlu penyedia tile lain. |
 
-| OpenStreetMap lewat Overpass API (`overpass.private.coffee`, cadangan `overpass-api.de`) | Fasilitas terdekat di Pijak | ODbL 1.0 | Atribusi "OpenStreetMap contributors (ODbL)" tampil di panel. Dipanggil dari perangkat pengguna hanya setelah disetujui, dengan titik yang dibulatkan. `overpass-api.de` tidak dianjurkan pengelolanya untuk aplikasi publik, jadi hanya cadangan. |
+| OpenStreetMap lewat Overpass API (`overpass.private.coffee`) | Fasilitas terdekat di Pijak | ODbL 1.0 | Atribusi "OpenStreetMap contributors (ODbL)" tampil di panel. Dipanggil dari perangkat pengguna hanya setelah disetujui, dengan titik yang dibulatkan. Server publik, bisa lambat atau tidak tersedia. |
 
 ## Alat bantu pengembangan (tidak dibawa ke runtime)
 

@@ -92,7 +92,7 @@ flowchart LR
 | Cincin | Hanya angka yang menempel pada kata "radius" di rekomendasi. Angka sektoral, berarah, atau dari tepi sungai tidak digambar | `public/pijak.js` (`jarakResmi`) |
 | Garis dan cincin di peta | Penggambar yang sama dengan Kata Siapa | `public/peta-kabar.js`, `public/app.js` |
 | Titik | Titik manual memakai kunci `loka-titik-manual` yang sudah ada; titik GPS tidak disimpan | `public/jarak.js` |
-| Fasilitas terdekat | Tombol, dialog persetujuan (berlaku selama halaman terbuka), lalu satu permintaan POST ke Overpass dengan titik dibulatkan ke 3 desimal, pencarian 15 km, batas waktu 15 detik. Gagal: tombol Coba lagi memakai server cadangan. Hasil tidak disimpan | `public/fasilitas.js` |
+| Fasilitas terdekat | Tombol, dialog persetujuan (berlaku selama halaman terbuka), lalu satu permintaan POST ke Overpass dengan titik dibulatkan ke 3 desimal, pencarian 5 km, batas waktu 35 detik dengan tombol Batal. Gagal: tombol Coba lagi. Hasil tidak disimpan | `public/fasilitas.js` |
 
 ```mermaid
 sequenceDiagram
@@ -107,7 +107,7 @@ sequenceDiagram
     L->>P: Terdekat per kelompok, jarak lurus dari titik persis
 ```
 
-Nama dari OpenStreetMap dibersihkan (karakter kontrol dibuang, maksimal 80 karakter) dan hanya ditulis lewat `textContent`. CSP `connect-src` memuat dua host Overpass secara persis. Service worker tidak menyimpan balasan lintas-asal.
+Nama dari OpenStreetMap dibersihkan (karakter kontrol dibuang, maksimal 80 karakter) dan hanya ditulis lewat `textContent`. CSP `connect-src` memuat satu host Overpass secara persis. Service worker tidak menyimpan balasan lintas-asal.
 
 **Cara pakai:** ketuk **Pijak**, ketuk peta (atau "Pakai lokasiku"), baca daftar, buka "Rekomendasi resmi", dan nyalakan layer KRB bila perlu. Tutup dengan X atau Esc.
 
@@ -377,6 +377,7 @@ Tabel lengkap, disalin dari [PEMAKAIAN-AI.md](PEMAKAIAN-AI.md):
 | 2026-12-13 | Claude Code (Sonnet 5.5) | R19: perbaikan tampilan HP v2.0.1: saran Kata Siapa saat jawaban tampil, bar fitur lebih kecil, header saat keyboard terbuka, SW 59 (`public/`, `test/`, `docs/`, `README.md`) | Mereproduksi bug keyboard di Chrome headless (mode arsip), menulis draf perbaikan, tes, dan dokumentasi, memotret sebelum dan sesudah, menjalankan tes dan audit kontras, membuat commit. AI tidak membuka `.env`, tanpa MAGMA | Melaporkan bug, menentukan perbaikan dan batasan, mengecek hasil |
 | 2026-12-13 | Claude Code (Sonnet 5.5) | P1: fitur Pijak versi minimal: satu titik, 3 gunung terdekat, rekomendasi resmi, cincin, layer KRB, SW 60 (`public/`, `scripts/`, `test/`, `docs/`, `README.md`) | Menulis draf kode, tes, dan dokumentasi, memotret di Chrome headless (mode arsip, alamat KRB tiruan), menjalankan tes dan audit kontras, membuat commit. AI tidak membuka `.env`, tanpa MAGMA | Menentukan konsep, aturan kata, dan batasan; memeriksa hasil |
 | 2026-12-13 | Claude Code (Sonnet 5.5) | P2: fasilitas terdekat di Pijak (Overpass/OpenStreetMap sebagai sumber data, bukan AI), dialog persetujuan, Privasi dan Syarat, perapian tata letak Pijak, tes, SW 61 (`public/`, `src/`, `test/`, `docs/`, `README.md`) | Menulis draf kode, tes, dan dokumentasi; memotret di Chrome headless dengan data sample dan Overpass tiruan; satu panggilan nyata ke Overpass tanpa menyimpan isi (balasan bukan JSON); membuat commit. AI tidak membuka `.env`, tanpa MAGMA | Menentukan fitur, aturan privasi, aturan kata, dan batasan; memeriksa hasil |
+| 2026-12-13 | Claude Code (Sonnet 5.5) | P3: perbaikan fasilitas terdekat setelah tes nyata (batas waktu, kueri, satu server, tombol Batal), panel Pijak diringkas, aturan Overpass di `CLAUDE.md`, SW 62 (`public/`, `src/`, `test/`, `docs/`) | Menulis draf perubahan, menjalankan tes dan audit kontras, memeriksa CSP dan tampilan di Chrome headless dengan host luar diblokir, membuat commit. AI tidak membuka `.env`, tanpa MAGMA, tanpa panggilan Overpass | Mengetes dengan panggilan nyata, menentukan perbaikan, memeriksa hasil |
 
 ## 9. Batasan dan rencana pengembangan
 
@@ -384,7 +385,7 @@ Tabel lengkap, disalin dari [PEMAKAIAN-AI.md](PEMAKAIAN-AI.md):
 - Di layar 320x568, menu perlu digulir sedikit selama pita "Data mungkin tertinggal" tampil.
 - Pijak versi minimal: cincin hanya untuk angka jarak yang ditulis sebagai "radius" di rekomendasi. Angka lain hanya terbaca di kutipan.
 - Di layar sangat pendek (tinggi di bawah 600, atau landscape) panel Pijak hanya memuat 2 gunung tanpa digulir.
-- Fasilitas terdekat bergantung pada server Overpass publik dan kelengkapan data OpenStreetMap. Bentuk respons server utama belum terverifikasi dengan panggilan nyata.
+- Fasilitas terdekat bergantung pada server Overpass publik dan kelengkapan data OpenStreetMap. Server bisa butuh belasan detik (tes nyata: 14,5 detik untuk Yogyakarta, sebelum kueri dipercepat).
 - Data mengikuti MAGMA dan bisa tertunda.
 - Gambar peta dasar memakai server ubin OpenStreetMap yang ditujukan untuk pemakaian ringan.
 
