@@ -63,6 +63,7 @@
     "/jarak.js",
     "/kabar.js",
     "/sheet.js",
+    "/perintah.js",
     "/kata-siapa.js",
     "/tooltip.js",
     "/gulir.js",

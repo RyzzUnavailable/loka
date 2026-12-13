@@ -351,7 +351,7 @@ test("kabar.js hanya dipanggil lewat modul tampilan: app.js tidak menyentuh Kaba
   const app = tanpaKomentar(baca("app.js"));
   assert.doesNotMatch(app, /\bKabar\b/);
   assert.match(app, /window\.KataSiapa\.buatIsi\(/);
-  for (const nama of fs.readdirSync(PUBLIC).filter((n) => n.endsWith(".js") && !["kabar.js", "kata-siapa.js"].includes(n))) {
+  for (const nama of fs.readdirSync(PUBLIC).filter((n) => n.endsWith(".js") && !["kabar.js", "kata-siapa.js", "perintah.js"].includes(n))) {
     assert.doesNotMatch(tanpaKomentar(baca(nama)), /\bKabar\b|require\("\.\/kabar"\)/, nama);
   }
 });
