@@ -21,6 +21,7 @@ Catatan bagian mana dari LOKA yang dibantu AI. Semua kode ditinjau, dites, dan d
 | 2026-12-13 | Claude (lewat browser) | Tag dan rilis di GitHub | Membantu membuat tag dan rilis lewat browser | Menentukan nomor versi dan menyetujui rilis |
 | Desember 2026 | GPT | Draf surat untuk lomba | Menulis draf surat | Memeriksa, menyunting, dan memutuskan isi akhir |
 | 2026-12-13 | Claude Code (Sonnet 5.5) | Persiapan rilis v2.0.0: pemeriksaan riwayat git, nomor versi, `README.md`, `docs/` | Memeriksa riwayat berdasarkan pola tanpa membaca `.env`, menjalankan tes, menulis draf dokumentasi, membuat commit sesuai instruksi | Menentukan langkah dan batasan, mengecek hasil |
+| 2026-12-13 | Claude Code (Sonnet 5.5) | R9: bar cari dan legenda saat menu terbuka, transisi ke Pijak, tab Kata Siapa satu bentuk, animasi saran, sheet Segera (`public/`, `scripts/`, `test/`, `docs/`) | Mereproduksi bug, menulis draf kode, tes, dan dokumentasi, memotret dan mengukur di Chrome headless dalam mode arsip dengan `.env` tidak dimuat. Tidak membaca `.env` dan tidak memanggil MAGMA | Melaporkan bug, menentukan desain dan batasan, mengecek hasil |
 
 ## Aturan pemakaian
 
