@@ -247,7 +247,7 @@ Repository memuat `Dockerfile`. Image yang sama bisa dijalankan di Fly.io (konfi
 
 - **Komponen dan lisensi:** nama, versi, sumber, dan lisensi semua komponen ada di [docs/KOMPONEN.md](docs/KOMPONEN.md). Semua komponen runtime open source dengan lisensi yang jelas.
 - **Peta dasar:** OpenStreetMap, atribusi "© OpenStreetMap contributors" tampil di pojok peta.
-- **Pemakaian asisten AI:** Claude Code dan Claude (chat) membantu menulis draf kode, tes, dokumentasi, dan prompt, serta mereview kode. GPT dipakai untuk menyusun draf surat. Semua keputusan, pengecekan, dan commit dilakukan anggota tim, dan tim bertanggung jawab penuh atas seluruh kode yang diserahkan. AI tidak memanggil API MAGMA dan tidak membaca rahasia. Rincian ada di [docs/PEMAKAIAN-AI.md](docs/PEMAKAIAN-AI.md).
+- **Pemakaian asisten AI:** Claude Code dan Claude (chat) membantu menulis draf kode, tes, dokumentasi, dan prompt, serta mereview kode. Draf surat pernyataan juga dibuat lewat Claude (chat). ChatGPT dipakai hanya untuk tanya jawab konsep umum dan Gemini hanya untuk menanyakan arti istilah, tidak ada kode atau teks dari keduanya yang masuk hasil karya. Semua keputusan, pengecekan, dan commit dilakukan anggota tim, dan tim bertanggung jawab penuh atas seluruh kode yang diserahkan. AI tidak memanggil API MAGMA dan tidak membaca rahasia. Rincian ada di [docs/PEMAKAIAN-AI.md](docs/PEMAKAIAN-AI.md).
 
 ## Hak kekayaan intelektual
 
