@@ -81,6 +81,8 @@
         tutup,
         ambilDaftar: () => titikGunung.map((t) => t.gunung),
         ambilKonteks: () => konteksSheet(),
+        // Pengendali jarak yang sama dengan "Lihat jarak" di sheet gunung: posisi, permintaan lokasi, dan perubahan posisi.
+        jarak: kendaliJarak,
         // Tutup panel dulu (sorotan kembali ke MDPL), lalu buka gunung itu lewat jalur pilih yang sama dengan daftar.
         lihatDiPeta: (g) => {
           kendaliMenu.tutupSheet(false);

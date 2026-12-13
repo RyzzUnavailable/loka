@@ -441,8 +441,10 @@
     // gantiSegera = ditutup karena diganti sheet Segera lain, jadi tidak mengabari saatTutupSegera.
     function tutupSheet(kembaliKeAsal, gantiSegera = false) {
       if (!sheetAktif) return;
-      const { wadah, asal, melekat, segera } = sheetAktif;
+      const { wadah, asal, melekat, segera, isi } = sheetAktif;
       sheetAktif = null;
+      // Isi yang berlangganan sesuatu (misalnya perubahan posisi) melepasnya di sini, supaya buka tutup berulang tidak menumpuk.
+      if (isi && typeof isi.lepas === "function") isi.lepas();
       wadah.hidden = true;
       scrimSheet.hidden = true;
       kosongkan(wadah);

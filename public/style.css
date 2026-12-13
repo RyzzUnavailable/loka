@@ -4133,6 +4133,51 @@ body {
   margin-top: var(--jarak-16);
 }
 
+/* Gunung terdekat dari kamu: blok terpisah di bawah hasil kabar, dipisah garis halus. Kartunya sama dengan kartu hasil
+   kabar. Jarak hanya angka dan catatan, tanpa warna level. Satu tombol 48 selebar penuh (komponen tombol sekunder). */
+.kabar-terdekat {
+  flex: none;
+  margin-top: var(--jarak-16);
+  padding-top: var(--jarak-16);
+  border-top: 1px solid var(--warna-garis-halus);
+}
+
+.kabar-terdekat__status {
+  margin: 0;
+}
+
+.kabar-terdekat__status:empty {
+  display: none;
+}
+
+.kabar-terdekat__status:focus-visible {
+  outline: 2px solid var(--warna-fokus-cincin);
+  outline-offset: 2px;
+}
+
+.kabar-terdekat__status > .jarak__pesan {
+  margin-top: var(--jarak-8);
+}
+
+.kabar-terdekat__aksi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kabar-terdekat__aksi:not(:empty) {
+  margin-top: var(--jarak-8);
+}
+
+.kabar-terdekat__tombol {
+  min-width: 0;
+  padding: 0 var(--jarak-8);
+  text-wrap: balance;
+}
+
+.kabar-jarak {
+  margin: var(--jarak-8) 0 0;
+}
+
 @media (max-height: 479px) and (orientation: landscape) and (max-width: 1023.98px) {
   .sheet-kabar {
     bottom: var(--jarak-8);

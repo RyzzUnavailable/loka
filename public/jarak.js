@@ -140,6 +140,7 @@
     let nomor = 0; // jawaban lokasi yang basi (sebelum hapus) diabaikan
     let menunggu = 0; // nomor permintaan GPS yang masih jalan, 0 kalau tidak ada
     const baris = new Set(); // fungsi penyegar tiap baris yang sedang tampil
+    const pengikut = new Set(); // fungsi pendengar perubahan keadaan atau posisi (ikuti)
 
     function segarkan() {
       for (const b of Array.from(baris)) {
@@ -152,6 +153,22 @@
     function atur(baru) {
       keadaan = baru;
       segarkan();
+      // Pengikut dikabari tiap keadaan atau posisi berubah. Satu pengikut yang gagal tidak menghentikan yang lain.
+      for (const f of Array.from(pengikut)) {
+        try {
+          f();
+        } catch (e) {
+          // Pengikut bermasalah dilewati.
+        }
+      }
+    }
+
+    // Daftarkan fungsi yang dipanggil tiap keadaan atau posisi berubah (tanpa argumen; baca keadaan() dan posisi()).
+    // Mengembalikan fungsi untuk berhenti mengikuti. Dipakai panel yang dibuka lalu ditutup, jadi harus dilepas.
+    function ikuti(fungsi) {
+      if (typeof fungsi !== "function") return () => {};
+      pengikut.add(fungsi);
+      return () => pengikut.delete(fungsi);
     }
 
     function kabari() {
@@ -415,7 +432,7 @@
       return barisEl;
     }
 
-    return { minta, lokasiku, pakaiGps, pulihkan, mulaiOtomatis, hapus, tetapkanManual, pasangBaris, keadaan: () => keadaan, adaPosisi: () => posisi !== null };
+    return { minta, lokasiku, pakaiGps, pulihkan, mulaiOtomatis, hapus, tetapkanManual, pasangBaris, keadaan: () => keadaan, adaPosisi: () => posisi !== null, posisi: () => (posisi ? { lat: posisi.lat, lon: posisi.lon, asal: posisi.asal } : null), ikuti };
   }
 
   // Jadwalkan mulaiOtomatis satu kali, tidak sinkron. Dipanggil app.js setelah peta tampil pertama kali.

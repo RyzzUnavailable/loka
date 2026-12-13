@@ -9,15 +9,17 @@
 // dari luar, sama seperti menu.js.
 
 (function (akar, pabrik) {
-  if (typeof module === "object" && module.exports) module.exports = pabrik(require("./tampilan"), require("./kabar"), require("./sheet"), require("./menu"), require("./panel"));
-  else akar.KataSiapa = pabrik(akar.Tampilan, akar.Kabar, akar.Sheet, akar.Menu, akar.Panel);
-})(typeof self !== "undefined" ? self : this, function (Tampilan, Kabar, Sheet, Menu, Panel) {
+  if (typeof module === "object" && module.exports) module.exports = pabrik(require("./tampilan"), require("./kabar"), require("./sheet"), require("./menu"), require("./panel"), require("./jarak"));
+  else akar.KataSiapa = pabrik(akar.Tampilan, akar.Kabar, akar.Sheet, akar.Menu, akar.Panel, akar.Jarak);
+})(typeof self !== "undefined" ? self : this, function (Tampilan, Kabar, Sheet, Menu, Panel, Jarak) {
   const el = Tampilan.el;
   const TEKS_KABAR = Kabar.TEKS_KABAR;
   const JUMLAH_TERTINGGI = 3;
+  const JUMLAH_TERDEKAT = 3;
   const ID_JUDUL = "kata-siapa-judul";
   const ID_HASIL = "kata-siapa-hasil-judul";
   const ID_KOLOM = "kata-siapa-kolom";
+  const ID_TERDEKAT = "kata-siapa-terdekat-judul";
 
   // Kalimat yang hanya dipakai tampilan ini. Kalimat Kabar (TEKS_KABAR) tidak diubah.
   // Aturan kata sama: tanpa em-dash, tanpa "aman", "bahaya", "dibuka", "ditutup", dan tanpa saran keselamatan buatan sendiri.
@@ -31,6 +33,9 @@
     belumMuat: "Data gunung dari MAGMA belum termuat. Coba lagi sebentar lagi.",
     lihatDiPeta: "Lihat di peta",
     kartu: "Hasil per gunung",
+    kartuTerdekat: "Tiga gunung terdekat",
+    jarakLabel: "Jarak garis lurus",
+    jarakCatatan: "Jarak garis lurus ke titik gunung, bukan jarak tempuh.",
   });
 
   const adaNama = (g) => g && typeof g === "object" && typeof g.nama === "string";
@@ -61,13 +66,57 @@
     return hasil;
   }
 
+  const titikValid = (p) => !!p && typeof p === "object" && Number.isFinite(p.lat) && Number.isFinite(p.lon);
+
+  // Susun blok "Gunung terdekat dari kamu". Murni: tanpa DOM, tanpa jaringan, tanpa meminta lokasi.
+  //   daftar    gunung dari data MAGMA yang sudah dimuat
+  //   posisi    { lat, lon, asal } dari pengendali jarak, atau null kalau belum diketahui
+  //   keadaan   keadaan pengendali jarak (awal, memuat, berhasil, ditolak, tidak-tersedia, tidak-didukung)
+  // Mengembalikan { status, asal, item[] }:
+  //   status  "hasil" | "belum-muat" (posisi ada, daftar kosong) | "memuat" | "ditolak" | "tidak-tersedia" |
+  //           "tidak-didukung" | "awal" (posisi belum ada dan belum diminta)
+  //   item    maksimal JUMLAH_TERDEKAT, { gunung, jarakKm, jarak } urut dari yang terdekat; jarak = Jarak.teksJarak
+  //   asal    "gps" | "manual" | null
+  // Posisi yang ada selalu menang atas keadaan, sama seperti baris "Jarak dari lokasimu".
+  function susunTerdekat(daftar, posisi, keadaan) {
+    const hasil = { status: "awal", asal: null, item: [] };
+    if (titikValid(posisi)) {
+      hasil.asal = posisi.asal === "manual" ? "manual" : "gps";
+      const bersih = Array.isArray(daftar) ? daftar.filter(adaNama) : [];
+      for (const t of Kabar.urutkanTerdekat(bersih, posisi, JUMLAH_TERDEKAT)) {
+        const jarak = Jarak.teksJarak(t.jarakKm);
+        if (jarak) hasil.item.push({ gunung: t.gunung, jarakKm: t.jarakKm, jarak });
+      }
+      hasil.status = hasil.item.length > 0 ? "hasil" : "belum-muat";
+      return hasil;
+    }
+    if (["memuat", "ditolak", "tidak-tersedia", "tidak-didukung"].includes(keadaan)) hasil.status = keadaan;
+    return hasil;
+  }
+
+  // Satu baris "Jarak garis lurus" memakai komponen baris data yang sama dengan sheet gunung. Tanpa warna level,
+  // tanpa perbandingan dengan radius atau zona. Mengembalikan null kalau jaraknya tidak bisa ditulis.
+  function buatBarisJarak(dokumen, jarakKm) {
+    const teks = Jarak.teksJarak(jarakKm);
+    if (!teks) return null;
+    const dl = el(dokumen, "dl", "baris-data kabar-jarak");
+    const baris = el(dokumen, "div", "baris-data__baris");
+    baris.appendChild(el(dokumen, "dt", "baris-data__label t-kecil", TEKS.jarakLabel));
+    baris.appendChild(el(dokumen, "dd", "baris-data__nilai t-isi-tebal", teks));
+    dl.appendChild(baris);
+    return dl;
+  }
+
   // Kartu satu gunung: nama dan wilayah, papan status (level persis MAGMA, waktu data), rekomendasi resmi utuh
   // (nomor, tanggal, pembuat, teks, sumber), lalu tombol "Lihat di peta". Komponen sama dengan sheet gunung.
-  function buatKartu(dokumen, g, konteks, lihatDiPeta) {
+  // jarakKm (opsional): bila ada, baris "Jarak garis lurus" tampil di bawah papan status.
+  function buatKartu(dokumen, g, konteks, lihatDiPeta, jarakKm) {
     const li = el(dokumen, "li", "kabar-kartu");
     li.appendChild(el(dokumen, "h4", "kabar-kartu__nama t-judul", g.nama));
     li.appendChild(el(dokumen, "p", "kabar-kartu__wilayah t-kecil", Sheet.teksWilayah(g)));
     li.appendChild(Sheet.buatPapanStatus(dokumen, g, konteks.waktuWib));
+    const barisJarak = jarakKm === undefined ? null : buatBarisJarak(dokumen, jarakKm);
+    if (barisJarak) li.appendChild(barisJarak);
     li.appendChild(Sheet.buatBagianRekomendasi(dokumen, g, konteks));
     const tombol = el(dokumen, "button", "tombol-tegas dapat-ditekan dapat-ditekan--gelap t-isi-tebal kabar-kartu__peta", TEKS.lihatDiPeta);
     tombol.setAttribute("type", "button");
@@ -77,10 +126,14 @@
     return { li, tombol };
   }
 
-  // Isi sheet Kata Siapa. opsi: { tutup, ambilDaftar(), ambilKonteks(), lihatDiPeta(gunung) }.
-  // Mengembalikan { akar, fokusan, idJudul, segarkan }. fokusan diubah di tempat tiap hasil berganti, supaya
+  // Isi sheet Kata Siapa. opsi: { tutup, ambilDaftar(), ambilKonteks(), lihatDiPeta(gunung), jarak }.
+  // jarak (opsional): pengendali jarak yang sama dengan "Lihat jarak" di sheet gunung (posisi, keadaan, minta, ikuti).
+  // Tanpa jarak, blok "Gunung terdekat dari kamu" tidak dibuat. Membuka sheet tidak pernah meminta lokasi:
+  // lokasi hanya diminta saat tombol di blok itu diketuk.
+  // Mengembalikan { akar, fokusan, idJudul, segarkan, lepas }. fokusan diubah di tempat tiap hasil berganti, supaya
   // jebakan fokus di menu.js selalu memakai daftar yang benar. segarkan() membangun ulang kartu dari data terbaru
-  // (waktu data dan laporan yang baru dimuat) tanpa menyentuh isi kolom.
+  // (waktu data dan laporan yang baru dimuat) tanpa menyentuh isi kolom. lepas() berhenti mengikuti perubahan posisi;
+  // menu.js memanggilnya tiap sheet ditutup.
   function buatIsi(dokumen, opsi) {
     const k = Menu.buatKerangka(dokumen, ID_JUDUL, TEKS.judul, opsi.tutup);
     k.akar.className += " kabar-isi";
@@ -88,6 +141,7 @@
     k.badan.removeAttribute("tabindex");
     k.badan.className += " kabar-badan";
     const badan = k.badan;
+    const jarak = opsi.jarak && typeof opsi.jarak.posisi === "function" ? opsi.jarak : null;
 
     badan.appendChild(el(dokumen, "p", "kabar-tagline t-isi", TEKS.tagline));
 
@@ -118,18 +172,31 @@
     hasilWadah.hidden = true;
     badan.appendChild(hasilWadah);
 
+    // Urutan Tab mengikuti urutan di layar: tutup, kolom, Cek kabar, Hapus isi, tombol kartu kabar, lalu blok terdekat.
     const fokusan = [k.tombolTutup, kolom, cek, hapus];
+    const fokusKabar = [];
+    const fokusTerdekat = [];
+    const susunFokus = () => {
+      fokusan.length = 4;
+      fokusan.push(...fokusKabar, ...fokusTerdekat);
+    };
     let terakhir = null; // { gunung[], ... } hasil susunHasil yang sedang tampil (tanpa teks pengguna)
 
     const kosongkan = (wadah) => {
       while (wadah.firstChild) wadah.removeChild(wadah.firstChild);
     };
     const catat = (kelas, teks) => el(dokumen, "p", kelas + " t-isi", teks);
+    const pitaDari = (konteks) => (konteks.pita ? Sheet.teksPita(konteks.pita, konteks.waktuWib) : "");
+    const kunciPosisi = () => {
+      const p = jarak ? jarak.posisi() : null;
+      return titikValid(p) ? p.lat + "," + p.lon : "";
+    };
+    let kunciKabar = "";
 
     // Bangun hasil. pindahFokus: true saat tombol baru ditekan, false saat hanya menyegarkan data.
     function gambar(hasil, pindahFokus) {
       kosongkan(hasilWadah);
-      fokusan.length = 4;
+      fokusKabar.length = 0;
       const judul = el(dokumen, "h3", "kabar-hasil__judul t-subjudul", TEKS_KABAR.judul);
       judul.setAttribute("id", ID_HASIL);
       judul.setAttribute("tabindex", "-1");
@@ -144,18 +211,24 @@
         if (hasil.konfirmasi) hasilWadah.appendChild(catat("kabar-pesan", hasil.konfirmasi));
         if (hasil.kalimat) hasilWadah.appendChild(catat("kabar-pesan", hasil.kalimat));
         const konteks = opsi.ambilKonteks();
-        const pita = konteks.pita ? Sheet.teksPita(konteks.pita, konteks.waktuWib) : "";
+        const pita = pitaDari(konteks);
         if (pita) hasilWadah.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--lama t-kecil", pita));
+        // Posisi yang sudah diketahui menambah baris jarak di tiap kartu. Posisi tidak pernah diminta dari sini.
+        const posisi = jarak ? jarak.posisi() : null;
+        const kmKe = (g) => (titikValid(posisi) ? Jarak.hitungJarakKm(posisi.lat, posisi.lon, g.lat, g.lon) : undefined);
+        if (hasil.gunung.some((g) => Number.isFinite(kmKe(g)))) hasilWadah.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", TEKS.jarakCatatan));
         const daftar = el(dokumen, "ul", "kabar-daftar");
         daftar.setAttribute("aria-label", TEKS.kartu);
         for (const g of hasil.gunung) {
-          const kartu = buatKartu(dokumen, g, konteks, opsi.lihatDiPeta);
+          const kartu = buatKartu(dokumen, g, konteks, opsi.lihatDiPeta, kmKe(g));
           daftar.appendChild(kartu.li);
-          fokusan.push(kartu.tombol);
+          fokusKabar.push(kartu.tombol);
         }
         hasilWadah.appendChild(daftar);
       }
+      kunciKabar = kunciPosisi();
       hasilWadah.hidden = false;
+      susunFokus();
       if (pindahFokus) judul.focus();
     }
 
@@ -170,23 +243,123 @@
       terakhir = null;
       kosongkan(hasilWadah);
       hasilWadah.hidden = true;
-      fokusan.length = 4;
+      fokusKabar.length = 0;
+      susunFokus();
       kolom.focus();
     });
 
-    // Data baru: cocokkan ulang gunung yang sama (kunci sama) dengan data terbaru, tanpa membaca kolom lagi.
-    function segarkan() {
-      if (!terakhir || terakhir.status !== "hasil") return;
-      const baru = opsi.ambilDaftar();
-      const gunung = terakhir.gunung.map((g) => baru.find((b) => Panel.kunciGunung(b) === Panel.kunciGunung(g)) || g);
-      terakhir = Object.assign({}, terakhir, { gunung });
-      // Kartu dibangun ulang: kalau fokus ada di dalam hasil, fokus pindah ke judul hasil supaya tidak hilang.
-      const fokusDiHasil = hasilWadah.contains(dokumen.activeElement);
-      gambar(terakhir, fokusDiHasil);
+    // ---- Gunung terdekat dari kamu ----
+    // Blok terpisah dari hasil kabar, di bawahnya. Satu tombol memakai pengendali jarak yang sudah ada.
+    // Posisi tidak disimpan di sini: dibaca dari pengendali tiap kali blok digambar.
+    let gambarTerdekat = () => {};
+    let berhenti = null;
+    if (jarak) {
+      const blok = el(dokumen, "section", "kabar-terdekat");
+      blok.setAttribute("aria-labelledby", ID_TERDEKAT);
+      const judulT = el(dokumen, "h3", "kabar-hasil__judul t-subjudul", TEKS_KABAR.terdekat);
+      judulT.setAttribute("id", ID_TERDEKAT);
+      judulT.setAttribute("tabindex", "-1");
+      // Pesan keadaan. role status membuat perubahan dibacakan; tetap di tempat supaya fokus tidak hilang saat mencari.
+      const status = el(dokumen, "div", "kabar-terdekat__status");
+      status.setAttribute("role", "status");
+      status.setAttribute("tabindex", "-1");
+      const aksiT = el(dokumen, "div", "kabar-terdekat__aksi");
+      const daftarT = el(dokumen, "ul", "kabar-daftar");
+      daftarT.setAttribute("aria-label", TEKS.kartuTerdekat);
+      blok.appendChild(judulT);
+      blok.appendChild(status);
+      blok.appendChild(aksiT);
+      blok.appendChild(daftarT);
+      badan.appendChild(blok);
+
+      const tombolMinta = (teks) => {
+        const b = el(dokumen, "button", "tombol-sekunder dapat-ditekan t-isi-tebal kabar-terdekat__tombol", teks);
+        b.setAttribute("type", "button");
+        b.setAttribute("data-aksi", "terdekat");
+        b.addEventListener("click", () => {
+          // Fokus ke pesan dulu: tombol hilang saat mencari, jadi fokus tidak boleh jatuh ke halaman.
+          status.focus();
+          jarak.minta();
+        });
+        return b;
+      };
+      const pesan = (teks) => status.appendChild(el(dokumen, "p", "jarak__pesan t-isi", teks));
+
+      gambarTerdekat = function () {
+        const aktif = dokumen.activeElement;
+        const fokusDiStatus = aktif === status;
+        const fokusDiBagian = !!aktif && (aksiT.contains(aktif) || daftarT.contains(aktif));
+        kosongkan(status);
+        kosongkan(aksiT);
+        kosongkan(daftarT);
+        fokusTerdekat.length = 0;
+        const h = susunTerdekat(opsi.ambilDaftar(), jarak.posisi(), jarak.keadaan());
+        status.setAttribute("data-keadaan", h.status);
+        aksiT.className = "kabar-terdekat__aksi";
+        if (h.status === "hasil") {
+          const konteks = opsi.ambilKonteks();
+          const pita = pitaDari(konteks);
+          status.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", h.asal === "manual" ? Jarak.TEKS.asalManual : Jarak.TEKS.asalGps));
+          status.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", TEKS.jarakCatatan));
+          if (pita) status.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--lama t-kecil", pita));
+          for (const t of h.item) {
+            const kartu = buatKartu(dokumen, t.gunung, konteks, opsi.lihatDiPeta, t.jarakKm);
+            daftarT.appendChild(kartu.li);
+            fokusTerdekat.push(kartu.tombol);
+          }
+        } else if (h.status === "memuat") {
+          pesan(Jarak.TEKS.memuat);
+        } else if (h.status === "belum-muat") {
+          pesan(TEKS.belumMuat);
+        } else if (h.status === "tidak-didukung") {
+          pesan(Jarak.TEKS.tidakDidukung);
+        } else if (h.status === "ditolak" || h.status === "tidak-tersedia") {
+          pesan(h.status === "ditolak" ? Jarak.TEKS.ditolak : Jarak.TEKS.tidakTersedia);
+          const b = tombolMinta(Jarak.TEKS.ulang);
+          aksiT.appendChild(b);
+          fokusTerdekat.push(b);
+        } else {
+          const b = tombolMinta(Jarak.TEKS.tombol);
+          aksiT.appendChild(b);
+          fokusTerdekat.push(b);
+        }
+        susunFokus();
+        // Bagian yang dibangun ulang membuat fokusnya hilang: pindah ke judul blok. Pesan yang fokus tetap di tempat,
+        // kecuali hasil sudah ada.
+        if (fokusDiBagian || (fokusDiStatus && h.status === "hasil")) judulT.focus();
+      };
+
+      gambarTerdekat();
+      // Posisi atau keadaan berubah (dari tombol ini, Lokasiku di peta, titik manual, atau Hapus data saya):
+      // blok terdekat dibangun ulang. Kartu kabar hanya ikut kalau titiknya berubah, dan isi kolom tidak disentuh.
+      berhenti = jarak.ikuti(() => {
+        gambarTerdekat();
+        if (terakhir && terakhir.status === "hasil" && kunciPosisi() !== kunciKabar) {
+          gambar(terakhir, hasilWadah.contains(dokumen.activeElement));
+        }
+      });
     }
 
-    return { akar: k.akar, fokusan, idJudul: ID_JUDUL, segarkan };
+    // Data baru: cocokkan ulang gunung yang sama (kunci sama) dengan data terbaru, tanpa membaca kolom lagi.
+    function segarkan() {
+      if (terakhir && terakhir.status === "hasil") {
+        const baru = opsi.ambilDaftar();
+        const gunung = terakhir.gunung.map((g) => baru.find((b) => Panel.kunciGunung(b) === Panel.kunciGunung(g)) || g);
+        terakhir = Object.assign({}, terakhir, { gunung });
+        // Kartu dibangun ulang: kalau fokus ada di dalam hasil, fokus pindah ke judul hasil supaya tidak hilang.
+        const fokusDiHasil = hasilWadah.contains(dokumen.activeElement);
+        gambar(terakhir, fokusDiHasil);
+      }
+      gambarTerdekat();
+    }
+
+    function lepas() {
+      if (berhenti) berhenti();
+      berhenti = null;
+    }
+
+    return { akar: k.akar, fokusan, idJudul: ID_JUDUL, segarkan, lepas };
   }
 
-  return { TEKS, ID_JUDUL, ID_HASIL, ID_KOLOM, JUMLAH_TERTINGGI, susunHasil, buatKartu, buatIsi };
+  return { TEKS, ID_JUDUL, ID_HASIL, ID_KOLOM, ID_TERDEKAT, JUMLAH_TERTINGGI, JUMLAH_TERDEKAT, susunHasil, susunTerdekat, buatBarisJarak, buatKartu, buatIsi };
 });
