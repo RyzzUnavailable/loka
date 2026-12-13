@@ -488,10 +488,10 @@ body {
   flex: 1;
 }
 
-/* Item bahaya (Hapus data saya): teks dan ikon --warna-bahaya, bukan warna level. */
+/* Item Hapus data saya: teks dan ikon --warna-hapus. */
 .menu-utilitas-item--bahaya,
 .menu-utilitas-item--bahaya .menu-utilitas-ikon {
-  color: var(--warna-bahaya);
+  color: var(--warna-hapus);
 }
 
 /* Nilai sekarang di kanan item (misalnya "Otomatis" di Tampilan). */
@@ -3840,15 +3840,15 @@ body {
   padding: 0 var(--jarak-8);
 }
 
-/* Tombol bahaya: latar --warna-bahaya, teks zaitun-50 (7,3:1). Sudut 0 (16 - padding 16). */
+/* Tombol hapus di dialog: latar --warna-hapus, teks zaitun-50. Sudut 0 (16 - padding 16). */
 .tombol-bahaya {
   display: flex;
   align-items: center;
   justify-content: center;
   height: var(--jarak-48);
   margin: 0;
-  background: var(--warna-bahaya);
-  color: var(--warna-teks-di-bahaya);
+  background: var(--warna-hapus);
+  color: var(--warna-teks-di-hapus);
   border: 0;
   border-radius: 0;
   font-family: var(--font-teks);
@@ -4256,6 +4256,24 @@ body:not(.gunung-terbuka) .area-peta:not(:has(.sheet-kabar:not([hidden]))) .bar-
 .kabar-hasil__kepala .kabar-hasil__judul {
   align-self: center;
   min-width: 0;
+}
+
+/* R12: tombol hapus merah (ikon dan garis tepi), juga saat hover dan ditekan. */
+.kabar-hasil__kepala .kabar-hapus,
+.panel-kosong__hapus {
+  color: var(--warna-hapus);
+  border: 1px solid var(--warna-hapus);
+}
+
+.panel-cari__hapus {
+  color: var(--warna-hapus);
+  box-shadow: inset 0 0 0 1px var(--warna-hapus);
+}
+
+.kabar-hasil__kepala .kabar-hapus:is(:hover, :active),
+.panel-kosong__hapus:is(:hover, :active),
+.panel-cari__hapus:is(:hover, :active) {
+  background-color: var(--warna-hapus-tekan);
 }
 
 .kabar-hasil__kepala .kabar-hapus {
