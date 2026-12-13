@@ -154,6 +154,10 @@ body {
   flex-direction: column;
   height: 100vh;
   height: 100dvh;
+  /* Aplikasi layar penuh: tidak ada yang boleh membuat dokumen lebih tinggi dari layar. clip (bukan hidden)
+     juga melarang gulir lewat fokus atau scrollIntoView. */
+  overflow: hidden;
+  overflow: clip;
 }
 
 .area-peta {
@@ -264,10 +268,12 @@ body {
   display: block;
 }
 
-/* Garis vertikal 1px setinggi 24, di tengah vertikal plakat (align-items center) dan di tengah celah 4. */
+/* Garis vertikal 1px setinggi 24, di tengah vertikal plakat (align-items center) dan di tengah celah 3
+   (x 49 sampai 50). Tinta hamburger 16 sampai 32, tinta LOKA sekitar 67 sampai 128: tepi kiri ke hamburger 16,
+   hamburger ke garis 17, garis ke LOKA 17, LOKA ke tepi kanan 16. */
 .plakat-pembatas {
   flex: none;
-  width: 4px;
+  width: 3px;
   height: var(--jarak-24);
   background: linear-gradient(var(--warna-garis-halus), var(--warna-garis-halus)) center / 1px 100% no-repeat;
 }
@@ -397,7 +403,7 @@ body {
   overscroll-behavior: contain;
   background: var(--warna-permukaan-dasar);
   border: 1px solid var(--warna-garis-halus);
-  border-radius: var(--radius-24);
+  border-radius: var(--radius-wadah);
   box-shadow: var(--bayang-1);
   transform-origin: top left;
 }
@@ -443,7 +449,7 @@ body {
   background: none;
   color: var(--warna-teks-utama);
   border: 0;
-  border-radius: var(--radius-16);
+  border-radius: var(--radius-8);
   font-family: var(--font-teks);
   text-align: left;
   text-decoration: none;
@@ -525,7 +531,10 @@ body {
   z-index: var(--z-atas);
   width: 272px;
   height: var(--jarak-48);
+  /* clip, bukan hidden: wadah tidak pernah jadi kontainer gulir, jadi fokus ke tombol tutup tidak bisa
+     menggeser isi 8px ke atas selagi wadah mengembang (isi "ketinggalan" lalu jatuh). */
   overflow: hidden;
+  overflow: clip;
   background: var(--warna-permukaan-dasar);
   border-radius: var(--radius-16);
   box-shadow: var(--bayang-1);
@@ -1174,8 +1183,8 @@ body {
   }
 
   .strip-osm::before {
-    top: -8px;
-    bottom: -16px;
+    top: -16px;
+    bottom: -8px;
   }
 }
 
@@ -1216,7 +1225,7 @@ body {
   margin: 0 auto;
   padding: var(--jarak-16);
   background: var(--warna-permukaan-dasar);
-  border-radius: var(--radius-24) var(--radius-24) 0 0;
+  border-radius: var(--radius-wadah) var(--radius-wadah) 0 0;
   box-shadow: var(--bayang-1);
   animation: sheet-naik var(--gerak-sheet) var(--kurva-standar);
   /* Tidak boleh menutupi header: sisakan 96px di atas, isinya digulir di dalam. */
@@ -1285,7 +1294,7 @@ body {
   background: none;
   color: var(--teks-redup);
   border: 0;
-  border-radius: var(--radius-8);
+  border-radius: 0;
   font: 400 32px/1 var(--font-sans);
   cursor: pointer;
 }
@@ -1419,7 +1428,7 @@ body {
   right: var(--jarak-tepi);
   bottom: calc(var(--jarak-tepi) + var(--jarak-64) + var(--jarak-8));
   max-width: var(--lebar-panel);
-  border-radius: var(--radius-24);
+  border-radius: var(--radius-wadah);
   box-shadow: var(--bayang-1);
 }
 
@@ -1475,7 +1484,7 @@ body {
   background: var(--warna-aksi-tegas);
   color: var(--warna-teks-terbalik);
   border: 0;
-  border-radius: var(--radius-8);
+  border-radius: 0;
   font-family: var(--font-teks);
   cursor: pointer;
 }
@@ -1519,7 +1528,7 @@ body {
   padding: var(--jarak-16);
   background: var(--warna-permukaan-dasar);
   color: var(--warna-teks-utama);
-  border-radius: var(--radius-24);
+  border-radius: var(--radius-wadah);
   box-shadow: var(--bayang-1);
   pointer-events: auto;
 }
@@ -1646,7 +1655,7 @@ body {
 .sheet-gunung__judul:focus-visible {
   outline: 2px solid var(--warna-fokus-cincin);
   outline-offset: 2px;
-  border-radius: var(--radius-8);
+  border-radius: 0;
 }
 
 .sheet-gunung__wilayah {
@@ -1693,7 +1702,7 @@ body {
   margin-top: var(--jarak-16);
   padding: var(--jarak-8);
   background: var(--warna-permukaan-latar);
-  border-radius: var(--radius-8);
+  border-radius: 0;
 }
 
 .papan-status__tile {
@@ -1761,7 +1770,7 @@ body {
   background: transparent;
   color: var(--warna-teks-utama);
   border: 0;
-  border-radius: var(--radius-8);
+  border-radius: 0;
   cursor: pointer;
 }
 
@@ -1793,7 +1802,7 @@ body {
   background: transparent;
   color: var(--warna-teks-utama);
   border: 1px solid var(--warna-garis-kuat);
-  border-radius: var(--radius-8);
+  border-radius: 0;
   font-family: var(--font-teks);
   cursor: pointer;
 }
@@ -2058,7 +2067,7 @@ body {
     width: 400px;
     max-height: calc(100% - 144px);
     margin: 0;
-    border-radius: var(--radius-24);
+    border-radius: var(--radius-wadah);
   }
 
   /* Sheet Segera mengikuti tempat sheet lisensi (kiri bawah, 16 dari tepi). */
@@ -2107,7 +2116,7 @@ body {
   max-width: 100%;
   height: var(--jarak-24);
   background: var(--warna-permukaan-latar);
-  border-radius: var(--radius-8);
+  border-radius: 0;
 }
 
 .papan-status--memuat .papan-status__teks {
@@ -2410,8 +2419,8 @@ body {
   }
 
   .strip-osm::before {
-    top: -8px;
-    bottom: -16px;
+    top: -16px;
+    bottom: -8px;
   }
 
   /* Panel gunung di kiri. Ringkas dan penuh memakai kotak yang sama; penuh hanya menambah isi (digulir). */
@@ -2524,11 +2533,11 @@ body {
   height: var(--jarak-48);
   padding-left: var(--jarak-16);
   background: var(--warna-permukaan-dasar);
-  border-radius: var(--radius-16);
+  border-radius: var(--radius-8);
 }
 
 .cari-hp .panel-cari {
-  border-radius: var(--radius-8);
+  border-radius: 0;
 }
 
 .panel-cari::after {
@@ -2644,7 +2653,7 @@ body {
   height: var(--jarak-56);
   padding: var(--jarak-8);
   color: var(--warna-teks-utama);
-  border-radius: var(--radius-8);
+  border-radius: 0;
   cursor: pointer;
 }
 
@@ -2765,7 +2774,7 @@ body {
   padding: var(--jarak-16);
   background: var(--warna-permukaan-dasar);
   color: var(--warna-teks-utama);
-  border-radius: var(--radius-24);
+  border-radius: var(--radius-wadah);
   box-shadow: var(--bayang-1);
   visibility: hidden;
   transform: translateY(calc(100% + var(--jarak-16)));
@@ -2824,7 +2833,7 @@ body {
   background: transparent;
   color: var(--warna-zaitun-900);
   border: 0;
-  border-radius: var(--radius-8);
+  border-radius: 0;
   cursor: pointer;
 }
 
@@ -2880,12 +2889,12 @@ body {
     flex-direction: column;
     gap: var(--jarak-8);
     width: var(--lebar-panel);
-    height: calc(var(--jarak-48) + var(--jarak-16));
+    height: calc(var(--tinggi-cari-pc) + var(--jarak-16));
     padding: var(--jarak-8);
     overflow: hidden;
     background: var(--warna-permukaan-dasar);
     color: var(--warna-teks-utama);
-    border-radius: var(--radius-24);
+    border-radius: var(--radius-wadah);
     box-shadow: var(--bayang-1);
     transition: height var(--gerak-panel) var(--kurva-standar);
   }
@@ -2895,13 +2904,30 @@ body {
     height: calc(100% - var(--jarak-tepi) - var(--jarak-48) - var(--jarak-16) - var(--jarak-16));
   }
 
-  /* Kepala 48 (kotak cari + tombol ciutkan). Tidak bergerak saat kartu mengembang atau menciut. */
+  /* Kepala 40 (kotak cari + tombol ciutkan), keluarga ukuran PC: kartu ciut 56 = padding 8 + 40 + 8, sedekat mungkin
+     dengan baris atas (plakat dan legenda 48). Tidak bergerak saat kartu mengembang atau menciut. */
   .panel-kepala {
     display: flex;
     flex: none;
     align-items: center;
     gap: var(--jarak-8);
-    height: var(--jarak-48);
+    height: var(--tinggi-cari-pc);
+  }
+
+  /* Kolom cari di kartu PC: 40 (bukan 48 seperti di layar cari HP). Ikon 24 di sel 40 (padding kiri 8),
+     teks mulai 40, tombol hapus dan ciutkan 40 x 40. Radius 8 = 16 - padding kartu 8. */
+  .panel-gunung .panel-cari {
+    height: var(--tinggi-cari-pc);
+    padding-left: var(--jarak-8);
+  }
+
+  .panel-gunung .panel-cari__input,
+  .panel-gunung .panel-cari__hapus {
+    height: var(--tinggi-cari-pc);
+  }
+
+  .panel-gunung .panel-cari__hapus {
+    width: var(--tinggi-cari-pc);
   }
 
   /* Isi kartu. Ciut: visibility hidden baru berlaku SETELAH transisi (step-end sepanjang durasi), dan atribut
@@ -2929,14 +2955,14 @@ body {
     flex: none;
     align-items: center;
     justify-content: center;
-    width: var(--jarak-48);
-    height: var(--jarak-48);
+    width: var(--tinggi-cari-pc);
+    height: var(--tinggi-cari-pc);
     margin: 0;
     padding: 0;
     background: transparent;
     color: var(--warna-zaitun-900);
     border: 0;
-    border-radius: var(--radius-16);
+    border-radius: var(--radius-8);
     cursor: pointer;
   }
 
@@ -2982,7 +3008,7 @@ body {
     position: absolute;
     inset: 0;
     margin: 0;
-    padding: 0 var(--jarak-16) 0 var(--jarak-48);
+    padding: 0 var(--jarak-16) 0 var(--jarak-40);
     background: transparent;
     color: var(--warna-teks-redup);
     border: 0;
@@ -3030,7 +3056,7 @@ body {
   }
 
   .panel-detail .sheet-gunung__kepala .sheet-gunung__ikon {
-    border-radius: var(--radius-16);
+    border-radius: var(--radius-8);
   }
 
   .panel-detail .sheet-gunung__judul {
@@ -3060,7 +3086,7 @@ body {
     background: transparent;
     color: var(--warna-teks-utama);
     border: 0;
-    border-radius: var(--radius-16);
+    border-radius: var(--radius-8);
     font-family: var(--font-teks);
     cursor: pointer;
   }
@@ -3299,7 +3325,7 @@ body {
   background: var(--warna-permukaan-dasar);
   color: var(--warna-teks-utama);
   border: 1px solid var(--warna-garis-halus);
-  border-radius: var(--radius-24);
+  border-radius: var(--radius-wadah);
   box-shadow: var(--bayang-1);
 }
 
@@ -3335,19 +3361,11 @@ body {
 }
 
 .lokasi-tips__isi .tombol-sekunder {
-  border-radius: var(--radius-16);
+  border-radius: var(--radius-8);
 }
 
 .lokasi-tips__tombol {
   flex: none;
   padding: 0 var(--jarak-16);
   white-space: nowrap;
-}
-
-/* Tombol bagian Jarak (U9): pasangan dengan teks panjang ("Coba lagi" dan "Pilih titik di peta") jadi satu kolom di HP,
-   karena "Pilih titik di peta" tidak muat satu baris di tombol setengah lebar. Dua tombol 48, bukan satu tombol dua baris. */
-@media (max-width: 767.98px) {
-  .jarak__aksi--panjang {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

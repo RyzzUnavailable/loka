@@ -155,12 +155,12 @@ test("Esc tidak menciutkan lewat ketuk peta: tidak ada penanganan ketuk peta yan
 
 // ---- CSS ----
 
-test("CSS: tombol ciutkan 48x48 di blok PC, fokus terlihat; isi dan kepala di blok PC saja", () => {
+test("CSS: tombol ciutkan 40x40 (--tinggi-cari-pc) di blok PC, fokus terlihat; isi dan kepala di blok PC saja", () => {
   const t = isi(".panel-ciut", MULAI_PC);
-  assert.match(t, /width:\s*var\(--jarak-48\)/);
-  assert.match(t, /height:\s*var\(--jarak-48\)/);
+  assert.match(t, /width:\s*var\(--tinggi-cari-pc\)/);
+  assert.match(t, /height:\s*var\(--tinggi-cari-pc\)/);
   assert.match(css.slice(MULAI_PC), /\.panel-ciut:focus-visible\s*\{[^}]*outline:\s*2px solid/);
-  assert.match(isi(".panel-kepala", MULAI_PC), /height:\s*var\(--jarak-48\)/);
+  assert.match(isi(".panel-kepala", MULAI_PC), /height:\s*var\(--tinggi-cari-pc\)/);
   assert.match(isi(".panel-cari__buka", MULAI_PC), /inset:\s*0/);
   for (const s of [".panel-ciut", ".panel-kepala", ".panel-isi", ".panel-cari__buka"]) {
     assert.ok(css.indexOf(s + " {") > MULAI_PC, `${s} hanya di blok PC`);

@@ -53,7 +53,7 @@
       chip.setAttribute("inert", "");
       wadah.setAttribute("data-terbuka", "");
       chip.setAttribute("aria-expanded", "true");
-      tutupTombol.focus();
+      tutupTombol.focus({ preventScroll: true });
     }
 
     // kembaliKeChip: true = fokus selalu ke chip (tombol tutup, Esc, ketuk chip).

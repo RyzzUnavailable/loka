@@ -152,7 +152,7 @@ test("browser tidak mendukung: pesan, tanpa tombol", () => {
     const b = { dl, teks: () => dl.cariKelas("jarak__status")[0].textContent, status: dl.cariKelas("jarak__status")[0], tombol: () => dl.cariTag("button")[0] };
     b.tombol().picu("click");
     assert.equal(b.teks(), "Browser ini tidak mendukung lokasi.");
-    assert.deepEqual(b.dl.cariTag("button").map((x) => x.textContent), ["Pilih titik di peta"], "hanya tombol pilih titik");
+    assert.deepEqual(b.dl.cariTag("button").map((x) => x.textContent), ["Pilih di peta"], "hanya tombol pilih titik");
     assert.equal(b.status.atribut.role, "status");
   }
 });
@@ -383,15 +383,15 @@ test("posisi GPS memanggil penanda dengan asal 'gps'; hapus memanggilnya dengan 
   assert.deepEqual(penanda[1], [null, null]);
 });
 
-test("tombol 'Pilih titik di peta' muncul pada ditolak, tidak tersedia, dan tidak didukung; 'Pilih titik manual' setelah GPS berhasil, 'Ubah titik' untuk titik manual", () => {
+test("tombol 'Pilih di peta' muncul pada ditolak, tidak tersedia, dan tidak didukung; 'Pilih titik manual' setelah GPS berhasil, 'Ubah titik' untuk titik manual", () => {
   const { geolokasi, baru } = siapkanM5();
   const b = baru();
   b.tombol("Lihat jarak").picu("click");
   geolokasi.galat(1);
-  assert.deepEqual(b.dl.cariTag("button").map((x) => x.textContent), ["Coba lagi", "Pilih titik di peta"]);
+  assert.deepEqual(b.dl.cariTag("button").map((x) => x.textContent), ["Coba lagi", "Pilih di peta"]);
   b.tombol("Coba lagi").picu("click");
   geolokasi.galat(2);
-  assert.deepEqual(b.dl.cariTag("button").map((x) => x.textContent), ["Coba lagi", "Pilih titik di peta"]);
+  assert.deepEqual(b.dl.cariTag("button").map((x) => x.textContent), ["Coba lagi", "Pilih di peta"]);
   b.tombol("Coba lagi").picu("click");
   geolokasi.berhasil();
   assert.deepEqual(b.dl.cariTag("button").map((x) => x.textContent), ["Pilih titik manual"]);
@@ -401,7 +401,7 @@ test("tombol 'Pilih titik di peta' muncul pada ditolak, tidak tersedia, dan tida
   const dl = new ElemenPalsu("dl");
   sem.pasangBaris(buatDokumenPalsu(), dl, GUNUNG);
   sem.minta();
-  assert.deepEqual(dl.cariTag("button").map((x) => x.textContent), ["Pilih titik di peta"]);
+  assert.deepEqual(dl.cariTag("button").map((x) => x.textContent), ["Pilih di peta"]);
 });
 
 test("pilih titik manual: mode mulai, ketukan peta menetapkan posisi, jarak dihitung dari titik contoh", () => {
@@ -424,12 +424,12 @@ test("pilih titik manual: mode mulai, ketukan peta menetapkan posisi, jarak dihi
   assert.equal(mode.pilih(-1, 100), false);
 });
 
-test("tombol 'Pilih titik di peta' di baris memulai mode dengan kunci gunungnya", () => {
+test("tombol 'Pilih di peta' di baris memulai mode dengan kunci gunungnya", () => {
   const { geolokasi, catatan, mode, baru } = siapkanM5();
   const b = baru(GUNUNG_2);
   b.tombol("Lihat jarak").picu("click");
   geolokasi.galat(1);
-  b.tombol("Pilih titik di peta").picu("click");
+  b.tombol("Pilih di peta").picu("click");
   assert.equal(mode.aktif(), true);
   assert.equal(catatan.mulai, 1);
   mode.batal();
@@ -594,7 +594,7 @@ test("app.js: tooltip satu baris tanpa tombol, popup tips dengan DOM, lingkaran 
   // Popup titik punya judul singkat "Titik lokasi" di atas tombol, dengan gaya satu keluarga (24, padding 8).
   assert.match(baca("jarak.js"), /judulTitik: "Titik lokasi"/);
   assert.match(blok, /lokasi-tips__judul t-kapital/);
-  assert.match(css, /\.lokasi-tips \.leaflet-popup-content-wrapper \{[^}]*border-radius: var\(--radius-24\)/);
+  assert.match(css, /\.lokasi-tips \.leaflet-popup-content-wrapper \{[^}]*border-radius: var\(--radius-wadah\)/);
 });
 
 test("teks popup: tips dan dua label tombol", () => {

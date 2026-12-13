@@ -20,8 +20,13 @@ function tokenPx(nama) {
 function nilaiPx(teks) {
   const t = teks.trim();
   if (t === "0") return 0;
-  const m = t.match(/^var\(--(radius-\d+|jarak-\d+)\)$/);
+  const m = t.match(/^var\(--(radius-[\w]+|jarak-\d+)\)$/);
   assert.ok(m, "nilai tidak dikenal: " + t);
+  if (m[1] === "radius-wadah") {
+    const w = tokens.match(/--radius-wadah:\s*([^;]+);/);
+    assert.ok(w, "token tidak ada: radius-wadah");
+    return nilaiPx(w[1].replace(/\/\*.*$/, ""));
+  }
   return tokenPx(m[1]);
 }
 
@@ -54,66 +59,78 @@ function padding(selector) {
   assert.fail("padding tidak ditemukan: " + selector);
 }
 
+// Satu keluarga wadah melayang: semua memakai token --radius-wadah (16). Padding wadah dibaca dari CSS.
 const WADAH = {
-  "kartu PC": { selector: ".panel-gunung" },
-  "layar cari HP": { selector: ".cari-hp" },
-  "sheet gunung": { selector: ".sheet-gunung__lapis" },
-  "sheet lisensi dan Segera": { selector: ".sheet" },
-  "sheet Segera": { selector: ".sheet-segera" },
+  "kartu PC": { selector: ".panel-gunung", padding: 8 },
+  "layar cari HP": { selector: ".cari-hp", padding: 16 },
+  "sheet gunung": { selector: ".sheet-gunung__lapis", padding: 16 },
+  "sheet lisensi (bottom sheet HP, kartu PC)": { selector: ".sheet", padding: 16 },
+  "sheet Segera": { selector: ".sheet-segera", padding: 16 },
+  "menu utilitas": { selector: ".menu-utilitas", padding: 8 },
+  "popup titik lokasi": { selector: ".lokasi-tips .leaflet-popup-content-wrapper", padding: 8 },
 };
 
-test("semua wadah besar berradius 24 (satu keluarga)", () => {
+test("token --radius-wadah bernilai 16 dan dipakai semua wadah melayang", () => {
+  assert.equal(nilaiPx("var(--radius-wadah)"), 16);
   for (const [nama, w] of Object.entries(WADAH)) {
+    let ada = false;
     for (const b of blok(w.selector)) {
       const m = b.match(/border-radius:\s*([^;]+);/);
       if (!m) continue;
+      ada = true;
       // Sheet HP hanya membulatkan dua sudut atas: ambil nilai pertama.
-      assert.equal(nilaiPx(m[1].trim().split(/\s+/)[0]), 24, nama);
+      assert.equal(m[1].trim().split(/\s+/)[0], "var(--radius-wadah)", nama);
     }
+    assert.ok(ada, "border-radius tidak ditemukan: " + nama);
+  }
+  // Radius 24 tinggal satu: segmen kapsul bar fitur (di dalam bar 32 dengan padding 8). Bar kapsul tidak ikut keluarga.
+  assert.equal((css.match(/var\(--radius-24\)/g) || []).length, 1);
+  assert.match(blok(".bar-fitur__segmen").join(""), /var\(--radius-24\)/);
+});
+
+test("padding wadah sesuai tabel (radius isi = radius wadah - padding)", () => {
+  for (const [nama, w] of Object.entries(WADAH)) {
+    if (w.selector === ".sheet-segera") continue; // padding diwarisi dari .sheet
+    // Popup titik: wadah Leaflet tanpa padding, isinya (.lokasi-tips__isi) yang berpadding 8.
+    const pemilik = w.selector.startsWith(".lokasi-tips") ? ".lokasi-tips__isi" : w.selector;
+    assert.equal(padding(pemilik), w.padding, nama);
   }
 });
 
-test("kolom cari tidak berradius lebih besar dari wadah - padding wadah", () => {
+test("legenda terbuka dan kartu KRB: radius 16, padding 8 dan 16", () => {
+  assert.equal(radius(".legenda"), 16);
+  assert.equal(radius(".kontrol-krb__info"), 16);
+  assert.equal(padding(".kontrol-krb__info"), 16);
+  assert.equal(radius(".legenda__tile"), 16 - 8, "tile di baris/chip: 16 - padding 8");
+  assert.equal(radius(".legenda__baris"), 16 - 8);
+});
+
+test("kolom cari: radius = wadah - padding wadah", () => {
   const kartu = radius(".panel-gunung") - padding(".panel-gunung");
   const layarCari = radius(".cari-hp") - padding(".cari-hp");
-  assert.equal(kartu, 16, "kartu PC: 24 - 8");
-  assert.equal(layarCari, 8, "layar cari HP: 24 - 16");
-
-  assert.ok(radius(".panel-cari") <= kartu, "kolom cari di kartu PC");
-  assert.ok(radius(".cari-hp .panel-cari") <= layarCari, "kolom cari di layar cari HP");
+  assert.equal(kartu, 8, "kartu PC: 16 - 8");
+  assert.equal(layarCari, 0, "layar cari HP: 16 - 16");
   assert.equal(radius(".panel-cari"), kartu);
   assert.equal(radius(".cari-hp .panel-cari"), layarCari);
 
   // Tombol hapus dan tombol buka ikut sudut kolom cari (padding 0), jadi tidak boleh punya nilai sendiri.
-  const hapus = blok(".panel-cari__hapus").join("");
-  const buka = blok(".panel-cari__buka").join("");
-  assert.match(hapus, /border-radius:\s*inherit/);
-  assert.match(buka, /border-radius:\s*inherit/);
+  assert.match(blok(".panel-cari__hapus").join(""), /border-radius:\s*inherit/);
+  assert.match(blok(".panel-cari__buka").join(""), /border-radius:\s*inherit/);
+  assert.equal(radius(".panel-ciut"), kartu, "tombol ciutkan sejajar kolom cari");
 });
 
-test("isi wadah besar tidak melebihi radius wadah - padding", () => {
-  const sheet = radius(".sheet-gunung__lapis") - padding(".sheet-gunung__lapis"); // 8
-  const layarCari = radius(".cari-hp") - padding(".cari-hp"); // 8
-  // Kartu PC: padding kartu 8 + padding .panel-isi 8, jadi isi langsung di dalamnya 24 - 16 = 8.
-  const kartuIsi = radius(".panel-gunung") - padding(".panel-gunung") - 8;
-  const batas = Math.min(sheet, layarCari, kartuIsi);
-  assert.equal(batas, 8);
+test("isi wadah tidak melebihi radius wadah - padding", () => {
+  const menu = radius(".menu-utilitas") - padding(".menu-utilitas"); // 8
+  assert.equal(radius(".menu-utilitas-item"), menu);
+  const popup = radius(".lokasi-tips .leaflet-popup-content-wrapper") - padding(".lokasi-tips__isi");
+  assert.equal(popup, 8);
+  assert.equal(radius(".lokasi-tips__isi .tombol-sekunder"), popup);
 
+  // Sheet dan lapis gunung (padding 16) dan kartu PC (padding 8 + isi 8): isi langsung = 0.
   for (const s of [".tombol-tegas", ".tombol-sekunder", ".sheet-gunung__ikon", ".papan-status", ".sheet-tutup", ".cari-hp__tutup", ".panel-baris"]) {
-    assert.ok(radius(s) <= batas, `${s} berradius ${radius(s)}, batas ${batas}`);
+    assert.equal(radius(s), 0, s);
   }
 
-  // Baris atas Detail PC sejajar kolom cari (tepi padding kartu 8): radius = 24 - 8 = 16.
+  // Baris atas Detail PC sejajar kolom cari (tepi padding kartu 8): radius = 16 - 8 = 8.
   assert.equal(radius(".panel-kembali"), radius(".panel-gunung") - padding(".panel-gunung"));
-
-  // Anak papan status dan baris daftar (padding 8): batas = 8 - 8 = 0.
-  for (const [anak, induk] of [[".papan-status__tile", ".papan-status"], [".papan-status__skeleton-garis", ".papan-status"], [".panel-tile", ".panel-baris"]]) {
-    assert.ok(radius(anak) <= radius(induk) - padding(induk), `${anak} di dalam ${induk}`);
-  }
-});
-
-test("popup titik lokasi: wadah 24, padding 8, tombol di dalamnya 16", () => {
-  const dalam = radius(".lokasi-tips .leaflet-popup-content-wrapper") - padding(".lokasi-tips__isi");
-  assert.equal(dalam, 16);
-  assert.ok(radius(".lokasi-tips__isi .tombol-sekunder") <= dalam);
 });

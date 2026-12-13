@@ -192,13 +192,13 @@ test("tombol Jarak, empat keadaan: titik manual = dua tombol sama lebar sebaris,
   assert.ok(!punyaKelas(manual.aksi, "jarak__aksi--satu"), "dua tombol: grid 2 kolom");
 
   const ditolak = jarakDalam("ditolak");
-  assert.deepEqual(ditolak.teksTombol, ["Coba lagi", "Pilih titik di peta"], "izin ditolak: tidak ada tombol yang hilang");
+  assert.deepEqual(ditolak.teksTombol, ["Coba lagi", "Pilih di peta"], "izin ditolak: tidak ada tombol yang hilang");
   assert.ok(!punyaKelas(ditolak.aksi, "jarak__aksi--satu"));
-  assert.ok(punyaKelas(ditolak.aksi, "jarak__aksi--panjang"), "teks panjang: ditumpuk di HP");
-  assert.ok(!punyaKelas(manual.aksi, "jarak__aksi--panjang"), "Ubah titik dan Pakai GPS tetap satu baris");
+  assert.ok(!punyaKelas(ditolak.aksi, "jarak__aksi--panjang"), "dua tombol sebaris, tanpa aturan tumpuk");
+  assert.ok(ditolak.teksTombol.every((t) => t.length <= 13), "teks cukup pendek untuk setengah lebar di 320");
 
   const takDidukung = jarakDalam("tidak-didukung");
-  assert.deepEqual(takDidukung.teksTombol, ["Pilih titik di peta"]);
+  assert.deepEqual(takDidukung.teksTombol, ["Pilih di peta"]);
   assert.ok(punyaKelas(takDidukung.aksi, "jarak__aksi--satu"));
 });
 
@@ -228,7 +228,7 @@ test("CSS tombol Jarak: grid 2 kolom sama lebar, gap 8, tinggi 48; satu tombol 1
   assert.match(aturan(".jarak__aksi--satu"), /grid-template-columns:\s*minmax\(0, 1fr\)/);
   assert.match(aturan(".tombol-sekunder"), /height:\s*var\(--jarak-48\)/);
   assert.match(aturan(".jarak__tombol"), /min-width:\s*0/);
-  assert.match(CSS, /@media \(max-width: 767\.98px\)\s*\{\s*\.jarak__aksi--panjang\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\);/);
+  assert.doesNotMatch(CSS, /jarak__aksi--panjang/, "aturan tumpuk khusus dihapus");
 });
 
 // ---- Temuan 5: judul ----

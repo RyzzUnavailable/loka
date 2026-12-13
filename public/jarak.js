@@ -31,14 +31,12 @@
   // atau lewat setTimeout dengan jeda cadangan ini (ms) kalau browser tidak punya requestIdleCallback.
   const TUNDA_OTOMATIS_BATAS_MS = 2000;
   const TUNDA_OTOMATIS_CADANGAN_MS = 1500;
-  // Teks tombol lebih panjang dari ini tidak muat satu baris di tombol setengah lebar HP.
-  const BATAS_TEKS_TOMBOL = 12;
 
   const TEKS = {
     label: "Jarak dari lokasimu",
     tombol: "Lihat jarak",
     ulang: "Coba lagi",
-    pilihTitik: "Pilih titik di peta",
+    pilihTitik: "Pilih di peta",
     pilihManual: "Pilih titik manual",
     tips: "Titik kurang pas? Pilih titik manual.",
     petunjukGagal: "Lokasi tidak tersedia. Ketuk peta untuk menandai lokasimu",
@@ -133,7 +131,7 @@
   // saatGpsGagal(): hanya setelah "Pakai GPS" gagal (titik manual tetap); app.js menampilkan pesan singkat.
   // saatManualTersimpan(): setiap kali titik manual ditetapkan atau diubah (bukan saat dipulihkan); app.js menampilkan toast.
   // penyimpanan: fungsi yang mengembalikan localStorage (atau null). Hanya KUNCI_MANUAL yang disentuh.
-  // saatPilihTitik(gunung): tombol "Pilih titik di peta" atau "Ubah titik" diketuk (app.js memulai mode pilih).
+  // saatPilihTitik(gunung): tombol "Pilih di peta" atau "Ubah titik" diketuk (app.js memulai mode pilih).
   // Keadaan: awal | memuat | berhasil | ditolak | tidak-tersedia | tidak-didukung.
   function buatPengendali({ geolokasi, penyimpanan, saatPosisiBerubah, saatPilihTitik, saatGeser, saatLokasiGagal, saatGpsGagal, saatManualTersimpan } = {}) {
     let posisi = null; // { lat, lon, asal, akurasi? }, hanya di memori
@@ -369,13 +367,11 @@
         return b;
       }
 
-      // Satu tombol selebar penuh, dua tombol sama lebar dalam satu baris (grid 2 kolom). Pasangan dengan
-      // teks panjang ("Pilih titik di peta") jadi dua baris di dalam tombol 48 di HP, jadi di HP ditumpuk
-      // satu kolom (CSS, di bawah 768).
+      // Satu tombol selebar penuh, dua tombol sama lebar dalam satu baris (grid 2 kolom). Teks "Pilih di peta"
+      // sengaja pendek supaya dua tombol selalu muat sebaris, juga di 320.
       function aturAksi() {
         const tombolAda = Array.from(tempatTombol.children);
-        const panjang = tombolAda.length === 2 && tombolAda.some((t) => t.textContent.length > BATAS_TEKS_TOMBOL);
-        tempatTombol.className = "jarak__aksi" + (tombolAda.length === 1 ? " jarak__aksi--satu" : "") + (panjang ? " jarak__aksi--panjang" : "");
+        tempatTombol.className = "jarak__aksi" + (tombolAda.length === 1 ? " jarak__aksi--satu" : "");
       }
 
       function gambar() {

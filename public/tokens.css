@@ -59,6 +59,7 @@
 
   /* Radius */
   --radius-8: 8px;  --radius-16: 16px;  --radius-24: 24px;  --radius-32: 32px;  --radius-pil: 999px;
+  --radius-wadah: var(--radius-16);  /* satu radius untuk semua wadah melayang; isi = wadah - padding */
 
   /* Bayangan */
   --bayang-1: 0 2px 8px rgb(29 33 20 / 0.12);
@@ -83,6 +84,7 @@
 
   /* Ukuran panel */
   --lebar-plakat: 144px;  /* plakat atas: hamburger 48 + pembatas 4 + LOKA, tinta simetris */
+  --tinggi-cari-pc: var(--jarak-40);  /* kolom cari, tombol ciutkan, dan tombol hapus di kartu PC (HP tetap 48) */
   --lebar-label-data: 112px;  /* kolom label baris DATA, tetap supaya semua baris sejajar */
   --lebar-panel: 400px;  --lebar-panel-2-kolom: 800px;  --lebar-panel-landscape: 320px;
 

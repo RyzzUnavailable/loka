@@ -311,7 +311,7 @@ test("plakat: header berisi hamburger berlabel, pembatas, dan LOKA teks (bukan t
   const isi = plakat[1];
   assert.match(isi, /<button id="tombol-menu"[^>]*type="button"[^>]*aria-label="Buka menu"[^>]*aria-expanded="false"[^>]*aria-controls="menu-utilitas"/);
   assert.equal((isi.match(/<svg\b[^>]*width="24" height="24"[^>]*aria-hidden="true"/g) || []).length, 2, "ikon garis tiga dan X, 24px");
-  assert.match(isi, /<path d="M4 6h16M4 12h16M4 18h16"\/>/, "tiga garis");
+  assert.match(isi, /<path d="M5 6h14M5 12h14M5 18h14"\/>/, "tiga garis");
   assert.match(isi, /<span class="plakat-pembatas" aria-hidden="true"><\/span>/);
   assert.match(isi, /<h1 class="merek">LOKA<\/h1>/);
   assert.equal((isi.match(/<button\b/g) || []).length, 1, "hanya hamburger yang tombol, LOKA bukan");
@@ -358,7 +358,7 @@ test("plakat: 144 x 48 (hamburger 48, pembatas 4, LOKA sisanya), sudut 16, bayan
   const tombol = aturan(".plakat-menu");
   assert.match(tombol, /width:\s*var\(--jarak-48\);\s*height:\s*var\(--jarak-48\)/, "area tekan 48x48");
   assert.match(tombol, /border-radius:\s*var\(--radius-16\) 0 0 var\(--radius-16\)/, "radius 16 di kiri, 0 di kanan");
-  assert.match(aturan(".plakat-pembatas"), /width:\s*4px;\s*height:\s*var\(--jarak-24\)/);
+  assert.match(aturan(".plakat-pembatas"), /width:\s*3px;\s*height:\s*var\(--jarak-24\)/);
   assert.match(aturan(".merek"), /flex:\s*1 1 auto/, "LOKA mengisi sisa dan dipusatkan");
   // Kapital League Spartan 0,672 em (diukur di Chrome): 24px -> tinggi kapital 16, lebar sekitar 64.
   assert.match(aturan(".merek"), /font-size:\s*24px/);
@@ -380,14 +380,14 @@ test("menu utilitas: lebar 280 di bawah plakat, sudut 24, padding 8, bayang-1 (P
   assert.match(m, /max-height:\s*calc\(100% - var\(--jarak-tepi\) - var\(--jarak-56\) - var\(--jarak-16\)\)/, "berhenti 16 di atas strip");
   assert.match(m, /overflow-y:\s*auto/);
   assert.match(m, /padding:\s*var\(--jarak-8\)/);
-  assert.match(m, /border-radius:\s*var\(--radius-24\)/);
+  assert.match(m, /border-radius:\s*var\(--radius-wadah\)/);
   assert.match(m, /box-shadow:\s*var\(--bayang-1\)/, "Normal bayang-1 (15.4, 19.3)");
   assert.match(aturan('[data-tier="penuh"] .menu-utilitas'), /box-shadow:\s*var\(--bayang-2\)/);
   const item = aturan(".menu-utilitas-item");
   assert.match(item, /min-height:\s*var\(--jarak-48\)/);
   assert.match(item, /padding:\s*0 var\(--jarak-16\)/);
   assert.match(item, /gap:\s*var\(--jarak-16\)/);
-  assert.match(item, /border-radius:\s*var\(--radius-16\)/, "24 - 8 = 16");
+  assert.match(item, /border-radius:\s*var\(--radius-8\)/, "16 - 8 = 8");
   assert.match(aturan(".menu-utilitas-item:focus-visible"), /outline-offset:\s*-2px/);
   assert.match(aturan(".menu-utilitas-ikon"), /color:\s*var\(--warna-zaitun-700\)/);
   assert.match(aturan(".menu-utilitas-nilai"), /color:\s*var\(--warna-zaitun-600\)/);
@@ -527,7 +527,7 @@ test("sheet gunung CSS (8.8): ringkas 8 di atas bar, penuh dari bawah legenda, s
   assert.match(lapis, /left:\s*var\(--jarak-tepi\);\s*right:\s*var\(--jarak-tepi\)/);
   assert.match(lapis, /max-width:\s*var\(--lebar-panel\)/, "768+: 400 di tengah, sejajar bar (9.9)");
   assert.match(lapis, /padding:\s*var\(--jarak-16\)/);
-  assert.match(lapis, /border-radius:\s*var\(--radius-24\)/);
+  assert.match(lapis, /border-radius:\s*var\(--radius-wadah\)/);
   assert.match(lapis, /background:\s*var\(--warna-permukaan-dasar\)/);
   assert.match(lapis, /pointer-events:\s*auto/);
   assert.match(aturan(".sheet-gunung__lapis--penuh"), /top:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-56\) \+ var\(--jarak-56\)\)/, "y 128: 8 di bawah chip legenda");
@@ -539,7 +539,7 @@ test("sheet gunung CSS (8.8): ringkas 8 di atas bar, penuh dari bawah legenda, s
   assert.match(papan, /padding:\s*var\(--jarak-8\)/);
   assert.match(papan, /gap:\s*var\(--jarak-16\)/);
   assert.match(papan, /background:\s*var\(--warna-permukaan-latar\)/, "latar zaitun-100, bukan warna level");
-  assert.match(papan, /border-radius:\s*var\(--radius-8\)/, "24 - 16");
+  assert.match(papan, /border-radius:\s*0;/, "16 - 16 = 0");
   assert.match(aturan(".papan-status__tile"), /width:\s*var\(--jarak-48\);\s*height:\s*var\(--jarak-48\)/);
   assert.match(aturan(".papan-status__tile"), /border-radius:\s*0;/, "8 - padding 8");
   assert.match(aturan(".sheet-gunung__ikon"), /width:\s*var\(--jarak-48\);\s*height:\s*var\(--jarak-48\)/);
