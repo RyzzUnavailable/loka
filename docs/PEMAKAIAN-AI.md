@@ -35,3 +35,4 @@ Catatan bagian mana dari LOKA yang dibantu AI. Semua kode ditinjau, dites, dan d
 - AI tidak menambah dependensi tanpa persetujuan.
 - AI tidak commit atau push tanpa persetujuan.
 - Setiap baris baru di tabel ditambahkan pada cabang fitur yang sama.
+| 2026-12-13 | Claude Code (Sonnet 5.5) | R14: menu tiga kelompok, Kontak Darurat, Syarat, Privasi, penjelasan izin lokasi, ikon tombol KRB (`public/`, `scripts/`, `test/`, `docs/`, `README.md`) | Menulis draf kode, tes, teks Syarat dan Privasi dari audit kode, dan dokumentasi; mengukur dan memotret di Chrome headless dalam mode arsip; membaca halaman kebijakan OpenTopoMap. AI tidak membuka `.env`, tanpa MAGMA | Menentukan isi, urutan, dan batasan, meninjau teks hukum, mengecek hasil |

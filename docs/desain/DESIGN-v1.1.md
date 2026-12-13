@@ -3505,3 +3505,30 @@ Kalimat "Untuk sekarang, pakai MDPL dulu." dihapus.
 - Teks pendukung memakai `.t-kecil` (14/24). Judul `.t-subjudul` 18 atau 20, rasio 1,29 sampai 1,43. Di bawah 360 judul 16, rasio 1,14.
 - Baris judul setinggi judulnya (minimal 36). Tombol hapus tetap 48, diposisikan di pojok kanan di luar aliran, tengahnya sejajar tengah judul. Tanpa margin negatif.
 
+## R14: menu tiga kelompok, Kontak Darurat, Syarat, Privasi, dan izin lokasi (SW VERSI 55)
+
+**Menu.** Kelompok 1: Kontak Darurat, Pengaturan. Kelompok 2: Tentang LOKA, Syarat dan Ketentuan, Privasi dan Penyimpanan, Cara Pakai, Sumber data dan lisensi. Kelompok 3 (kaki): tautan GitHub, logo kampus, keterangan pembuat. Pemisah 1px `--warna-garis-halus`, jarak 16 atas dan bawah. "Hapus data saya" pindah ke Pengaturan (dan ada juga di Privasi).
+
+**Layar pendek** (tinggi di bawah 720, lebar di bawah 768): item kelompok 1 dan 2 jadi dua kolom tanpa ikon, tinggi tetap 48. Tentang LOKA selebar penuh. Di 320x568 dengan pita data lama, menu masih bergulir 45px (394 dari 349). Di layar pendek menu menumpuk di atas bar fitur (13px di 360x640).
+
+**Logo kampus** berwarna putih, jadi diberi alas `--warna-permukaan-gelap`. Tampil hanya setelah berkas termuat; gagal dimuat: elemen dilepas.
+
+**Izin lokasi.** Dialog memakai wadah dialog hapus. Diingat hanya selama halaman hidup, dan hanya setelah "Izinkan lokasi". "Nanti saja", Esc, dan ketuk latar tidak memanggil geolokasi. Izin yang sudah granted tidak memunculkan dialog. Keadaan baru pengendali jarak: `ditunda`.
+
+**Ikon tombol KRB:** peta lipat, panel tengah terisi saat aktif. Perilaku layer tidak berubah.
+
+**Audit penyimpanan (dasar teks Privasi).**
+
+| Apa | Di mana | Tujuan | Lama |
+| --- | --- | --- | --- |
+| Titik manual `{v,lat,lon}` | localStorage `loka-titik-manual` | jarak tanpa GPS | sampai diganti GPS atau dihapus |
+| Pilihan kinerja peta | localStorage `loka-tampilan` | tampilan | sampai Otomatis dipilih atau dihapus |
+| Berkas aplikasi | Cache `loka-shell-v55` | tetap terbuka tanpa jaringan | sampai versi baru |
+| Respons data publik terakhir | Cache `loka-api` | sinyal lemah | sampai diganti |
+| Potongan peta OSM (maks 300) dan waktu simpannya | Cache `loka-tile` | sinyal lemah | sampai tergeser batas |
+| Posisi GPS dan teks Kata Siapa | memori halaman | jarak, jawaban | sampai halaman ditutup |
+| IP dan hitungan permintaan `/api` | memori server | batas laju | jendela 60 detik, dibersihkan berkala |
+
+Cookie, sessionStorage, dan IndexedDB: tidak ditulis kode (sessionStorage hanya ikut disapu oleh "Hapus data saya"). Tidak ada analitik. Server tidak menulis log akses. Permintaan keluar dari browser: ubin OpenStreetMap, dan WMS KRB saat layernya dinyalakan. Tidak ada banner cookie karena penyimpanan hanya untuk fungsi.
+
+**Belum dikerjakan:** tombol "Medan". OpenTopoMap (CC-BY-SA) boleh dipakai dengan atribusi, tanpa jaminan layanan, dan README proyeknya menyebut ubin raster lama usang. Tombol keempat di kolom kanan juga perlu diatur ulang di layar pendek.
