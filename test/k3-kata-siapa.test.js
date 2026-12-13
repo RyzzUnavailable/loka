@@ -137,9 +137,9 @@ test("tombol: Kirim tombol-tegas, Hapus isi tombol-sekunder di kepala panel, bar
   assert.equal(hapus.atribut["aria-label"], KataSiapa.TEKS.hapusLabel);
 });
 
-test("saran: lima tombol, mengetuk mengisi kolom lalu menjalankan", () => {
+test("saran: lima perintah dan chip Contoh lain, mengetuk mengisi kolom lalu menjalankan", () => {
   const { isi, kolom, saran } = siapkan();
-  assert.deepEqual(saran.map((b) => b.textContent), ["Gunung api terdekat", "Gunung level Siaga", "Gunung api tertinggi", "Gunung di Jawa Timur", "Cek kabar gunung"]);
+  assert.deepEqual(saran.map((b) => b.textContent), ["Gunung api terdekat", "Gunung level Siaga", "Gunung api tertinggi", "Gunung di Jawa Timur", "Cek kabar gunung", "Contoh lain"]);
   for (const b of saran) assert.match(b.className, /\btombol-sekunder\b/);
   saran[1].picu("click");
   assert.equal(kolom.value, "Gunung level Siaga");
@@ -692,7 +692,7 @@ test("R9: saran masuk dengan pudar dan geser mendatar, selesai tepat di 480 ms",
   const { segmen, anim } = siapkanMorph();
   segmen.picu("click");
   const saran = anim.filter((a) => /translate\(-?32px, 0px\)/.test(a.bingkai[0].transform || ""));
-  assert.equal(saran.length, 5);
+  assert.equal(saran.length, 6);
   for (const a of saran) assert.equal(a.opsi.delay + a.opsi.duration, 480);
   assert.match(baca("kata-siapa.js"), /ke % 2 === 0 \? -GESER_SARAN : GESER_SARAN/);
   assert.match(baca("kata-siapa.js"), /const JEDA_LAPIS = 40;/);

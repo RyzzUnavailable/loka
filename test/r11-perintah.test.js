@@ -112,3 +112,26 @@ test("setiap contoh punya jawaban", () => {
     assert.ok(!["tak-dikenal", "kosong"].includes(jenis), c);
   }
 });
+
+test("R11 B: chip keenam membuka daftar contoh per kelompok; mengetuk contoh mengisi kolom dan menjalankannya", () => {
+  const isi = KataSiapa.buatIsi(buatDokumenPalsu(), { tutup() {}, ambilDaftar: () => DAFTAR, ambilKonteks: () => KONTEKS, lihatDiPeta() {} });
+  const chip = isi.akar.cariKelas("kabar-saran__tombol");
+  assert.equal(chip.length, 6);
+  assert.equal(chip[5].textContent, "Contoh lain");
+  const kolom = isi.akar.cariKelas("kabar-kolom")[0];
+  chip[5].picu("click");
+  assert.equal(kolom.value || "", "", "membuka daftar tidak mengisi kolom");
+  const panel = isi.akar.cariKelas("kabar-hasil")[0];
+  assert.equal(panel.hidden, false);
+  assert.deepEqual(panel.cariKelas("kabar-contoh__kelompok").map((e) => e.textContent), ["Dekat", "Level", "Wilayah", "Elevasi", "Nama", "Bandingkan"]);
+  const contoh = panel.cariKelas("kabar-contoh--daftar").flatMap((w) => w.cariTag("button"));
+  assert.ok(contoh.length >= 10 && contoh.length <= 12, String(contoh.length));
+  contoh.find((b) => b.textContent === "Gunung terendah").picu("click");
+  assert.equal(kolom.value, "Gunung terendah");
+  assert.ok(panel.cariKelas("kabar-kartu").length > 0);
+  // Tombol "Contoh lain" pada jawaban tak dikenal membuka daftar yang sama.
+  kolom.value = "halo selamat pagi";
+  isi.akar.cariKelas("kabar-kirim")[0].picu("click");
+  panel.cariKelas("kabar-contoh__lain")[0].picu("click");
+  assert.equal(panel.cariKelas("kabar-contoh__kelompok").length, 6);
+});

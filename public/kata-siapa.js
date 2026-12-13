@@ -469,6 +469,10 @@
       saranWadah.appendChild(b);
       return b;
     });
+    // Chip keenam (R11): bukan perintah, hanya membuka daftar contoh.
+    const chipContoh = el(dokumen, "button", "tombol-sekunder dapat-ditekan t-isi-tebal kabar-saran__tombol kabar-saran__lain", TEKS.contohLain);
+    chipContoh.setAttribute("type", "button");
+    saranWadah.appendChild(chipContoh);
 
     const hasilWadah = el(dokumen, "section", "kabar-hasil");
     hasilWadah.hidden = true;
@@ -708,6 +712,10 @@
         wadah.setAttribute("role", "group");
         wadah.setAttribute("aria-label", TEKS.contohDekat);
         for (const c of hasil.contoh) wadah.appendChild(tombolContoh(c));
+        const lain = el(dokumen, "button", "tombol-sekunder dapat-ditekan t-isi-tebal kabar-contoh__lain", TEKS.contohLain);
+        lain.setAttribute("type", "button");
+        lain.addEventListener("click", () => bukaContoh());
+        wadah.appendChild(lain);
         hasilWadah.appendChild(wadah);
         return;
       }
@@ -798,6 +806,33 @@
       aturUkuran();
       if (pindahFokus) judul.focus();
     }
+
+    // Daftar contoh per kelompok di panel hasil. Mengetuk contoh mengisi kolom lalu menjalankannya.
+    function bukaContoh() {
+      terakhir = null;
+      batalkanTurun();
+      kosongkan(hasilWadah);
+      kosongkan(kepalaHasil);
+      const judul = buatJudul(TEKS.saran, ID_HASIL);
+      kepalaHasil.appendChild(judul);
+      kepalaHasil.appendChild(hapus);
+      hasilWadah.appendChild(kepalaHasil);
+      for (const k of Perintah.CONTOH) {
+        const wadah = el(dokumen, "div", "kabar-contoh kabar-contoh--daftar");
+        wadah.setAttribute("role", "group");
+        wadah.setAttribute("aria-label", k.kelompok);
+        wadah.appendChild(el(dokumen, "p", "kabar-contoh__kelompok info-label", k.kelompok));
+        for (const c of k.contoh) wadah.appendChild(tombolContoh(c));
+        hasilWadah.appendChild(wadah);
+      }
+      hasilWadah.setAttribute("aria-labelledby", ID_HASIL);
+      hasilWadah.hidden = false;
+      hasilWadah.scrollTop = 0;
+      kabariPeta(null);
+      aturUkuran();
+      judul.focus();
+    }
+    chipContoh.addEventListener("click", bukaContoh);
 
     // Pemrosesan hanya saat perintah dikirim, tidak per ketukan huruf. Teks dibaca lewat .value saja.
     function jalankan() {

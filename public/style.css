@@ -4314,7 +4314,7 @@ body:not(.gunung-terbuka) .area-peta:not(:has(.sheet-kabar:not([hidden]))) .bar-
   outline-offset: -2px;
 }
 
-/* HP: lima chip tidak muat dua sebaris, jadi grid dua kolom (teks boleh dua baris) supaya tingginya tiga baris saja. */
+/* HP: chip tidak muat sebaris, jadi grid dua kolom (teks boleh dua baris): enam chip tepat tiga baris. */
 @media (max-width: 479px) {
   .kabar-saran {
     display: grid;
@@ -4325,10 +4325,6 @@ body:not(.gunung-terbuka) .area-peta:not(:has(.sheet-kabar:not([hidden]))) .bar-
     min-height: var(--jarak-64);
     padding: 0 var(--jarak-8);
     border-radius: var(--radius-16);
-  }
-
-  .kabar-saran__tombol:last-child {
-    grid-column: 1 / -1;
   }
 }
 
@@ -4483,6 +4479,10 @@ body:not(.gunung-terbuka) .area-peta:not(:has(.sheet-kabar:not([hidden]))) .bar-
   flex-direction: column;
   gap: var(--jarak-8);
   margin-top: var(--jarak-16);
+}
+
+.kabar-contoh__kelompok {
+  margin: 0;
 }
 
 .kabar-contoh button {
