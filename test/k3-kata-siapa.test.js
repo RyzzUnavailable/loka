@@ -657,3 +657,9 @@ test("R8 C: reduced motion tanpa animasi; dibuka dari alamat juga tanpa animasi"
   const app = fs.readFileSync(path.join(__dirname, "..", "public", "app.js"), "utf8");
   assert.match(app, /kendaliMenu\.bukaFitur\(id, segmen\);/, "rute memanggil tanpa penanda halus");
 });
+
+test("R9: membuka menu tidak menutup Kata Siapa, Esc menutup menu lebih dulu", () => {
+  const sumber = baca("menu.js");
+  assert.match(sumber, /if \(!\(sheetTerbuka\(\) && sheetAktif\.bebas && sheetAktif\.wadah === sheetKataSiapa\)\) tutupSheet\(false\);/);
+  assert.match(sumber, /if \(menuTerbuka\(\) && \(!sheetTerbuka\(\) \|\| sheetAktif\.bebas\)\) tutupMenu\(true\);/);
+});

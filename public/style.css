@@ -2182,11 +2182,6 @@ body {
 
 /* Layar sempit. Saat gunung terpilih legenda tetap terlihat (9.2), sheet tidak menutupinya. */
 @media (max-width: 767.98px) {
-  /* Menu terbuka: popover menutupi legenda, jadi legenda disembunyikan. */
-  .menu-terbuka #legenda {
-    display: none;
-  }
-
   /* Jendela dari menu (Cara pakai, Pengaturan, Tentang, Sumber data dan lisensi) di HP (U14): melayang di TENGAH
      area peta dengan latar redup (scrim), bukan bottom sheet. Lebar maksimal 480, 16 dari tepi, tinggi maksimal
      100dvh - 32 (dan tidak melewati area peta). Dipusatkan dengan inset + margin auto + height fit-content,
@@ -2711,11 +2706,6 @@ body {
     width: 272px;
     max-width: none;
     margin: 0;
-  }
-
-  /* Menu terbuka menutupi chip legenda (sama lebar dan titik awalnya): disembunyikan seperti di lebar < 768. */
-  .menu-terbuka #legenda {
-    display: none;
   }
 
   /* Sheet Segera (dialog modal dengan scrim): turun ke 8 di atas strip, tidak lagi duduk di atas bar (bar
@@ -4515,4 +4505,18 @@ body.menu-terbuka .area-peta #panel-gunung * {
   visibility: hidden;
   pointer-events: none;
   transition: visibility var(--gerak-popup) step-end;
+}
+
+/* R9: di bawah 1024 popover menu menutupi chip legenda. Legenda memudar di tempatnya (tidak dipindah, tidak dihapus dari
+   tata letak) dan kembali saat menu menutup. */
+@media (max-width: 1023.98px) {
+  .menu-terbuka #legenda {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* Kata Siapa tetap terbuka di belakang menu (R9): scrim menu di atasnya, jadi ketukan di kapsul menutup menu saja. */
+.area-peta:has(.sheet-kabar:not([hidden])) .scrim-menu {
+  z-index: calc(var(--z-sheet) + 1);
 }

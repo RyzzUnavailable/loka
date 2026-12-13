@@ -695,9 +695,9 @@ test("margin tepi layar: zoom dan legenda di --jarak-tepi (16 HP, 24 di 768+), l
 
 test("menu terbuka: legenda disembunyikan di layar sempit dan landscape HP, dan app.js mengatur kelasnya", () => {
   const css2 = cssTanpaKomentar.replace(/\r/g, "");
-  const blokSempit = /@media\s*\(max-width:\s*767\.98px\)\s*\{([\s\S]*?\n\})/.exec(css2);
-  assert.match(blokSempit[1], /\.menu-terbuka\s+#legenda\s*\{\s*display:\s*none;\s*\}/);
-  assert.equal((css2.match(/\.menu-terbuka/g) || []).length, 5, "legenda: blok layar sempit dan landscape HP (U7); bar cari: tiga selektor (R9)");
+  const blok = /@media\s*\(max-width:\s*1023\.98px\)\s*\{\s*\.menu-terbuka\s+#legenda\s*\{\s*opacity:\s*0;\s*visibility:\s*hidden;\s*\}/;
+  assert.match(css2, blok, "di bawah 1024 legenda memudar di tempat, tidak dipindah (R9)");
+  assert.equal((css2.match(/\.menu-terbuka/g) || []).length, 4, "legenda: satu blok; bar cari: tiga selektor (R9)");
   assert.match(css2, /body\.menu-terbuka \.area-peta #cari-hp-buka,\s*body\.menu-terbuka \.area-peta #panel-gunung \{\s*opacity:\s*0;\s*visibility:\s*hidden;\s*pointer-events:\s*none;/, "bar cari memudar selama menu terbuka (R9)");
 
   const app = tanpaKomentar(baca("app.js"));

@@ -590,7 +590,8 @@
     }
 
     function bukaMenu() {
-      tutupSheet(false);
+      // Kata Siapa (wadah bebas, bukan modal) tetap terbuka di belakang menu (R9). Jendela lain ditutup dulu.
+      if (!(sheetTerbuka() && sheetAktif.bebas && sheetAktif.wadah === sheetKataSiapa)) tutupSheet(false);
       kosongkan(menu);
       const isi = buatDaftarUtilitas(dokumen, daftar, pilih);
       menu.appendChild(isi.akar);
@@ -623,8 +624,8 @@
         return;
       }
       if (e.key === "Escape") {
-        if (sheetTerbuka()) tutupKataSiapa(); // jendela lain langsung ditutup
-        else tutupMenu(true);
+        if (menuTerbuka() && (!sheetTerbuka() || sheetAktif.bebas)) tutupMenu(true); // menu di atas Kata Siapa ditutup dulu
+        else if (sheetTerbuka()) tutupKataSiapa(); // jendela lain langsung ditutup
       } else if (sheetTerbuka() && !sheetAktif.bebas) {
         // Jendela yang menempel pada menu tidak modal: Tab berputar di menu dan jendela sekaligus.
         const jebak = sheetAktif.melekat ? [...fokusMenu, ...sheetAktif.fokusan] : sheetAktif.fokusan;
