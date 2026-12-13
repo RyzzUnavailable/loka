@@ -72,18 +72,23 @@
     keterangan: "Dibuat oleh Tim Velography, Politeknik Sinar Mas Berau Coal. Bukan layanan resmi PVMBG, Badan Geologi, atau Kementerian ESDM.",
   };
 
-  // Nomor layanan umum, tiap baris satu tautan tel:.
+  // Nomor layanan umum per kelompok, semuanya tautan tel:. Layanan dengan dua nomor memakai dua tombol.
   const KONTAK_DARURAT = {
     judul: "Kontak Darurat",
     pengantar: "Nomor layanan umum. Bukan kanal peringatan resmi PVMBG.",
-    nomor: [
-      { nomor: "112", nama: "Panggilan darurat nasional" },
-      { nomor: "110", nama: "Kepolisian" },
-      { nomor: "113", nama: "Pemadam kebakaran" },
-      { nomor: "115", nama: "Basarnas (SAR)" },
-      { nomor: "117", nama: "BNPB" },
-      { nomor: "118", nama: "Ambulans" },
-      { nomor: "119", nama: "Ambulans" },
+    kelompok: [
+      { label: "Darurat umum", layanan: [
+        { nomor: ["112"], nama: "Panggilan darurat nasional", ket: "Semua jenis keadaan darurat" },
+      ] },
+      { label: "Bencana dan pencarian", layanan: [
+        { nomor: ["117"], nama: "BNPB", ket: "Penanggulangan bencana" },
+        { nomor: ["115"], nama: "Basarnas", ket: "Pencarian dan pertolongan" },
+      ] },
+      { label: "Kesehatan, polisi, pemadam", layanan: [
+        { nomor: ["118", "119"], nama: "Ambulans", ket: "Layanan gawat darurat medis" },
+        { nomor: ["110"], nama: "Kepolisian", ket: "Laporan dan bantuan polisi" },
+        { nomor: ["113"], nama: "Pemadam kebakaran", ket: "Kebakaran dan penyelamatan" },
+      ] },
     ],
   };
 
@@ -281,19 +286,49 @@
   function buatIsiKontak(dokumen, tutup) {
     const k = buatKerangka(dokumen, "kontak-judul", KONTAK_DARURAT.judul, tutup);
     k.badan.appendChild(el(dokumen, "p", "jendela-catatan t-isi", KONTAK_DARURAT.pengantar));
-    const ul = el(dokumen, "ul", "kontak-daftar");
     const tautan = [];
-    for (const n of KONTAK_DARURAT.nomor) {
-      const li = el(dokumen, "li", "");
-      const a = el(dokumen, "a", "kontak-tautan dapat-ditekan");
-      a.setAttribute("href", "tel:" + n.nomor);
-      a.appendChild(el(dokumen, "span", "kontak-tautan__nomor t-isi-tebal", n.nomor));
-      a.appendChild(el(dokumen, "span", "kontak-tautan__nama t-isi", n.nama));
-      li.appendChild(a);
-      ul.appendChild(li);
+    const tautanTel = (nomor, kelas) => {
+      const a = el(dokumen, "a", kelas + " dapat-ditekan");
+      a.setAttribute("href", "tel:" + nomor);
       tautan.push(a);
+      return a;
+    };
+    const teksLayanan = (s) => {
+      const t = el(dokumen, "span", "kontak-teks");
+      t.appendChild(el(dokumen, "span", "kontak-teks__nama t-isi-tebal", s.nama));
+      t.appendChild(el(dokumen, "span", "kontak-teks__ket t-kecil", s.ket));
+      return t;
+    };
+    for (const kel of KONTAK_DARURAT.kelompok) {
+      const bagian = el(dokumen, "section", "kontak-kelompok");
+      bagian.appendChild(el(dokumen, "h3", "kontak-kelompok__label t-catatan-tebal", kel.label));
+      const ul = el(dokumen, "ul", "kontak-daftar");
+      for (const s of kel.layanan) {
+        const li = el(dokumen, "li", "kontak-baris");
+        if (s.nomor.length === 1) {
+          const a = tautanTel(s.nomor[0], "kontak-tautan");
+          a.appendChild(el(dokumen, "span", "kontak-tautan__nomor t-subjudul", s.nomor[0]));
+          a.appendChild(teksLayanan(s));
+          const ikon = el(dokumen, "span", "kontak-tautan__ikon");
+          ikon.appendChild(buatIkon(dokumen, "telepon", "kontak-ikon"));
+          a.appendChild(ikon);
+          li.appendChild(a);
+        } else {
+          const baris = el(dokumen, "div", "kontak-ganda");
+          baris.appendChild(teksLayanan(s));
+          for (const n of s.nomor) {
+            const a = tautanTel(n, "kontak-nomor");
+            a.setAttribute("aria-label", s.nama + " " + n);
+            a.appendChild(el(dokumen, "span", "t-subjudul", n));
+            baris.appendChild(a);
+          }
+          li.appendChild(baris);
+        }
+        ul.appendChild(li);
+      }
+      bagian.appendChild(ul);
+      k.badan.appendChild(bagian);
     }
-    k.badan.appendChild(ul);
     return { akar: k.akar, fokusan: [k.tombolTutup, k.badan, ...tautan], idJudul: k.idJudul };
   }
 

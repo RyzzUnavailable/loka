@@ -543,7 +543,8 @@ body {
 }
 
 .menu-kaki__tautan:focus-visible,
-.kontak-tautan:focus-visible {
+.kontak-tautan:focus-visible,
+.kontak-nomor:focus-visible {
   outline: 2px solid var(--warna-fokus-cincin);
   outline-offset: -2px;
 }
@@ -609,27 +610,90 @@ body {
   }
 }
 
-/* Kontak Darurat: tiap nomor satu tautan tel: setinggi 48. */
+/* Kontak Darurat (R15): per kelompok, tiap layanan satu baris 64: nomor (kolom 72), nama dan keterangan, ikon. */
+.kontak-kelompok {
+  flex: none;
+}
+
+.kontak-kelompok__label {
+  margin: var(--jarak-8) 0 0;
+  color: var(--warna-teks-redup);
+}
+
 .kontak-daftar {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.kontak-tautan {
-  position: relative;
+.kontak-baris + .kontak-baris {
+  border-top: 1px solid var(--warna-garis-halus);
+}
+
+.kontak-tautan,
+.kontak-ganda {
   display: flex;
   align-items: center;
-  gap: var(--jarak-16);
-  min-height: var(--jarak-48);
+  min-height: var(--jarak-64);
   color: var(--warna-teks-utama);
-  border-top: 1px solid var(--warna-garis-halus);
+}
+
+.kontak-tautan {
   text-decoration: none;
 }
 
+.kontak-ganda {
+  gap: var(--jarak-8);
+}
+
 .kontak-tautan__nomor {
-  min-width: var(--jarak-40);
-  text-decoration: underline;
+  flex: none;
+  width: calc(var(--jarak-64) + var(--jarak-8));
+  font-variant-numeric: tabular-nums;
+}
+
+.kontak-teks {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kontak-teks__ket {
+  color: var(--warna-teks-redup);
+}
+
+/* Kotak ikon 40: 16 dari tepi sheet bersudut 16, jadi sudutnya 0 (16 - 16). */
+.kontak-tautan__ikon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--jarak-40);
+  height: var(--jarak-40);
+  margin-left: var(--jarak-8);
+  background: var(--warna-permukaan-latar);
+}
+
+.kontak-ikon {
+  fill: none;
+  stroke: var(--warna-zaitun-700);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kontak-nomor {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--jarak-56);
+  height: var(--jarak-48);
+  color: var(--warna-teks-utama);
+  border: 1px solid var(--warna-garis-kuat);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
 }
 
 .tombol-hapus-data {

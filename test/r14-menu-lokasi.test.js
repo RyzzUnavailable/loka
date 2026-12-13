@@ -46,9 +46,11 @@ test("R14: berkas logo ada, kecil, masuk ASET_SHELL, dan satu-satunya gambar di 
 test("R14: Kontak Darurat: tujuh tautan tel:, kalimat pengantar, tanpa tautan lain", () => {
   const { akar, fokusan } = Menu.buatIsiKontak(buatDokumenPalsu(), () => {});
   const tautan = akar.cariTag("a");
-  assert.deepEqual(tautan.map((a) => a.atribut.href), ["112", "110", "113", "115", "117", "118", "119"].map((n) => "tel:" + n));
+  assert.deepEqual(tautan.map((a) => a.atribut.href), ["112", "117", "115", "118", "119", "110", "113"].map((n) => "tel:" + n));
   assert.ok(tautan.every((a) => fokusan.includes(a)));
   assert.match(akar.textContent, /Nomor layanan umum\. Bukan kanal peringatan resmi PVMBG\./);
+  assert.deepEqual(akar.cariKelas("kontak-kelompok__label").map((e) => e.textContent), ["Darurat umum", "Bencana dan pencarian", "Kesehatan, polisi, pemadam"]);
+  assert.deepEqual(akar.cariKelas("kontak-nomor").map((a) => a.atribut["aria-label"]), ["Ambulans 118", "Ambulans 119"]);
 });
 
 test("R14: teks baru tanpa em-dash dan tanpa kata terlarang", () => {
