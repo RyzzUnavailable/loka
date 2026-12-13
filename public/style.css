@@ -4256,22 +4256,6 @@ body:not(.gunung-terbuka) .area-peta:not(:has(.sheet-kabar:not([hidden]))) .bar-
   gap: var(--jarak-8);
 }
 
-/* HP: lima chip tidak muat dua sebaris, jadi grid dua kolom (teks boleh dua baris) supaya tingginya tiga baris saja. */
-@media (max-width: 479px) {
-  .kabar-saran {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .kabar-saran__tombol {
-    padding: 0 var(--jarak-8);
-  }
-
-  .kabar-saran__tombol:last-child {
-    grid-column: 1 / -1;
-  }
-}
-
 .kabar-saran[hidden],
 .area-peta.ada-keyboard .kabar-saran {
   display: none;
@@ -4294,6 +4278,24 @@ body:not(.gunung-terbuka) .area-peta:not(:has(.sheet-kabar:not([hidden]))) .bar-
 
 .kabar-saran__tombol:focus-visible {
   outline-offset: -2px;
+}
+
+/* HP: lima chip tidak muat dua sebaris, jadi grid dua kolom (teks boleh dua baris) supaya tingginya tiga baris saja. */
+@media (max-width: 479px) {
+  .kabar-saran {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .kabar-saran__tombol {
+    min-height: var(--jarak-64);
+    padding: 0 var(--jarak-8);
+    border-radius: var(--radius-16);
+  }
+
+  .kabar-saran__tombol:last-child {
+    grid-column: 1 / -1;
+  }
 }
 
 /* Keyboard terbuka: ruang sempit, wadah boleh sampai 8 dari atas, plakat disembunyikan. */
