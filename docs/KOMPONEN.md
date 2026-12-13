@@ -104,6 +104,7 @@ Berkas ada di `public/fonts/` dan dimuat lewat `@font-face` di `public/style.css
 | Ikon aplikasi | `public/ikon/` | Dibuat sendiri oleh `scripts/buat-ikon.js` | Bagian dari karya LOKA |
 | Favicon | `public/favicon.svg` | Berkas SVG di repo ini | Bagian dari karya LOKA |
 | Ikon antarmuka | Path SVG di `public/index.html` dan `public/*.js` | Ditulis langsung di kode, tanpa memasang pustaka ikon | Bagian dari karya LOKA |
+| Ikon GitHub (Octicons `mark-github`, `@primer/octicons` 19.43.0) | `public/ikon/mark-github.svg` | Salinan `build/svg/mark-github-24.svg` dari <https://www.npmjs.com/package/@primer/octicons>, aset statis, bukan dependensi runtime | MIT, teks di `public/ikon/LICENSE-octicons.txt`. Dipakai hanya untuk menaut ke repositori GitHub tim, mengikuti pedoman merek GitHub |
 
 Penanda hak atas karya LOKA mengikuti bagian "Hak kekayaan intelektual" di README.
 

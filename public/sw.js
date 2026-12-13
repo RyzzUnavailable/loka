@@ -19,7 +19,7 @@
 })(typeof self !== "undefined" ? self : globalThis, function () {
   "use strict";
 
-  const VERSI = "56";
+  const VERSI = "57";
   const AWALAN_SHELL = "loka-shell-v";
   const NAMA_SHELL = AWALAN_SHELL + VERSI;
   const NAMA_API = "loka-api";
@@ -78,6 +78,7 @@
     "/ikon/loka.svg",
     "/ikon/loka-192.png",
     "/ikon/loka-512.png",
+    "/ikon/mark-github.svg",
     "/assets/logo-kampus.png",
     "/ikon/loka-512-maskable.png",
     "/ikon/apple-touch-180.png",

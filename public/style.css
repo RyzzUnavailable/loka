@@ -530,8 +530,10 @@ body {
   min-height: var(--jarak-48);
 }
 
-/* Tautan GitHub: tombol ikon 48x48. */
+/* Tautan GitHub: tombol ikon 48x48. Ruang kosong 12 di kiri-kanan ikon ditarik balik, supaya ikon rata
+   dengan teks di bawahnya dan jarak yang terlihat ke logo sama dengan gap baris (16). */
 .menu-kaki__tautan {
+  margin: 0 calc((var(--jarak-24) - var(--jarak-48)) / 2);
   display: flex;
   flex: none;
   align-items: center;
@@ -543,11 +545,11 @@ body {
 }
 
 .menu-kaki__ikon {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  width: var(--jarak-24);
+  height: var(--jarak-24);
+  background-color: currentColor;
+  -webkit-mask: url("/ikon/mark-github.svg") center / contain no-repeat;
+  mask: url("/ikon/mark-github.svg") center / contain no-repeat;
 }
 
 .menu-kaki__tautan:focus-visible,
@@ -582,6 +584,11 @@ body {
   .menu-kaki__logo-wadah {
     forced-color-adjust: none;
     background-color: CanvasText;
+  }
+
+  .menu-kaki__ikon {
+    forced-color-adjust: none;
+    background-color: LinkText;
   }
 }
 
