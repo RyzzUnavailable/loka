@@ -26,11 +26,12 @@ test("R14: kaki menu: tautan GitHub, keterangan pembuat, logo tersembunyi sampai
   assert.match(akar.textContent, /Tim Velography, Politeknik Sinar Mas Berau Coal\. Bukan layanan resmi PVMBG, Badan Geologi, atau Kementerian ESDM\./);
   const logo = akar.cariTag("img")[0];
   assert.equal(logo.alt, "Politeknik Sinar Mas Berau Coal");
-  assert.equal(logo.hidden, true);
+  const wadah = akar.cariKelas("menu-kaki__logo-wadah")[0];
+  assert.equal(wadah.hidden, true);
   logo.picu("error");
   assert.equal(logo.src, "/assets/logo-kampus.svg");
-  logo.parentNode = { removeChild: (a) => logo.wadahAsli.removeChild(a) };
-  logo.wadahAsli = akar.cariKelas("menu-kaki__baris")[0];
+  const baris = akar.cariKelas("menu-kaki__baris")[0];
+  wadah.parentNode = { removeChild: (a) => baris.removeChild(a) };
   logo.picu("error");
   assert.equal(akar.cariTag("img").length, 0, "tanpa placeholder");
 });

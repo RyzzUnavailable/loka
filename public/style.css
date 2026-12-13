@@ -548,19 +548,32 @@ body {
   outline-offset: -2px;
 }
 
-.menu-kaki__logo {
+/* Logo kampus satu warna (putih): digambar ulang zaitun tua lewat mask, tanpa alas. */
+.menu-kaki__logo-wadah {
+  display: block;
   flex: none;
-  width: auto;
   height: var(--jarak-40);
-  padding: 0 var(--jarak-8);
-  /* Logo kampus berwarna putih, jadi diberi alas gelap. Berkasnya tidak diubah. */
-  background: var(--warna-permukaan-gelap);
-  border-radius: var(--radius-8);
-  box-sizing: content-box;
+  background-color: var(--warna-zaitun-700);
+  -webkit-mask: var(--logo-kampus, url("/assets/logo-kampus.png")) center / contain no-repeat;
+  mask: var(--logo-kampus, url("/assets/logo-kampus.png")) center / contain no-repeat;
 }
 
-.menu-kaki__logo[hidden] {
+.menu-kaki__logo-wadah[hidden] {
   display: none;
+}
+
+.menu-kaki__logo {
+  display: block;
+  width: auto;
+  height: var(--jarak-40);
+  opacity: 0;
+}
+
+@media (forced-colors: active) {
+  .menu-kaki__logo-wadah {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
 }
 
 .menu-kaki__teks {

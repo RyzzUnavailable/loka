@@ -121,6 +121,7 @@ const PASANGAN = [
   ["Level 2 (teks di level)", "--warna-teks-di-level-2", "--warna-level-2-latar", TEKS],
   ["Level 3 (teks di level)", "--warna-teks-di-level-3", "--warna-level-3-latar", TEKS],
   ["Level 4 (teks di level)", "--warna-teks-di-level-4", "--warna-level-4-latar", TEKS],
+  ["Logo kampus (mask) di menu", "--warna-zaitun-700", "--warna-permukaan-dasar", TEKS],
   ["Teks dan ikon hapus di krem", "--warna-hapus", "--warna-permukaan-dasar", TEKS],
   ["Teks hapus di zaitun-100 (hover)", "--warna-hapus", "--warna-permukaan-latar", TEKS],
   ["Teks tombol hapus", "--warna-teks-di-hapus", "--warna-hapus", TEKS],

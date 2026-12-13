@@ -244,18 +244,25 @@
     tautan.setAttribute("data-tip", KAKI_MENU.github);
     tautan.appendChild(buatIkon(dokumen, "kode"));
     baris.appendChild(tautan);
+    // Logo asli berwarna putih. Wadahnya mewarnai ulang lewat CSS mask; <img> tembus pandang di dalamnya memberi
+    // ukuran (rasio asli) dan teks alt. Berkasnya tidak diubah.
+    const wadah = el(dokumen, "span", "menu-kaki__logo-wadah");
+    wadah.hidden = true;
     const logo = dokumen.createElement("img");
     logo.className = "menu-kaki__logo";
     logo.alt = KAKI_MENU.altLogo;
-    logo.hidden = true;
     let ke = 0;
-    logo.addEventListener("load", () => { logo.hidden = false; });
+    logo.addEventListener("load", () => {
+      if (wadah.style) wadah.style.setProperty("--logo-kampus", 'url("' + KAKI_MENU.berkasLogo[ke] + '")');
+      wadah.hidden = false;
+    });
     logo.addEventListener("error", () => {
       if (++ke < KAKI_MENU.berkasLogo.length) logo.src = KAKI_MENU.berkasLogo[ke];
-      else if (logo.parentNode) logo.parentNode.removeChild(logo);
+      else if (wadah.parentNode) wadah.parentNode.removeChild(wadah);
     });
     logo.src = KAKI_MENU.berkasLogo[0];
-    baris.appendChild(logo);
+    wadah.appendChild(logo);
+    baris.appendChild(wadah);
     akar.appendChild(baris);
     akar.appendChild(el(dokumen, "p", "menu-kaki__teks t-catatan", KAKI_MENU.keterangan));
     return { akar, fokusan: [tautan] };
