@@ -74,6 +74,19 @@
     scrimSheet: document.getElementById("sheet-scrim"),
     // Bar fitur (8.6): ketuk Kata Siapa atau Pijak membuka sheet Segera.
     sheetSegera: document.getElementById("sheet-segera"),
+    // Kata Siapa (K3): sheet bawah di HP, panel kiri di PC. Isi dibuat kata-siapa.js; teks pengguna tidak keluar dari modul itu.
+    sheetKataSiapa: document.getElementById("sheet-kata-siapa"),
+    buatIsiKataSiapa: (tutup) =>
+      window.KataSiapa.buatIsi(document, {
+        tutup,
+        ambilDaftar: () => titikGunung.map((t) => t.gunung),
+        ambilKonteks: () => konteksSheet(),
+        // Tutup panel dulu (sorotan kembali ke MDPL), lalu buka gunung itu lewat jalur pilih yang sama dengan daftar.
+        lihatDiPeta: (g) => {
+          kendaliMenu.tutupSheet(false);
+          pilihDariDaftar(g);
+        },
+      }),
     // Pengaturan Kinerja peta (tier.js): simpan lalu muat ulang, karena peta membaca tier sekali saat mulai.
     pengaturanKinerja: window.LokaTier ? { ambil: () => window.LokaTier.pilihan(), ubah: (v) => { window.LokaTier.simpan(v); window.location.reload(); } } : undefined,
     // Versi aplikasi dari package.json lewat server. Gagal atau offline: baris versi tidak tampil.
@@ -885,6 +898,7 @@
     panel.setData(hasil.gunung); // daftar dari data yang sama dengan marker, tanpa panggilan API baru
     panelHp.setData(hasil.gunung); // daftar pencarian HP: data yang sama
     pilihUlangSetelahDataBaru(kunciLama);
+    kendaliMenu.segarkanKataSiapa();
     sesuaikanTampilan(hasil);
 
     // Isi chip dan popover diganti, elemennya tetap (fokus dan aria-expanded tidak hilang).
@@ -945,6 +959,7 @@
 
   // Isi Detail yang sedang terbuka dibangun ulang dengan laporan terbaru.
   function segarkanDetailTerbuka() {
+    kendaliMenu.segarkanKataSiapa();
     if (!terpilih) return;
     if (panel.detailTerbuka()) panel.perbaruiDetail(terpilih.gunung);
     else if (kendaliSheet.terbuka() && kendaliSheet.gunungAktif()) {
@@ -1054,7 +1069,7 @@
     dariRiwayat = true;
     try {
       if (id === "mdpl") kendaliMenu.tutupSheet(false);
-      else if (segmen) kendaliMenu.bukaSheetSegera(id, segmen);
+      else if (segmen) kendaliMenu.bukaFitur(id, segmen);
     } finally {
       dariRiwayat = false;
     }

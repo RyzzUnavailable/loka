@@ -3554,6 +3554,22 @@ body {
   [data-tier="hemat"] .sheet-lisensi {
     animation: muncul var(--gerak-isi) var(--kurva-standar);
   }
+
+  /* Kata Siapa (K3) sebagai panel kiri: tempat dan lebar kartu daftar gunung (x 24, y 88, lebar 400), sampai 16 di atas
+     strip. Kartu daftar menyingkir selama panel ini terbuka (hanya tampilan; keadaannya tidak diubah). */
+  .sheet-kabar {
+    top: calc(var(--tepi-atas) + var(--jarak-48) + var(--jarak-16));
+    right: auto;
+    bottom: var(--jarak-16);
+    left: var(--tepi-kiri);
+    width: var(--lebar-panel);
+    max-height: none;
+    margin: 0;
+  }
+
+  .area-peta:has(.sheet-kabar:not([hidden])) .panel-gunung {
+    visibility: hidden;
+  }
 }
 
 /* Rekomendasi resmi (MDPL M2): teks laporan apa adanya, baris baru dipertahankan, tidak dipotong.
@@ -3963,4 +3979,163 @@ body {
   /* Sudut dalam = sudut luar (16) - padding (24) tidak mungkin, jadi tombol memakai sudut 16 sendiri. */
   border-radius: var(--radius-16);
   margin-top: var(--jarak-8);
+}
+
+/* ===== Kata Siapa (K3) =====
+   Memakai komponen yang ada: .sheet (wadah, radius 16, padding 16), .sheet-kepala dan .sheet-tutup (kepala), papan status,
+   bagian rekomendasi, .tombol-tegas dan .tombol-sekunder. Radius dalam = radius luar - padding = 0, jadi kolom isian dan
+   kartu bersudut 0 seperti tombol dan papan status. HP: sheet bawah (selebar bar, 8 di atas bar). Tablet: kiri bawah
+   seperti .sheet. PC: panel kiri, sejajar kartu daftar gunung (kartu itu disembunyikan selama Kata Siapa terbuka). */
+@media (max-width: 767.98px) {
+  .sheet-kabar {
+    left: var(--tepi-kiri);
+    right: var(--tepi-kanan);
+    bottom: calc(var(--jarak-tepi) + var(--tinggi-menu-fitur) + var(--jarak-8));
+    max-width: var(--lebar-panel);
+    /* Atas dibatasi di bawah plakat (tepi atas + 48 + 16); bawah sama dengan sheet Segera. */
+    max-height: calc(100% - var(--tepi-atas) - var(--jarak-48) - var(--jarak-16) - var(--jarak-tepi) - var(--tinggi-menu-fitur) - var(--jarak-8));
+  }
+
+  /* Pita offline di atas bar: sheet naik di atasnya (pita + 8), seperti sheet gunung. */
+  .ada-pita .sheet-kabar {
+    bottom: calc(var(--jarak-tepi) + var(--tinggi-menu-fitur) + var(--jarak-8) + var(--tinggi-pita, 48px) + var(--jarak-8));
+    max-height: calc(100% - var(--tepi-atas) - var(--jarak-48) - var(--jarak-16) - var(--jarak-tepi) - var(--tinggi-menu-fitur) - var(--jarak-8) - var(--tinggi-pita, 48px) - var(--jarak-8));
+  }
+}
+
+/* Tablet (768 sampai 1023): bar fitur ada di tengah bawah, jadi sheet duduk 8 di atasnya (24 + 64 + 8), rata kiri 24.
+   Dengan begitu segmen fitur tetap terlihat dan fokus kembali ke segmen yang tidak tertutup. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .sheet-kabar {
+    left: var(--tepi-kiri);
+    bottom: calc(var(--jarak-tepi) + var(--tinggi-menu-fitur) + var(--jarak-8));
+    max-height: calc(100% - var(--tepi-atas) - var(--jarak-48) - var(--jarak-16) - var(--jarak-tepi) - var(--tinggi-menu-fitur) - var(--jarak-8));
+  }
+
+  .ada-pita .sheet-kabar {
+    bottom: calc(var(--jarak-tepi) + var(--tinggi-menu-fitur) + var(--jarak-8) + var(--tinggi-pita, 48px) + var(--jarak-8));
+    max-height: calc(100% - var(--tepi-atas) - var(--jarak-48) - var(--jarak-16) - var(--jarak-tepi) - var(--tinggi-menu-fitur) - var(--jarak-8) - var(--tinggi-pita, 48px) - var(--jarak-8));
+  }
+}
+
+.kabar-badan {
+  gap: var(--jarak-8);
+}
+
+.kabar-tagline {
+  margin: 0;
+  color: var(--warna-teks-redup);
+}
+
+.kabar-label {
+  margin-top: var(--jarak-8);
+  color: var(--warna-teks-utama);
+}
+
+/* Kolom banyak baris: garis 1px zaitun-300 seperti tombol sekunder, tinggi minimal 128 (4 baris), huruf 16 supaya
+   iOS tidak memperbesar halaman saat difokus. */
+.kabar-kolom {
+  display: block;
+  box-sizing: border-box;
+  flex: none;
+  width: 100%;
+  min-height: calc(var(--jarak-48) * 2 + var(--jarak-32));
+  margin: 0;
+  padding: var(--jarak-8) var(--jarak-16);
+  background: var(--warna-permukaan-dasar);
+  color: var(--warna-teks-utama);
+  border: 1px solid var(--warna-garis-kuat);
+  border-radius: 0;
+  font-family: var(--font-teks);
+  resize: vertical;
+}
+
+.kabar-kolom::placeholder {
+  color: var(--warna-teks-redup);
+  opacity: 1;
+}
+
+.kabar-kolom:focus-visible {
+  outline: 2px solid var(--warna-fokus-cincin);
+  outline-offset: 2px;
+}
+
+/* Baris aksi: Cek kabar mengisi sisa, Hapus isi di kanan. Dua-duanya 48. */
+.kabar-aksi {
+  display: flex;
+  flex: none;
+  gap: var(--jarak-8);
+  margin-top: var(--jarak-8);
+}
+
+.kabar-aksi .tombol-tegas {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.kabar-aksi .tombol-sekunder {
+  flex: none;
+}
+
+.kabar-hasil {
+  flex: none;
+  margin-top: var(--jarak-16);
+}
+
+.kabar-hasil__judul {
+  margin: 0;
+  color: var(--warna-teks-utama);
+}
+
+.kabar-hasil__judul:focus-visible {
+  outline: 2px solid var(--warna-fokus-cincin);
+  outline-offset: 2px;
+}
+
+.kabar-pesan {
+  margin: var(--jarak-8) 0 0;
+  color: var(--warna-teks-utama);
+  text-wrap: pretty;
+}
+
+.kabar-pesan--catatan,
+.kabar-pesan--lama {
+  color: var(--warna-teks-redup);
+}
+
+.kabar-daftar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jarak-24);
+  margin: var(--jarak-16) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kabar-kartu {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kabar-kartu__nama,
+.kabar-kartu__wilayah {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.kabar-kartu__wilayah {
+  color: var(--warna-teks-redup);
+}
+
+.kabar-kartu__peta {
+  margin-top: var(--jarak-16);
+}
+
+@media (max-height: 479px) and (orientation: landscape) and (max-width: 1023.98px) {
+  .sheet-kabar {
+    bottom: var(--jarak-8);
+    max-height: calc(100% - var(--tepi-atas) - var(--jarak-48) - var(--jarak-8) - var(--jarak-8));
+  }
 }

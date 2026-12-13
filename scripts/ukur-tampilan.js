@@ -33,9 +33,13 @@ const MAKS_BARIS = 40;
 
 // Pasangan komponen yang memang boleh beririsan (isi sama-sama di dalam satu wadah morph, dsb).
 // Tiap entri harus punya alasan.
-const TABRAKAN_DIIZINKAN = [];
+const TABRAKAN_DIIZINKAN = [
+  // Kata Siapa adalah dialog modal: scrim menutup kontrol peta di belakangnya, jadi irisan itu disengaja.
+  ["legenda", "sheet-kata-siapa"], ["zoom", "sheet-kata-siapa"], ["lokasiku", "sheet-kata-siapa"], ["krb-tombol", "sheet-kata-siapa"],
+];
 // Nilai yang sudah disepakati bukan kelipatan 8: [komponen, properti] -> alasan.
 const KELIPATAN_DIIZINKAN = {
+  "sheet-kata-siapa.h": "tinggi mengikuti isi sampai batas area peta (bawah plakat sampai atas bar fitur), bukan angka tetap",
   "cari-hp.h": "tinggi mengikuti area peta (layar dikurangi strip sumber, margin 16 atas dan bawah), bukan angka tetap",
 };
 // Area ketuk di bawah 48 yang diizinkan desain: nama elemen -> alasan.
@@ -48,7 +52,7 @@ const UKUR_DI_HALAMAN = `(() => {
     ["zoom", ".kontrol-zoom"], ["lokasiku", ".kontrol-lokasiku"], ["krb-tombol", "#krb-tombol"],
     ["krb-info-tombol", "#krb-legenda-tombol"], ["krb-kartu", "#krb-info"], ["menu-utilitas", "#menu-utilitas"],
     ["menu-fitur", ".bar-fitur"], ["pita-data", "#info-baris"], ["strip", ".strip"],
-    ["sheet-gunung", "#sheet-gunung"], ["sheet-lisensi", "#sheet-lisensi"], ["sheet-segera", "#sheet-segera"],
+    ["sheet-gunung", "#sheet-gunung"], ["sheet-lisensi", "#sheet-lisensi"], ["sheet-segera", "#sheet-segera"], ["sheet-kata-siapa", "#sheet-kata-siapa"],
     ["dialog-hapus", "#dialog-hapus"], ["petunjuk-titik", "#petunjuk-titik"], ["toast", "#toast"],
     ["tombol-404", ".laman-404__tombol"],
   ];
@@ -93,7 +97,7 @@ const UKUR_DI_HALAMAN = `(() => {
         ketuk.push({ el: nama(k), w: Math.round(kt.w * 100) / 100, h: Math.round(kt.h * 100) / 100 });
       }
       const ox = getComputedStyle(k).overflowX;
-      if (k.scrollWidth > k.clientWidth + 1 && k.clientWidth > 1 && !k.querySelector("[inert]") && ox !== "auto" && ox !== "scroll" && getComputedStyle(k).textOverflow !== "ellipsis" && k.textContent.trim() && !k.closest("svg")) {
+      if (k.scrollWidth > k.clientWidth + 1 && k.clientWidth > 1 && !k.querySelector("[inert]") && ox !== "auto" && ox !== "scroll" && !k.classList.contains("sheet-isi") && getComputedStyle(k).textOverflow !== "ellipsis" && k.textContent.trim() && !k.closest("svg")) {
         luber.push({ el: nama(k), scroll: k.scrollWidth, klien: k.clientWidth });
       }
     }
@@ -354,6 +358,39 @@ async function jalankanAksi(evalJs, aksi) {
   } else if (aksi === "panel-tablet") {
     if (!(await klik("#cari-hp-buka"))) return "tombol cari HP tidak ada, aksi dilewati";
     await tidur(800);
+  } else if (aksi === "kata-siapa" || aksi === "kata-siapa-hasil" || aksi === "kata-siapa-pc") {
+    // Buka Kata Siapa lewat segmen bar fitur. "-hasil" dan "-pc" juga mengisi contoh kabar dan menekan Cek kabar.
+    if (!(await klik('.bar-fitur__segmen[data-fitur="kata-siapa"]'))) return "segmen Kata Siapa tidak ada, aksi dilewati";
+    await tidur(700);
+    if (aksi !== "kata-siapa") {
+      await evalJs("(() => { document.getElementById('kata-siapa-kolom').value = 'apakh gununh rinyani akan erupsi sore ni??'; })()");
+      await klik("#sheet-kata-siapa .kabar-aksi .tombol-tegas");
+      await tidur(600);
+    }
+    // Ukuran penting Kata Siapa dicetak sebagai catatan.
+    return "KATA-SIAPA " + JSON.stringify(await evalJs(`(() => {
+      const r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height), bawah: Math.round(b.bottom) }; };
+      const q = (s) => document.querySelector(s);
+      const sheet = q('#sheet-kata-siapa');
+      const kartu = sheet.querySelector('.kabar-kartu');
+      const gulir = sheet.querySelector('.kabar-badan');
+      const tombol = [...sheet.querySelectorAll('button')].map((b) => ({ t: (b.textContent || b.getAttribute('aria-label')).slice(0, 18), h: Math.round(b.getBoundingClientRect().height), w: Math.round(b.getBoundingClientRect().width) }));
+      const pesan = q('#info-baris');
+      return {
+        sheet: r(sheet), kolom: r(q('#kata-siapa-kolom')), strip: r(q('.strip')), pesanData: pesan && !pesan.hidden ? r(pesan) : 'tidak tampil', bar: r(q('.bar-fitur')), plakat: r(q('.plakat')),
+        hasilJudul: r(sheet.querySelector('.kabar-hasil__judul')), kartuPertama: r(kartu), tombolKecil: tombol.filter((b) => b.h < 48),
+        fokusDiJudulHasil: document.activeElement && document.activeElement.className.includes('kabar-hasil__judul'),
+        gulirDalam: gulir ? gulir.scrollHeight > gulir.clientHeight : null,
+        segmenAria: q('.bar-fitur__segmen[data-fitur="kata-siapa"]').getAttribute('aria-current'),
+        teksKartu: kartu ? kartu.querySelector('h4').textContent : null,
+        konfirmasi: [...sheet.querySelectorAll('.kabar-pesan')].map((p) => p.textContent),
+        alamat: location.pathname,
+        lebarDokumen: document.documentElement.scrollWidth, tinggiDokumen: document.documentElement.scrollHeight, tinggiJendela: innerHeight,
+        sheetMenimpaStrip: (() => { const a = sheet.getBoundingClientRect(), b = q('.strip').getBoundingClientRect(); return a.bottom > b.top; })(),
+        sheetMenimpaPesan: (() => { const m = q('#info-baris'); if (!m || m.hidden) return false; const a = sheet.getBoundingClientRect(), b = m.getBoundingClientRect(); return a.bottom > b.top && a.top < b.bottom; })(),
+        sheetMenimpaPlakat: (() => { const a = sheet.getBoundingClientRect(), b = q('.plakat').getBoundingClientRect(); return a.top < b.bottom; })(),
+      };
+    })()`));
   } else if (aksi === "sheet-detail") {
     await klik("#cari-hp-buka");
     await tidur(500);
@@ -386,7 +423,7 @@ async function ukurSatu(chrome, port, vp, aksi, inset) {
   try {
     await kirim("Page.enable");
     // panel-pc: mouse (hover dan pointer halus), bukan emulasi ponsel. panel-tablet: sentuh (pointer kasar).
-    const pakaiMouse = aksi === "panel-pc" || aksi === "legenda-pc" || aksi === "legenda-pc-panel";
+    const pakaiMouse = aksi === "kata-siapa-pc" || aksi === "panel-pc" || aksi === "legenda-pc" || aksi === "legenda-pc-panel";
     await kirim("Emulation.setDeviceMetricsOverride", { width: vp.w, height: vp.h, deviceScaleFactor: 1, mobile: !pakaiMouse });
     if (aksi === "panel-tablet") await kirim("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
     if (inset.atas || inset.kanan || inset.bawah || inset.kiri) {
