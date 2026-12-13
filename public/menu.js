@@ -281,7 +281,12 @@
   }
 
   // "Hapus data saya" di dalam sheet (Pengaturan dan Privasi). hapus(tombol) membuka dialog konfirmasi.
-  const tombolHapusData = (dokumen, hapus) => buatTombol(dokumen, "tombol-sekunder tombol-hapus-data", "Hapus data saya", hapus);
+  const tombolHapusData = (dokumen, hapus) => {
+    const b = buatTombol(dokumen, "tombol-sekunder tombol-hapus-data", "", hapus);
+    b.appendChild(buatIkon(dokumen, "hapus", "tombol-hapus-data__ikon"));
+    b.appendChild(el(dokumen, "span", "", "Hapus data saya"));
+    return b;
+  };
 
   function buatIsiKontak(dokumen, tutup) {
     const k = buatKerangka(dokumen, "kontak-judul", KONTAK_DARURAT.judul, tutup);

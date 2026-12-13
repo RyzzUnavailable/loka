@@ -696,9 +696,30 @@ body {
   text-decoration: none;
 }
 
+/* Tombol destruktif (R15): garis, teks, dan ikon --warna-hapus; hover dan tekan merah 12% seperti tombol tong sampah. */
 .tombol-hapus-data {
   flex: none;
   color: var(--warna-hapus);
+  border-color: var(--warna-hapus);
+}
+
+.tombol-hapus-data:is(:hover, :active) {
+  background-color: var(--warna-hapus-tekan);
+}
+
+/* Lapisan hover dan tekan zaitun dimatikan supaya dasarnya tetap merah 12%. */
+.tombol-hapus-data.dapat-ditekan::before,
+.tombol-hapus-data.dapat-ditekan::after {
+  content: none;
+}
+
+.tombol-hapus-data__ikon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .tentang-hukum {
