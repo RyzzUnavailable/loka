@@ -81,7 +81,7 @@ test("U14-3: pita data atas strip memuat tombol Muat ulang; pita melayang tidak 
 
 test("U14-4: menu fitur HP: kapsul 56, segmen 40, sudut 28 dan 20, lebar 320, latar diredupkan lewat ::before (teks tetap)", () => {
   const b = isi(hp, ".bar-fitur");
-  assert.match(b, /height:\s*var\(--jarak-56\)/);
+  assert.match(b, /height:\s*var\(--tinggi-menu-fitur\)/);
   assert.match(b, /max-width:\s*320px/);
   assert.match(b, /border-radius:\s*var\(--radius-28\)/);
   assert.match(isi(hp, ".bar-fitur__segmen"), /height:\s*var\(--jarak-40\)/);
@@ -98,7 +98,7 @@ test("U14-4: menu fitur HP: kapsul 56, segmen 40, sudut 28 dan 20, lebar 320, la
   assert.doesNotMatch(b, /opacity/);
   assert.doesNotMatch(isi(hp, ".bar-fitur__segmen"), /opacity/);
   // PC tidak berubah: aturan dasar tetap 64 dan sudut 32.
-  assert.match(isi(css, ".bar-fitur"), /height:\s*var\(--jarak-64\)/);
+  assert.match(isi(css, ".bar-fitur"), /height:\s*var\(--tinggi-menu-fitur\)/);
 });
 
 test("U14-4: app.js membuat menu fitur penuh saat disentuh dan redup lagi setelah 3 detik", () => {

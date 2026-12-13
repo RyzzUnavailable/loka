@@ -79,7 +79,7 @@ test("bar fitur CSS: 64 tinggi, padding 8, sudut 32, latar gelap, lebar ikut tep
   const bar = aturan(".bar-fitur");
   assert.match(bar, /position:\s*absolute/);
   for (const sisi of ["left", "right", "bottom"]) assert.match(bar, new RegExp(`${sisi}:\\s*var\\(--jarak-tepi\\)`));
-  assert.match(bar, /height:\s*var\(--jarak-64\)/);
+  assert.match(bar, /height:\s*var\(--tinggi-menu-fitur\)/);
   assert.match(bar, /padding:\s*var\(--jarak-8\)/);
   assert.match(bar, /border-radius:\s*var\(--radius-32\)/);
   assert.match(bar, /max-width:\s*var\(--lebar-panel\)/);
@@ -132,7 +132,7 @@ test("sheet Segera CSS: selebar bar, 8 di atas bar, sudut 24, bayangan per tier,
   const s = aturan(".sheet-segera");
   assert.match(s, /left:\s*var\(--jarak-tepi\)/);
   assert.match(s, /right:\s*var\(--jarak-tepi\)/);
-  assert.match(s, /bottom:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-64\) \+ var\(--jarak-8\)\)/, "16 + 64 + 8");
+  assert.match(s, /bottom:\s*calc\(var\(--jarak-tepi\) \+ var\(--tinggi-menu-fitur\) \+ var\(--jarak-8\)\)/, "16 + 64 + 8");
   assert.match(s, /max-width:\s*var\(--lebar-panel\)/);
   assert.match(s, /border-radius:\s*var\(--radius-wadah\)/);
   assert.match(aturan('[data-tier="penuh"] .sheet-segera'), /var\(--bayang-2\)/);

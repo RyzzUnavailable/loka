@@ -865,7 +865,7 @@ body {
   position: absolute;
   top: calc(var(--jarak-tepi) + var(--jarak-48) + var(--jarak-48) + var(--jarak-8) + var(--jarak-48) + var(--jarak-8));
   right: var(--jarak-tepi);
-  bottom: calc(var(--jarak-tepi) + var(--jarak-64) + var(--jarak-8) + var(--jarak-8));
+  bottom: calc(var(--jarak-tepi) + var(--tinggi-menu-fitur) + var(--jarak-8) + var(--jarak-8));
   z-index: var(--z-atas);
   width: var(--jarak-48);
   pointer-events: none;
@@ -874,7 +874,7 @@ body {
 /* Wadah membentang sampai 8 di atas bar fitur (U7): batas tinggi kartu info tidak lebih rendah dari itu,
    jadi kartu tidak pernah tertimpa bar atau strip. Wadah tidak menangkap ketukan, hanya tombol dan kartu. */
 .ada-pita .kontrol-krb {
-  bottom: calc(var(--jarak-tepi) + var(--jarak-64) + var(--jarak-8) + var(--tinggi-pita, 48px) + var(--jarak-8) + var(--jarak-8));
+  bottom: calc(var(--jarak-tepi) + var(--tinggi-menu-fitur) + var(--jarak-8) + var(--tinggi-pita, 48px) + var(--jarak-8) + var(--jarak-8));
 }
 
 .kontrol-krb[hidden],
@@ -1451,7 +1451,7 @@ body {
   bottom: var(--jarak-tepi);
   z-index: var(--z-bar);
   display: flex;
-  height: var(--jarak-64);
+  height: var(--tinggi-menu-fitur);
   max-width: var(--lebar-panel);
   margin: 0 auto;
   padding: var(--jarak-8);
@@ -1512,7 +1512,7 @@ body {
 .sheet-segera {
   left: var(--jarak-tepi);
   right: var(--jarak-tepi);
-  bottom: calc(var(--jarak-tepi) + var(--jarak-64) + var(--jarak-8));
+  bottom: calc(var(--jarak-tepi) + var(--tinggi-menu-fitur) + var(--jarak-8));
   max-width: var(--lebar-panel);
   border-radius: var(--radius-wadah);
   box-shadow: var(--bayang-1);
@@ -1608,7 +1608,7 @@ body {
   position: absolute;
   left: var(--jarak-tepi);
   right: var(--jarak-tepi);
-  bottom: calc(var(--jarak-tepi) + var(--jarak-64) + var(--jarak-8));
+  bottom: calc(var(--jarak-tepi) + var(--tinggi-menu-fitur) + var(--jarak-8));
   display: flex;
   flex-direction: column;
   max-width: var(--lebar-panel);
@@ -2229,7 +2229,7 @@ body {
      kontras terburuk (peta putih) sekitar 4,6:1. Disentuh, di-hover, atau fokus: latar penuh, lalu kembali redup
      3 detik setelah interaksi terakhir (app.js memasang data-aktif). Yang dianimasikan hanya opacity. */
   .bar-fitur {
-    height: var(--jarak-56);
+    height: var(--tinggi-menu-fitur);
     max-width: 320px;
     background: transparent;
     border-radius: var(--radius-28);
@@ -2380,7 +2380,7 @@ body {
   position: absolute;
   left: var(--jarak-tepi);
   right: var(--jarak-tepi);
-  bottom: calc(var(--jarak-tepi) + var(--jarak-64) + var(--jarak-8));
+  bottom: calc(var(--jarak-tepi) + var(--tinggi-menu-fitur) + var(--jarak-8));
   z-index: var(--z-bar);
   display: flex;
   align-items: center;
@@ -2429,7 +2429,7 @@ body {
 
 /* Pita aktif: sheet naik di atas pita (pita 48 + 8). */
 .ada-pita .sheet-gunung__lapis {
-  bottom: calc(var(--jarak-tepi) + var(--jarak-64) + var(--jarak-8) + var(--tinggi-pita, 48px) + var(--jarak-8));
+  bottom: calc(var(--jarak-tepi) + var(--tinggi-menu-fitur) + var(--jarak-8) + var(--tinggi-pita, 48px) + var(--jarak-8));
 }
 
 /* Bar, legenda, zoom, dan pita yang disembunyikan di layar pendek: transform + opacity, lalu

@@ -162,7 +162,7 @@ test("sheet penuh: bagian DATA punya tinggi minimum 120 dan lapisan penuh menggu
 
 test("sheet bergeser naik 56 di atas pita (pita 48 + 8), tinggi pita dari --tinggi-pita", () => {
   const a = aturan(".ada-pita .sheet-gunung__lapis", css);
-  assert.match(a, /calc\(var\(--jarak-tepi\) \+ var\(--jarak-64\) \+ var\(--jarak-8\) \+ var\(--tinggi-pita, 48px\) \+ var\(--jarak-8\)\)/);
+  assert.match(a, /calc\(var\(--jarak-tepi\) \+ var\(--tinggi-menu-fitur\) \+ var\(--jarak-8\) \+ var\(--tinggi-pita, 48px\) \+ var\(--jarak-8\)\)/);
   const pita = aturan(".pita-data", css);
   assert.match(pita, /min-height:\s*var\(--jarak-48\)/);
   assert.match(pita, /background:\s*var\(--warna-zaitun-800\)/);
@@ -482,7 +482,7 @@ test("U7 landscape: tidak menyembunyikan strip sumber dan tidak mengubah teks wa
 
 test("U7 KRB: kartu dibatasi sampai 8 di atas bar dan digulir di dalamnya, tidak menangkap ketukan di wadah", () => {
   const wadah = aturan(".kontrol-krb", css);
-  assert.match(wadah, /bottom:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-64\) \+ var\(--jarak-8\) \+ var\(--jarak-8\)\)/);
+  assert.match(wadah, /bottom:\s*calc\(var\(--jarak-tepi\) \+ var\(--tinggi-menu-fitur\) \+ var\(--jarak-8\) \+ var\(--jarak-8\)\)/);
   assert.match(wadah, /pointer-events:\s*none/);
   assert.match(aturan(".kontrol-krb__tombol", css), /pointer-events:\s*auto/);
   const kartu = aturan(".kontrol-krb__info", css);

@@ -523,7 +523,7 @@ test("sheet gunung CSS (8.8): ringkas 8 di atas bar, penuh dari bawah legenda, s
   assert.match(cssTanpaKomentar, /\.sheet-gunung\[hidden\],\s*\.sheet-gunung__lapis\[hidden\]\s*\{\s*display:\s*none/);
 
   const lapis = aturan(".sheet-gunung__lapis");
-  assert.match(lapis, /bottom:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-64\) \+ var\(--jarak-8\)\)/, "8 di atas bar 64");
+  assert.match(lapis, /bottom:\s*calc\(var\(--jarak-tepi\) \+ var\(--tinggi-menu-fitur\) \+ var\(--jarak-8\)\)/, "8 di atas bar 64");
   assert.match(lapis, /left:\s*var\(--jarak-tepi\);\s*right:\s*var\(--jarak-tepi\)/);
   assert.match(lapis, /max-width:\s*var\(--lebar-panel\)/, "768+: 400 di tengah, sejajar bar (9.9)");
   assert.match(lapis, /padding:\s*var\(--jarak-16\)/);
