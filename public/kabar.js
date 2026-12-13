@@ -66,7 +66,12 @@
   //   lamongan (nama kabupaten di Jawa Timur).
   // Aturan: cocok hanya kalau didahului awalan gunung (gunung, gn, g, mt, mount) dan tidak pernah
   // dikoreksi lewat toleransi salah ketik.
-  const NAMA_AMBIGU = new Set(["ibu", "iya", "ruang", "gede", "salak", "guntur", "agung", "ambang", "talang", "slamet", "lamongan"]);
+  // Tambahan: awu (abu, bahasa Jawa), kaba (kabar, bahasa Minang), colo (nama tempat). Kerinci tidak ambigu.
+  const NAMA_AMBIGU = new Set(["ibu", "iya", "ruang", "gede", "salak", "guntur", "agung", "ambang", "talang", "slamet", "lamongan", "awu", "kaba", "colo"]);
+
+  // Kata nama yang tidak boleh jadi alias: hanya nama penuh yang cocok.
+  // "banda" juga nama laut dan kepulauan, jadi bukan alias dari Banda Api.
+  const TANPA_ALIAS = new Set(["banda"]);
 
   // Kata yang menandai kalimat berbau masa depan atau prediksi. Salah ketik 1 huruf diterima untuk
   // kata sepanjang 5 huruf atau lebih; yang lebih pendek ditulis eksplisit termasuk variasi umumnya.
@@ -139,7 +144,7 @@
     for (const nama of indeks) {
       if (nama.token.length < 2) continue;
       for (const kata of new Set(nama.token)) {
-        if (kata.length < PANJANG_ALIAS || !/^[a-z]+$/.test(kata) || KATA_UMUM.has(kata) || NAMA_AMBIGU.has(kata) || AWALAN.includes(kata)) continue;
+        if (kata.length < PANJANG_ALIAS || !/^[a-z]+$/.test(kata) || KATA_UMUM.has(kata) || NAMA_AMBIGU.has(kata) || TANPA_ALIAS.has(kata) || AWALAN.includes(kata)) continue;
         if (!alias.has(kata)) alias.set(kata, []);
         alias.get(kata).push(nama);
       }
@@ -285,5 +290,5 @@
   // Isi {nama} pada kalimat konfirmasi dengan nama dari data (tanpa awalan "Gunung").
   const teksMirip = (nama) => TEKS_KABAR.mirip.replace("{nama}", () => tanpaAwalan(nama));
 
-  return { TEKS_KABAR, AWALAN, KATA_UMUM, NAMA_AMBIGU, BATAS_TEKS, BATAS_HASIL, normalisasi, jarakEdit, cariGunung, urutkanTerdekat, gunungTertinggi, teksMirip };
+  return { TEKS_KABAR, AWALAN, KATA_UMUM, NAMA_AMBIGU, TANPA_ALIAS, BATAS_TEKS, BATAS_HASIL, normalisasi, jarakEdit, cariGunung, urutkanTerdekat, gunungTertinggi, teksMirip };
 });

@@ -324,7 +324,7 @@ test("alias: seluruh nama di data, tiap alias menunjuk gunung yang benar dan mak
     const token = Kabar.normalisasi(g.nama.replace(/^gunung\s+/i, "")).split(" ");
     if (token.length < 2) continue;
     for (const kata of token) {
-      if (kata.length < 5 || Kabar.KATA_UMUM.has(kata) || Kabar.NAMA_AMBIGU.has(kata)) continue;
+      if (kata.length < 5 || Kabar.KATA_UMUM.has(kata) || Kabar.NAMA_AMBIGU.has(kata) || Kabar.TANPA_ALIAS.has(kata)) continue;
       const r = Kabar.cariGunung(kata, DAFTAR);
       assert.ok(r.gunung.some((h) => h.gunung === g), `${kata} harus menunjuk ${g.nama}`);
       assert.ok(r.gunung.length <= Kabar.BATAS_HASIL);
@@ -351,4 +351,24 @@ test("TEKS_KABAR.miripBanyak: kalimat persis, tanpa kata terlarang dan em-dash",
   assert.equal(Kabar.TEKS_KABAR.miripBanyak, "Maksudmu salah satu dari ini?");
   assert.doesNotMatch(Kabar.TEKS_KABAR.miripBanyak, /\b(aman|bahaya|dibuka|ditutup|hoaks|hoax|palsu|asli)\b/i);
   assert.ok(!Kabar.TEKS_KABAR.miripBanyak.includes("\u2014"));
+});
+
+test("nama ambigu Awu, Kaba, Colo: wajib berawalan, tanpa koreksi", () => {
+  const sample = ["Awu", "Kaba", "Colo", "Kerinci", "Banda Api"].map((n, i) => ({ nama: n, level: 1, lat: -3 + i * 0.1, lon: 100 + i * 0.1 }));
+  for (const a of ["awu", "kaba", "colo"]) {
+    assert.ok(Kabar.NAMA_AMBIGU.has(a), a);
+    assert.equal(Kabar.cariGunung(`kata ${a} itu`, sample).gunung.length, 0, a + " tanpa awalan");
+    assert.equal(Kabar.cariGunung(`gunung ${a}`, sample).gunung.length, 1, a + " dengan awalan");
+  }
+  assert.deepEqual(Kabar.cariGunung("kerinci", sample).gunung.map((h) => h.gunung.nama), ["Kerinci"]);
+});
+
+test("Banda bukan alias Banda Api, hanya nama penuh", () => {
+  const sample = ["Banda Api", "Rinjani"].map((n, i) => ({ nama: n, level: 1, lat: -3 + i, lon: 100 + i }));
+  assert.ok(Kabar.TANPA_ALIAS.has("banda"));
+  assert.equal(Kabar.cariGunung("banda", sample).gunung.length, 0);
+  assert.equal(Kabar.cariGunung("laut banda", sample).gunung.length, 0);
+  const penuh = Kabar.cariGunung("banda api", sample);
+  assert.deepEqual(penuh.gunung.map((h) => h.gunung.nama), ["Banda Api"]);
+  assert.equal(penuh.jenis, "cocok");
 });
