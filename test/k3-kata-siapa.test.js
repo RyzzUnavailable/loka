@@ -669,3 +669,13 @@ test("R9: ketuk Pijak saat Kata Siapa terbuka: morph balik dipercepat dulu, baru
   assert.match(baca("menu.js"), /const LAJU_KE_SEGERA = 1\.5;/);
   assert.match(baca("kata-siapa.js"), /a\.playbackRate = -laju;/);
 });
+
+test("R9: saran masuk dengan pudar dan geser mendatar, selesai tepat di 480 ms", () => {
+  const { segmen, anim } = siapkanMorph();
+  segmen.picu("click");
+  const saran = anim.filter((a) => /translate\(-?32px, 0px\)/.test(a.bingkai[0].transform || ""));
+  assert.equal(saran.length, 5);
+  for (const a of saran) assert.equal(a.opsi.delay + a.opsi.duration, 480);
+  assert.match(baca("kata-siapa.js"), /ke % 2 === 0 \? -GESER_SARAN : GESER_SARAN/);
+  assert.match(baca("kata-siapa.js"), /const JEDA_LAPIS = 40;/);
+});
