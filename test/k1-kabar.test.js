@@ -275,3 +275,80 @@ test("kabar.js dipasang: index.html sebelum app.js, ada di shell, belum dipanggi
   assert.ok(SW.ASET_SHELL.includes("/kabar.js"));
   assert.doesNotMatch(fs.readFileSync(path.join(PUBLIC, "app.js"), "utf8"), /Kabar\b/);
 });
+
+// ---- Alias nama sebagian dan nama ambigu (daftar karangan berlabel sample, tidak bergantung data lokal) ----
+
+const SAMPLE_ALIAS = ["Lewotobi Laki-laki", "Lewotobi Perempuan", "Anak Krakatau", "Anak Ranakah", "Tangkuban Parahu", "Banda Api", "Lamongan", "Rinjani", "Ibu"]
+  .map((n, i) => ({ nama: n, level: 1, lat: -7 + i * 0.1, lon: 110 + i * 0.1 }));
+const cariAlias = (teks) => Kabar.cariGunung(teks, SAMPLE_ALIAS);
+
+test("alias: Lewotobi menghasilkan dua gunung, sebagian, jenis mirip", () => {
+  const r = cariAlias("kabar lewotobi hari ini");
+  assert.deepEqual(nama(r).sort(), ["Lewotobi Laki-laki", "Lewotobi Perempuan"]);
+  assert.ok(r.gunung.every((h) => h.kecocokan === "sebagian"));
+  assert.equal(r.jenis, "mirip");
+});
+
+test("alias: Krakatau menghasilkan Anak Krakatau, sebagian", () => {
+  const r = cariAlias("krakatau");
+  assert.deepEqual(nama(r), ["Anak Krakatau"]);
+  assert.equal(r.gunung[0].kecocokan, "sebagian");
+  assert.equal(r.jenis, "mirip");
+});
+
+test("alias: nama penuh tetap cocok tepat, alias tidak menggandakan atau mengalahkannya", () => {
+  const r = cariAlias("lewotobi perempuan");
+  assert.deepEqual(nama(r), ["Lewotobi Perempuan"]);
+  assert.equal(r.jenis, "cocok");
+  const campur = cariAlias("lewotobi perempuan dan krakatau");
+  assert.deepEqual(nama(campur), ["Lewotobi Perempuan", "Anak Krakatau"]);
+  assert.deepEqual(campur.gunung.map((h) => h.kecocokan), ["tepat", "sebagian"]);
+  const sama = cariAlias("lewotobi lalu lewotobi perempuan");
+  assert.equal(sama.gunung.filter((h) => h.gunung.nama === "Lewotobi Perempuan").length, 1);
+  assert.equal(sama.gunung.find((h) => h.gunung.nama === "Lewotobi Perempuan").kecocokan, "tepat");
+});
+
+test("alias: kata umum dan kata pendek tidak jadi alias, alias tidak dikoreksi salah ketik", () => {
+  assert.ok(Kabar.KATA_UMUM.has("perempuan"));
+  assert.equal(cariAlias("perempuan").gunung.length, 0, "perempuan kata umum");
+  assert.equal(cariAlias("anak").gunung.length, 0, "anak hanya 4 huruf");
+  assert.equal(cariAlias("api").gunung.length, 0);
+  assert.equal(cariAlias("laki").gunung.length, 0);
+  assert.equal(cariAlias("krakatao").gunung.length, 0, "alias tidak ikut koreksi");
+  assert.equal(cariAlias("lewotobii").gunung.length, 0);
+});
+
+test("alias: seluruh nama di data, tiap alias menunjuk gunung yang benar dan maksimal 5", () => {
+  const jumlah = new Map();
+  for (const g of DAFTAR) {
+    const token = Kabar.normalisasi(g.nama.replace(/^gunung\s+/i, "")).split(" ");
+    if (token.length < 2) continue;
+    for (const kata of token) {
+      if (kata.length < 5 || Kabar.KATA_UMUM.has(kata) || Kabar.NAMA_AMBIGU.has(kata)) continue;
+      const r = Kabar.cariGunung(kata, DAFTAR);
+      assert.ok(r.gunung.some((h) => h.gunung === g), `${kata} harus menunjuk ${g.nama}`);
+      assert.ok(r.gunung.length <= Kabar.BATAS_HASIL);
+      assert.ok(r.gunung.every((h) => h.kecocokan === "sebagian" || h.kecocokan === "tepat"), kata);
+      jumlah.set(kata, r.gunung.length);
+    }
+  }
+  assert.ok(jumlah.size > 0);
+});
+
+test("nama ambigu Lamongan: tanpa awalan tidak cocok, dengan awalan cocok", () => {
+  assert.ok(Kabar.NAMA_AMBIGU.has("lamongan"));
+  assert.equal(cariAlias("banjir di lamongan").gunung.length, 0);
+  assert.equal(cariAlias("lamongan").gunung.length, 0);
+  assert.equal(cariAlias("lamogan").gunung.length, 0, "tanpa koreksi salah ketik");
+  for (const aw of ["gunung", "gn.", "g.", "mt", "mount"]) {
+    const r = cariAlias(`${aw} lamongan`);
+    assert.deepEqual(nama(r), ["Lamongan"], aw);
+    assert.equal(r.jenis, "cocok");
+  }
+});
+
+test("TEKS_KABAR.miripBanyak: kalimat persis, tanpa kata terlarang dan em-dash", () => {
+  assert.equal(Kabar.TEKS_KABAR.miripBanyak, "Maksudmu salah satu dari ini?");
+  assert.doesNotMatch(Kabar.TEKS_KABAR.miripBanyak, /\b(aman|bahaya|dibuka|ditutup|hoaks|hoax|palsu|asli)\b/i);
+  assert.ok(!Kabar.TEKS_KABAR.miripBanyak.includes("\u2014"));
+});
