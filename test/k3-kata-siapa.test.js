@@ -663,3 +663,9 @@ test("R9: membuka menu tidak menutup Kata Siapa, Esc menutup menu lebih dulu", (
   assert.match(sumber, /if \(!\(sheetTerbuka\(\) && sheetAktif\.bebas && sheetAktif\.wadah === sheetKataSiapa\)\) tutupSheet\(false\);/);
   assert.match(sumber, /if \(menuTerbuka\(\) && \(!sheetTerbuka\(\) \|\| sheetAktif\.bebas\)\) tutupMenu\(true\);/);
 });
+
+test("R9: ketuk Pijak saat Kata Siapa terbuka: morph balik dipercepat dulu, baru sheet Segera", () => {
+  assert.match(baca("menu.js"), /if \(saya\.isi\.morph\(false, lanjut, LAJU_KE_SEGERA\)\) return;/);
+  assert.match(baca("menu.js"), /const LAJU_KE_SEGERA = 1\.5;/);
+  assert.match(baca("kata-siapa.js"), /a\.playbackRate = -laju;/);
+});

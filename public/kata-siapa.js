@@ -728,7 +728,8 @@
       for (const a of morphJalan) a.cancel();
       morphJalan = [];
     }
-    function morph(buka, selesai) {
+    // laju: pengali kecepatan saat menutup (R9: menuju sheet Segera dipercepat supaya total di bawah 700 ms).
+    function morph(buka, selesai, laju = 1) {
       if (!buka && morphJalan.length && akar.getAttribute("data-morph") === "tutup") return true; // sedang menutup
       hentikanMorph();
       morphJalan = animasiMorph({ akar, bar, mdpl, pijak, judul: judulUtama, aksi, isiKolom: [kolom, cek], saran: saranWadah });
@@ -739,6 +740,7 @@
         for (const a of morphJalan) {
           a.currentTime = lama;
           a.reverse();
+          a.playbackRate = -laju;
         }
       }
       const saya = morphJalan;

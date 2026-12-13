@@ -532,8 +532,19 @@
     }
 
     // Satu pintu bar fitur dan rute: fitur aktif selain MDPL membuka sheetnya, fitur Segera membuka sheet Segera.
+    const LAJU_KE_SEGERA = 1.5; // morph 480 ms jadi 320 ms, ditambah sheet naik 320 ms
     function bukaFitur(id, asal, halus = false) {
       if (id === "kata-siapa" && sheetKataSiapa) return bukaKataSiapa(asal, halus);
+      // Dari Kata Siapa: kapsul morph balik ke pil dulu, baru sheet Segera dibuka (R9). Sorotan segmen tidak kembali ke MDPL.
+      const saya = sheetAktif;
+      if (halus && saya && saya.wadah === sheetKataSiapa && saya.isi.morph) {
+        const lanjut = () => {
+          if (sheetAktif !== saya) return;
+          tutupSheet(false, true);
+          bukaSheetSegera(id, asal);
+        };
+        if (saya.isi.morph(false, lanjut, LAJU_KE_SEGERA)) return;
+      }
       bukaSheetSegera(id, asal);
     }
 
