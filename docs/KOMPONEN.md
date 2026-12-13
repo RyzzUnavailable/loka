@@ -108,6 +108,7 @@ Berkas ada di `public/fonts/` dan dimuat lewat `@font-face` di `public/style.css
 Penanda hak atas karya LOKA mengikuti bagian "Hak kekayaan intelektual" di README.
 
 ## Lingkungan
+| Logo Politeknik Sinar Mas Berau Coal | `public/assets/logo-kampus.png` | Berkas dari kampus, hanya diperkecil jadi tinggi 80 piksel | Milik Politeknik Sinar Mas Berau Coal, dipakai untuk atribusi pembuat. Bukan bagian lisensi karya LOKA |
 
 | Nama | Versi | Lisensi |
 | --- | --- | --- |
