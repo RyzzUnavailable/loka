@@ -19,7 +19,7 @@ test("offset di atas menu fitur memakai token, bukan 64 mentah", () => {
   assert.ok(css.match(/var\(--jarak-tepi\) \+ var\(--tinggi-menu-fitur\) \+ var\(--jarak-8\)/g).length >= 5);
 });
 
-test("basemap saat KRB menyala diredupkan (kecerahan 0,4) dan warna KRB tidak difilter", () => {
-  assert.match(tokens, /--basemap-krb-cerah:\s*0\.4;/);
+test("basemap saat KRB menyala diredupkan (kecerahan 0,3) dan warna KRB tidak difilter", () => {
+  assert.match(tokens, /--basemap-krb-cerah:\s*0\.3;/);
   assert.doesNotMatch(css, /\.leaflet-krb-pane[^{]*\{[^}]*filter/);
 });

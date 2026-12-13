@@ -75,7 +75,7 @@
   --bayang-hemat: 0 1px 4px rgb(29 33 20 / 0.16);
 
   /* Basemap saat layer KRB menyala (U6): hanya tile pane, KRB tidak pernah difilter */
-  --basemap-krb-saturasi: 0.6;  --basemap-krb-cerah: 0.4;  --basemap-krb-opacity-hemat: 0.7;
+  --basemap-krb-saturasi: 0.6;  --basemap-krb-cerah: 0.3;  --basemap-krb-opacity-hemat: 0.7;
 
   /* Layer */
   --lapis-kontrol: 100; --lapis-bar: 200; --lapis-sheet: 300; --lapis-scrim: 400;
