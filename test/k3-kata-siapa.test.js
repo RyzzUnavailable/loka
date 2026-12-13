@@ -631,7 +631,10 @@ test("R8 C: morph hanya transform, opacity, clip-path, total 480 ms, dan 15 kali
     assert.ok(anim.length >= 7, "buka dianimasikan");
     for (const a of anim) {
       assert.equal(a.opsi.delay + a.opsi.duration + a.opsi.endDelay, 480);
-      for (const f of a.bingkai) for (const k of Object.keys(f)) assert.ok(["transform", "opacity", "clipPath"].includes(k), k);
+      // R11: hanya tab (bingkainya punya width) yang boleh mengubah ukuran dan huruf aslinya.
+      const boleh = ["transform", "opacity", "clipPath"];
+      if (a.bingkai[0].width) boleh.push("width", "height", "marginTop", "paddingLeft", "paddingRight", "borderRadius", "fontSize", "fontWeight", "letterSpacing");
+      for (const f of a.bingkai) for (const k of Object.keys(f)) assert.ok(boleh.includes(k), k);
       assert.ok(!a.bingkai.some((f) => /scale/.test(f.transform || "")), "tanpa scale");
     }
     const buka = anim.slice();
@@ -646,6 +649,21 @@ test("R8 C: morph hanya transform, opacity, clip-path, total 480 ms, dan 15 kali
     assert.equal(wadah.children.length, 0);
     assert.ok(anim.every((a) => a.batal));
   }
+});
+
+test("R11 A: tab judul berangkat dari kotak segmen Kata Siapa, tanpa clip-path, seiring kapsul", () => {
+  const { segmen, anim } = siapkanMorph();
+  segmen.picu("click");
+  const tab = anim.filter((a) => a.bingkai[0].width);
+  assert.equal(tab.length, 1);
+  const [dari, ke] = tab[0].bingkai;
+  // Segmen tiruan 120x48 di (16, 724), tab tiruan 400x80 di (0, 700).
+  assert.equal(dari.width, "120px");
+  assert.equal(dari.height, "48px");
+  assert.equal(dari.transform, "translate(16px, -8px)");
+  assert.equal(ke.transform, "translate(0px, 0px)");
+  assert.ok(!("clipPath" in dari));
+  assert.deepEqual([tab[0].opsi.delay, tab[0].opsi.duration, tab[0].opsi.easing], [0, 360, anim[0].opsi.easing]);
 });
 
 test("R8 C: reduced motion tanpa animasi; dibuka dari alamat juga tanpa animasi", () => {

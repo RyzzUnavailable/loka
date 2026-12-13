@@ -4099,6 +4099,8 @@ body:not(.gunung-terbuka) .area-peta:not(:has(.sheet-kabar:not([hidden]))) .bar-
   flex: none;
   align-items: center;
   align-self: flex-start;
+  justify-content: center; /* selama morph lebarnya sama dengan segmen pil */
+  box-sizing: border-box;
   height: var(--jarak-32);
   margin: 0 0 calc(-1 * var(--jarak-8)) calc(var(--lebar-pil) + var(--jarak-16));
   padding: 0 var(--jarak-16);
@@ -4108,6 +4110,11 @@ body:not(.gunung-terbuka) .area-peta:not(:has(.sheet-kabar:not([hidden]))) .bar-
   white-space: nowrap;
   position: relative;
   z-index: 2; /* selama morph, judul naik dari segmennya di atas permukaan kapsul */
+}
+
+/* Selama morph, kurva kapsul lewat sedikit dari tujuan: bayangan sewarna menutup celah 2 px di kaki tab. */
+.kabar-isi[data-morph] .kabar-judul {
+  box-shadow: 0 var(--jarak-8) 0 var(--warna-permukaan-gelap);
 }
 
 .kabar-pil {

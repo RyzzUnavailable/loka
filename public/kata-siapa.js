@@ -115,7 +115,7 @@
   }
 
   // ---- Morph dari pil bar fitur (R8) ----
-  // FLIP pada elemen asli: hanya transform, opacity, dan clip-path, tanpa scale (teks tidak melar, radius tidak
+  // FLIP pada elemen asli: transform, opacity, dan clip-path (tab judul juga mengubah ukuran aslinya), tanpa scale (teks tidak melar, radius tidak
   // terdistorsi) dan tanpa tiruan elemen. Semua gerak berbagi satu garis waktu (dua kali --gerak-panel: 480 ms), jadi menutup
   // tinggal memutarnya balik.
   const PEGAS = "cubic-bezier(0.3, 1.2, 0.4, 1)"; // lewat sedikit lalu kembali
@@ -152,8 +152,8 @@
     const naik = p.bottom - k.bottom; // pita offline bisa membuat dasar keduanya berbeda
     const daftar = [];
     // Waktu dalam bagian dari lama total.
-    const jalan = (elemen, dari, ke, mulai, selesai) => {
-      daftar.push(elemen.animate([dari, ke], { delay: mulai * lama, duration: (selesai - mulai) * lama, endDelay: (1 - selesai) * lama, easing: PEGAS, fill: "both" }));
+    const jalan = (elemen, dari, ke, mulai, selesai, tambahan) => {
+      daftar.push(elemen.animate([dari, ke], Object.assign({ delay: mulai * lama, duration: (selesai - mulai) * lama, endDelay: (1 - selesai) * lama, easing: PEGAS, fill: "both" }, tambahan)));
     };
     // Kapsul tumbuh dari kotak pil.
     jalan(
@@ -171,15 +171,43 @@
     for (const [elemen, id, awal] of [[bagian.mdpl, "mdpl", 0], [bagian.pijak, "pijak", 0.7]]) {
       jalan(elemen, { transform: dariSegmen(elemen, segmen(id), naik), opacity: awal }, { transform: geser(0, 0), opacity: 1 }, 0, 0.75);
     }
-    // Tab judul satu permukaan dengan kapsul (R9): kakinya selalu di tepi atas kapsul yang sedang tumbuh, dan tingginya
-    // keluar dari tepi itu. Geser dan potongan memakai waktu dan kurva yang sama dengan kapsul, jadi tidak pernah lepas.
-    const tinggiTab = kotak(bagian.judul).height;
+    // Tab judul (R11) adalah segmen "Kata Siapa" itu sendiri yang terbang: mulai tepat di kotak segmen (posisi, ukuran,
+    // sudut, huruf), berakhir sebagai tab di tepi atas kapsul, dengan waktu dan kurva kapsul. Tanpa scale dan tanpa
+    // potongan: lebar dan tinggi asli yang berubah, margin atas mengimbangi tinggi supaya elemen lain tidak ikut bergeser.
+    const t = kotak(bagian.judul);
+    const sk = segmen("kata-siapa");
+    const elemenSegmen = pil.querySelector('[data-fitur="kata-siapa"]');
+    const gayaPenuh = (e) => bagian.akar.ownerDocument.defaultView.getComputedStyle(e);
+    const labelSegmen = (elemenSegmen.querySelector && elemenSegmen.querySelector(".t-label")) || elemenSegmen;
+    const huruf = (e) => {
+      const g = gayaPenuh(e);
+      return { fontSize: g.fontSize, fontWeight: g.fontWeight, letterSpacing: g.letterSpacing };
+    };
+    const akhirTab = gayaPenuh(bagian.judul);
     jalan(
       bagian.judul,
-      { transform: geser(0, k.height - p.height + naik + tinggiTab), clipPath: "inset(0px -16px " + piksel(tinggiTab) + " -16px)" },
-      { transform: geser(0, 0), clipPath: "inset(0px -16px 0px -16px)" },
+      Object.assign({
+        transform: geser(sk.left - t.left, sk.bottom - t.bottom),
+        width: piksel(sk.width),
+        height: piksel(sk.height),
+        marginTop: piksel(t.height - sk.height),
+        paddingLeft: "0px",
+        paddingRight: "0px",
+        borderRadius: gaya(elemenSegmen),
+      }, huruf(labelSegmen)),
+      Object.assign({
+        transform: geser(0, 0),
+        width: piksel(t.width),
+        height: piksel(t.height),
+        marginTop: "0px",
+        paddingLeft: akhirTab.paddingLeft,
+        paddingRight: akhirTab.paddingRight,
+        borderRadius: gaya(bagian.judul) + " " + gaya(bagian.judul) + " 0px 0px",
+      }, huruf(bagian.judul)),
       0, 0.75
     );
+    // Kaki melengkung baru tampak menjelang tab mendarat di tepi kapsul.
+    for (const pseudoElement of ["::before", "::after"]) jalan(bagian.judul, { opacity: 0 }, { opacity: 1 }, 0.5, 0.75, { pseudoElement });
     // Permukaan terang (penanda aktif di segmen MDPL) meluncur dan melebar jadi kolom ketik.
     const a = kotak(bagian.aksi);
     const m = segmen("mdpl");
