@@ -66,14 +66,14 @@ test("U14-2: layar cari: padding 8, kolom cari, tombol X, dan baris daftar round
 });
 
 test("U14-3: pita data atas strip memuat tombol Muat ulang; pita melayang tidak lagi tampil untuk data lama saja", () => {
-  assert.match(html, /<div id="info-baris" class="info-baris" hidden>\s*<p id="info-pesan" class="info-pesan t-catatan" role="status"><\/p>\s*<button id="info-muat"[^>]*>Muat ulang<\/button>/);
+  assert.match(html, /<div id="info-baris" class="info-baris" hidden>\s*<p id="info-pesan" class="info-pesan t-catatan" role="status"><\/p>\s*<button id="info-muat"[^>]*><span class="info-muat__teks">Muat ulang<\/span><\/button>/);
   assert.match(app, /elBarisPesan\.hidden = !teks/);
   assert.match(app, /elMuatPesan\.addEventListener\("click", \(\) => muat\(\)\)/);
   assert.match(app, /const tampilPita = baru === "lama" \? null : baru/);
   assert.match(app, /pesan\.push\("Data mungkin tertinggal, diambil "/, "pesan wajib tetap ada");
   const tombol = isi(css, ".info-muat");
   assert.match(tombol, /height:\s*var\(--jarak-32\)/);
-  assert.match(isi(css, ".info-muat::before"), /inset:\s*calc\(-1 \* var\(--jarak-8\)\) 0/, "area ketuk 32 + 8 + 8 = 48");
+  assert.match(isi(css, ".info-muat__teks::before"), /inset:\s*calc\(-1 \* var\(--jarak-8\) - 1px\) calc\(-1 \* var\(--jarak-12\) - 1px\)/, "area ketuk 32 + 8 + 8 = 48");
   assert.match(isi(css, ".info-baris"), /display:\s*flex/);
   assert.match(isi(css, ".info-baris[hidden]"), /display:\s*none/);
   assert.doesNotMatch(css, /\.info-pesan\s*\{[^}]*font-size/, "ukuran dari kelas t-catatan (12/16)");
@@ -121,30 +121,45 @@ test("U14: kontras teks menu fitur di latar 0,88 di atas peta putih tetap di ata
 // ---- Commit B ----
 const krbJs = baca("krb.js");
 
-test("U14-5: chevron legenda level digeser 4 supaya jarak visual kiri dan kanan chip sama (8)", () => {
-  assert.match(isi(css, ".legenda__chevron"), /margin-left:\s*calc\(var\(--jarak-8\) \/ 2\)/);
+test("U14-5 (diganti U16): chevron legenda level tanpa geseran, semua jarak chip satu nilai 8", () => {
+  assert.doesNotMatch(isi(css, ".legenda__chevron"), /margin-left/);
   assert.match(isi(css, ".legenda__chip"), /padding:\s*0 var\(--jarak-8\)/);
   assert.match(isi(css, ".legenda__chip"), /width:\s*100%/, "seluruh chip adalah tombol 272 x 48 (area ketuk chevron >= 48)");
 });
 
-test("U14-6a: legenda KRB di HP: baris lipat 48 tertutup, lebar 200, isi maksimal 40% layar, teks wajib tetap di dalam isi", () => {
-  assert.match(html, /<button id="krb-lipat" class="kontrol-krb__lipat dapat-ditekan" type="button" aria-expanded="false" aria-controls="krb-isi">/);
+test("U16-E: legenda KRB di HP: kartu lipat dihapus, gantinya tombol ikon info 48 yang tampil hanya saat layer menyala", () => {
+  assert.doesNotMatch(html, /krb-lipat/);
+  assert.doesNotMatch(css, /kontrol-krb__lipat/);
+  assert.doesNotMatch(krbJs, /aturLipat/);
+  assert.match(html, /<button id="krb-legenda-tombol" class="kontrol-krb__info-tombol dapat-ditekan" type="button" aria-label="Legenda layer KRB" data-tip="Legenda KRB"[^>]* hidden>\s*<svg[^>]*>[\s\S]*?<\/svg>\s*<\/button>/);
+  // Tombol ikon ada tepat setelah tombol layer di wadah yang sama (kolom kontrol kanan).
+  assert.match(html, /id="krb-tombol"[\s\S]*?<\/button>\s*(?:<!--[\s\S]*?-->\s*)?<button id="krb-legenda-tombol"/);
+  assert.match(isi(css, ".kontrol-krb__info-tombol"), /top:\s*calc\(var\(--jarak-48\) \+ var\(--jarak-8\)\)/, "8 di bawah tombol layer");
+  assert.match(isi(css, ".kontrol-krb__info-tombol"), /display:\s*none/, "tablet dan PC: tidak tampil");
+  assert.match(isi(hp, ".kontrol-krb__info-tombol:not([hidden])"), /display:\s*flex/);
+  assert.match(isi(hp, ".kontrol-krb__info"), /display:\s*none/, "kartu lipat di HP dihapus");
+  // Teks legenda tetap ada di kartu tablet dan PC.
   const isiHtml = /<div id="krb-isi"[\s\S]*?<div id="krb-legenda"/.exec(html)[0];
   assert.match(isiHtml, /Arti kode dan warna mengikuti legenda resmi layer\. LOKA tidak menafsirkannya ulang\./);
   assert.match(isiHtml, /Layer KRB: MAGMA Indonesia, PVMBG\. Bukan kanal peringatan resmi PVMBG\./);
-  assert.match(isi(hp, ".kontrol-krb__info"), /width:\s*200px/);
-  assert.match(isi(hp, ".kontrol-krb__lipat"), /height:\s*var\(--jarak-48\)/);
-  assert.match(isi(hp, ".kontrol-krb__isi"), /display:\s*none/);
-  assert.match(isi(hp, ".kontrol-krb__info[data-terbuka] .kontrol-krb__isi"), /max-height:\s*40dvh/);
-  assert.match(isi(hp, ".kontrol-krb__info[data-terbuka] .kontrol-krb__isi"), /overflow-y:\s*auto/);
-  // Tablet dan PC: baris lipat tidak tampil, kartu seperti semula.
-  assert.match(isi(css, ".kontrol-krb__lipat"), /display:\s*none/);
-  // Lapis kontrol (di bawah sheet dan jendela), jadi tidak menimpa sheet detail.
   assert.match(isi(css, ".kontrol-krb"), /z-index:\s*var\(--z-atas\)/);
 });
 
-test("U14-6a: krb.js mengatur lipat: mulai tertutup saat layer menyala dan mati", () => {
-  assert.match(krbJs, /function aturLipat\(terbuka\)/);
-  assert.equal((krbJs.match(/aturLipat\(false\)/g) || []).length, 2);
-  assert.match(app, /lipat: document\.getElementById\("krb-lipat"\)/);
+test("U16-E: krb.js menampilkan tombol ikon saat layer menyala dan menyembunyikannya saat mati; app.js membuka jendela lewat menu", () => {
+  assert.match(krbJs, /tombolLegenda\.hidden = false/);
+  assert.match(krbJs, /tombolLegenda\.hidden = true/);
+  assert.match(krbJs, /bukaLegenda\(\{ asal: tombolLegenda, url \}\)/);
+  assert.match(app, /tombolLegenda: document\.getElementById\("krb-legenda-tombol"\)/);
+  assert.match(app, /kendaliMenu\.bukaIsi\(\(tutup\) => window\.Menu\.buatIsiLegendaKrb\(document, url, tutup\), asal\)/);
+});
+
+test("U16-E: jendela legenda KRB memakai kerangka jendela menu dan memuat teks wajib serta gambar legenda resmi", () => {
+  const Menu = require(path.join(PUBLIC, "menu.js"));
+  const menuJs = baca("menu.js");
+  assert.match(menuJs, /function buatIsiLegendaKrb\(dokumen, url, tutup\)/);
+  assert.match(menuJs, /buatKerangka\(dokumen, "legenda-krb-judul", "Kawasan Rawan Bencana gunung api", tutup\)/);
+  assert.match(menuJs, /Arti kode dan warna mengikuti legenda resmi layer\. LOKA tidak menafsirkannya ulang\./);
+  assert.match(menuJs, /Layer KRB: MAGMA Indonesia, PVMBG\. Bukan kanal peringatan resmi PVMBG\./);
+  assert.match(menuJs, /function bukaIsi\(buatIsi, asal\)[\s\S]*?bukaSheet\(sheet, isi, asal, false\)/, "modal, scrim, fokus kembali ke asal; sheet gunung ditutup lewat saatBukaSheet");
+  assert.equal(typeof Menu.buatIsiLegendaKrb, "function");
 });

@@ -217,7 +217,9 @@
       wadah: document.getElementById("krb"),
       tombol: document.getElementById("krb-tombol"),
       info: document.getElementById("krb-info"),
-      lipat: document.getElementById("krb-lipat"),
+      tombolLegenda: document.getElementById("krb-legenda-tombol"),
+      // HP: jendela legenda di tengah layar, komponen yang sama dengan jendela menu. Sheet detail ditutup dulu (saatBukaSheet).
+      bukaLegenda: ({ asal, url }) => kendaliMenu.bukaIsi((tutup) => window.Menu.buatIsiLegendaKrb(document, url, tutup), asal),
       wadahLegenda: document.getElementById("krb-legenda"),
     });
   });

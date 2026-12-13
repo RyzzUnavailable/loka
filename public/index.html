@@ -119,9 +119,12 @@
         <button id="krb-tombol" class="kontrol-krb__tombol dapat-ditekan" type="button" aria-pressed="false" aria-label="Layer KRB gunung api" data-tip="Layer KRB" data-tip-sisi="kiri">
           <svg class="krb-ikon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="krb-ikon__atas" d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 16l9 5 9-5"/></svg>
         </button>
+        <!-- Hanya HP (U16): tombol ikon info 48 tepat di bawah tombol layer, tampil selama layer menyala. Membuka jendela legenda
+             di tengah layar (menu.js). Di tablet dan PC disembunyikan CSS, kartu di bawah yang dipakai. -->
+        <button id="krb-legenda-tombol" class="kontrol-krb__info-tombol dapat-ditekan" type="button" aria-label="Legenda layer KRB" data-tip="Legenda KRB" data-tip-sisi="kiri" hidden>
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></svg>
+        </button>
         <div id="krb-info" class="kontrol-krb__info" role="group" aria-labelledby="krb-judul" hidden>
-          <!-- Hanya HP (U14): baris lipat 48 "Legenda KRB" + chevron, awalnya tertutup. Di tablet dan PC disembunyikan CSS, isi selalu tampil. -->
-          <button id="krb-lipat" class="kontrol-krb__lipat dapat-ditekan" type="button" aria-expanded="false" aria-controls="krb-isi"><span class="t-label">Legenda KRB</span><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></button>
           <div id="krb-isi" class="kontrol-krb__isi">
             <h2 id="krb-judul" class="kontrol-krb__judul t-label">Kawasan Rawan Bencana gunung api</h2>
             <p class="kontrol-krb__catatan t-catatan-tetap">Arti kode dan warna mengikuti legenda resmi layer. LOKA tidak menafsirkannya ulang.</p>
@@ -193,7 +196,7 @@
     <!-- Pita data di atas strip (U14): pesan di kiri, tombol Muat ulang di kanan, satu baris. Disembunyikan app.js kalau tidak ada pesan. -->
     <div id="info-baris" class="info-baris" hidden>
       <p id="info-pesan" class="info-pesan t-catatan" role="status"></p>
-      <button id="info-muat" class="info-muat t-catatan-tebal dapat-ditekan dapat-ditekan--gelap" type="button" aria-label="Muat ulang data" hidden>Muat ulang</button>
+      <button id="info-muat" class="info-muat t-catatan-tebal dapat-ditekan" type="button" aria-label="Muat ulang data" hidden><span class="info-muat__teks">Muat ulang</span></button>
     </div>
     <div id="info-dilewati" class="info-dilewati"></div>
     <noscript><p class="info-pesan">LOKA memerlukan JavaScript untuk menampilkan peta.</p></noscript>

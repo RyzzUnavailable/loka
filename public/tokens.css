@@ -57,7 +57,7 @@
   --lapis-hover-gelap: 0.24;   --lapis-tekan-gelap: 0.40;
 
   /* Jarak */
-  --jarak-8: 8px;   --jarak-16: 16px;  --jarak-24: 24px;  --jarak-32: 32px;
+  --jarak-8: 8px;   --jarak-12: 12px;  --jarak-16: 16px;  --jarak-24: 24px;  --jarak-32: 32px;
   --jarak-40: 40px; --jarak-48: 48px;  --jarak-56: 56px;  --jarak-64: 64px;
   --jarak-tepi: var(--jarak-16);  /* 24px di >= 768 */
   --tinggi-menu-fitur: var(--jarak-64);  /* tinggi menu fitur: dasar semua offset di atasnya (HP 56, lihat blok HP di bawah) */

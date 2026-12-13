@@ -194,6 +194,21 @@
     return { akar: k.akar, fokusan: [k.tombolTutup, k.badan], idJudul: k.idJudul };
   }
 
+  // Isi jendela legenda KRB di HP (U16). Teks sama dengan kartu legenda di tablet dan PC; gambar legenda resmi ditampilkan
+  // apa adanya (url dari krb.js), tidak dipecah dan tidak ditafsirkan. Gagal dimuat: gambar dilepas tanpa pesan galat.
+  function buatIsiLegendaKrb(dokumen, url, tutup) {
+    const k = buatKerangka(dokumen, "legenda-krb-judul", "Kawasan Rawan Bencana gunung api", tutup);
+    k.badan.appendChild(el(dokumen, "p", "jendela-catatan t-isi", "Arti kode dan warna mengikuti legenda resmi layer. LOKA tidak menafsirkannya ulang."));
+    k.badan.appendChild(el(dokumen, "p", "jendela-catatan t-isi", "Layer KRB: MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi PVMBG."));
+    const gambar = dokumen.createElement("img");
+    gambar.className = "legenda-krb-gambar";
+    gambar.alt = "Legenda layer KRB";
+    gambar.addEventListener("error", () => { if (gambar.parentNode) gambar.parentNode.removeChild(gambar); });
+    gambar.src = url;
+    k.badan.appendChild(gambar);
+    return { akar: k.akar, fokusan: [k.tombolTutup, k.badan], idJudul: k.idJudul };
+  }
+
   // Isi "Cara pakai": daftar bernomor, lalu dua kalimat tetap.
   function buatIsiCaraPakai(dokumen, tutup) {
     const k = buatKerangka(dokumen, "cara-pakai-judul", CARA_PAKAI.judul, tutup);
@@ -462,6 +477,14 @@
 
     const bukaSheetLisensi = () => bukaJendela("lisensi");
 
+    // Jendela dengan isi buatan pemanggil (legenda KRB di HP): jalur sama dengan jendela item menu. Sheet gunung ditutup
+    // dulu (saatBukaSheet), fokus kembali ke asal saat X, Esc, atau ketuk latar menutup.
+    function bukaIsi(buatIsi, asal) {
+      const isi = buatIsi(() => tutupSheet(true));
+      bukaSheet(sheet, isi, asal, false);
+      if (isi.idJudul) sheet.setAttribute("aria-labelledby", isi.idJudul);
+    }
+
     function bukaSheetSegera(id, asal) {
       const fitur = DAFTAR_FITUR.find((f) => f.id === id);
       if (!fitur || fitur.aktif || !sheetSegera) return;
@@ -560,8 +583,8 @@
       }
     });
 
-    return { bukaMenu, tutupMenu, menuTerbuka, bukaJendela, bukaSheetLisensi, bukaSheetSegera, tutupSheet, sheetTerbuka, bukaDialogHapus, tutupDialog, dialogTerbuka: () => dialogAktif !== null };
+    return { bukaMenu, tutupMenu, menuTerbuka, bukaJendela, bukaIsi, bukaSheetLisensi, bukaSheetSegera, tutupSheet, sheetTerbuka, bukaDialogHapus, tutupDialog, dialogTerbuka: () => dialogAktif !== null };
   }
 
-  return { DAFTAR_FITUR, ITEM_UTILITAS, DAFTAR_LISENSI, TEKS_HAPUS, CARA_PAKAI, PENGATURAN, TENTANG, buatDaftarUtilitas, buatIsiLisensi, buatIsiCaraPakai, buatIsiPengaturan, buatIsiTentang, buatIsiSegera, buatIsiHapus, muatVersi, pasang };
+  return { DAFTAR_FITUR, ITEM_UTILITAS, DAFTAR_LISENSI, TEKS_HAPUS, CARA_PAKAI, PENGATURAN, TENTANG, buatDaftarUtilitas, buatIsiLisensi, buatIsiLegendaKrb, buatIsiCaraPakai, buatIsiPengaturan, buatIsiTentang, buatIsiSegera, buatIsiHapus, muatVersi, pasang };
 });

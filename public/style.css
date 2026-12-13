@@ -662,9 +662,8 @@ body {
 
 .legenda__chevron {
   color: var(--warna-zaitun-700);
-  /* Koreksi optik (U14): garis chevron hanya mengisi 4 sampai 12 dari kotak 16, jadi tepi kanannya 12 dari tepi chip
-     sementara teks LEVEL 8 dari tepi kiri. Geser 4 ke kanan supaya kiri dan kanan sama-sama 8 secara visual. */
-  margin-left: calc(var(--jarak-8) / 2);
+  /* U16: tanpa geseran. Semua jarak di chip satu nilai (8): padding wadah, label ke tile, antar tile, tile ke chevron.
+     Lebar wadah = 8 + isi + 8 persis (272 dengan label, 224 tanpa), jadi tidak ada sisa ruang kosong. */
 }
 
 /* Legenda terbuka (8.5): wadah .legenda mengembang dari chip (272 x 48) ke 272 x 256, jangkar kiri atas,
@@ -882,6 +881,7 @@ body {
   display: none;
 }
 
+.kontrol-krb__info-tombol,
 .kontrol-krb__tombol {
   pointer-events: auto;
   display: flex;
@@ -920,9 +920,37 @@ body {
   fill-opacity: 0.2;
 }
 
-.kontrol-krb__tombol:focus-visible {
+.kontrol-krb__tombol:focus-visible,
+.kontrol-krb__info-tombol:focus-visible {
   outline: 2px solid var(--warna-fokus-cincin);
   outline-offset: 2px;
+}
+
+/* Tombol ikon info legenda KRB (U16, hanya HP): 48 x 48 di kolom kontrol kanan, 8 di bawah tombol layer, gaya sama
+   dengan tombol kontrol lain. Ikon "i" 24 stroke 2. Tersembunyi di tablet dan PC (kartu legenda dipakai di sana) dan
+   saat layer mati (atribut hidden dari krb.js). */
+.kontrol-krb__info-tombol {
+  position: absolute;
+  top: calc(var(--jarak-48) + var(--jarak-8));
+  right: 0;
+  display: none;
+}
+
+.kontrol-krb__info-tombol svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Gambar legenda resmi di jendela HP: apa adanya, tidak lebih lebar dari jendela. Gulir di badan jendela. */
+.legenda-krb-gambar {
+  display: block;
+  align-self: flex-start;
+  max-width: 100%;
+  height: auto;
+  margin-top: var(--jarak-8);
 }
 
 /* Kartu 272 (sama dengan chip legenda), padding 16, jarak antar isi 8. Gambar legenda tidak diperbesar
@@ -973,12 +1001,9 @@ body {
   gap: var(--jarak-8);
 }
 
-.kontrol-krb__lipat {
-  display: none;
-}
-
 
 [data-tier="hemat"] .kontrol-krb__tombol,
+[data-tier="hemat"] .kontrol-krb__info-tombol,
 [data-tier="hemat"] .kontrol-krb__info {
   box-shadow: var(--bayang-hemat);
   border-color: var(--warna-garis-kuat);
@@ -1104,21 +1129,25 @@ body {
   display: flex;
   align-items: center;
   gap: var(--jarak-8);
-  padding: 0 var(--jarak-8) 0 0;
+  padding: 0 var(--jarak-16);
   background: var(--permukaan);
   border-top: 1px solid var(--garis);
+  /* Di atas peta dan strip supaya area ketuk tombol (48, meluber 8 di atas dan bawah baris satu baris) tidak tertutup. */
+  position: relative;
+  z-index: var(--z-atas);
 }
 
 .info-baris[hidden] {
   display: none;
 }
 
-/* Teks 12/16 (kelas t-catatan), padding atas dan bawah 8: satu baris = 32 (setinggi tombol), dua baris = 48. */
+/* Teks 12/16 (kelas t-catatan), padding atas dan bawah 8: satu baris = 32 (setinggi tombol), dua baris = 48.
+   Padding kiri baris 16 sama dengan padding kanan (tombol ke tepi). Tombol rata tengah vertikal. */
 .info-pesan {
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
-  padding: var(--jarak-8) 0 var(--jarak-8) var(--jarak-16);
+  padding: var(--jarak-8) 0;
   color: var(--galat);
 }
 
@@ -1126,31 +1155,38 @@ body {
   display: none;
 }
 
-/* Tombol Muat ulang di kanan baris: tinggi tampak 32 (sama dengan baris satu baris), area ketuk 48 lewat ::before
-   yang meluber 8 ke atas dan bawah. Tidak pernah patah; kalau teks panjang, teks yang membungkus. */
+/* Tombol Muat ulang (U16): sekunder ringan, tanpa latar gelap. Tinggi tampak 32, garis 1px zaitun, sudut 8,
+   padding 12. Hover dan tekan dari pola .dapat-ditekan (lapisan ::before dan ::after, inset -1 supaya
+   menutup sampai garis). Area ketuk 48 lewat ::before pada teks di dalamnya (meluber 8 ke atas dan bawah),
+   jadi tidak bentrok dengan lapisan tekan. Tidak pernah patah; kalau pesan panjang, pesan yang membungkus. */
 .info-muat {
-  position: relative;
   flex: none;
   height: var(--jarak-32);
   margin: 0;
-  padding: 0 var(--jarak-8);
+  padding: 0 var(--jarak-12);
   white-space: nowrap;
-  background: var(--warna-zaitun-700);
-  color: var(--warna-teks-terbalik);
-  border: 0;
+  background: transparent;
+  color: var(--warna-zaitun-900);
+  border: 1px solid var(--warna-garis-kuat);
   border-radius: var(--radius-8);
   font-family: var(--font-teks);
   cursor: pointer;
+}
+
+.info-muat::before,
+.info-muat::after {
+  inset: -1px;
 }
 
 .info-muat[hidden] {
   display: none;
 }
 
-.info-muat::before {
+.info-muat__teks::before {
   content: "";
   position: absolute;
-  inset: calc(-1 * var(--jarak-8)) 0;
+  /* Relatif ke tombol (teks tidak positioned): kotak padding 30 + 9 + 9 = area ketuk 48. */
+  inset: calc(-1 * var(--jarak-8) - 1px) calc(-1 * var(--jarak-12) - 1px);
 }
 
 .info-muat:focus-visible {
@@ -2162,65 +2198,15 @@ body {
     border-radius: var(--radius-wadah);
   }
 
-  /* Legenda KRB ringkas di HP (U14): awalnya satu baris 48 (judul + chevron) di bawah tombol layer, lebar 200.
-  Dibuka: isi (judul, dua catatan, gambar legenda resmi) bergulir di dalam kartu, tinggi maksimal 40% layar.
-  Kartu ada di lapis kontrol (di bawah sheet dan jendela), jadi tidak pernah menimpa sheet detail. Tablet dan PC tidak berubah. */
+  /* Legenda KRB di HP (U16): kartu lipat dihapus. Kartu info disembunyikan; gantinya satu tombol ikon info 48 di bawah tombol
+     layer (tampil selama layer menyala) yang membuka jendela legenda di tengah layar (.sheet-lisensi, menu.js). Tablet dan PC
+     tidak berubah. */
   .kontrol-krb__info {
-    width: 200px;
-    max-width: 200px;
-    padding: 0;
-    overflow: hidden;
-    gap: 0;
-  }
-
-  .kontrol-krb__lipat {
-    flex: none;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    height: var(--jarak-48);
-    margin: 0;
-    padding: 0 var(--jarak-16);
-    background: none;
-    color: var(--warna-zaitun-900);
-    border: 0;
-    border-radius: var(--radius-wadah);
-    font-family: var(--font-teks);
-    cursor: pointer;
-  }
-
-  .kontrol-krb__lipat svg {
-    flex: none;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  .kontrol-krb__lipat[aria-expanded="true"] svg {
-    transform: rotate(180deg);
-  }
-
-  .kontrol-krb__lipat:focus-visible {
-    outline: 2px solid var(--warna-fokus-cincin);
-    outline-offset: -2px;
-  }
-
-  .kontrol-krb__isi {
     display: none;
   }
 
-  .kontrol-krb__info[data-terbuka] .kontrol-krb__isi {
+  .kontrol-krb__info-tombol:not([hidden]) {
     display: flex;
-    flex: 0 1 auto;
-    min-height: 0;
-    max-height: 40vh;
-    max-height: 40dvh;
-    padding: 0 var(--jarak-16) var(--jarak-16);
-    overflow-y: auto;
-    overscroll-behavior: contain;
   }
 
   /* Menu fitur di HP (U14): kapsul 56 (padding 8, segmen 40), sudut 28 (kapsul) dan 20 (segmen = 28 - 8), lebar maksimal 320
@@ -2497,6 +2483,12 @@ body {
     pointer-events: none;
   }
 
+  /* Tombol info legenda KRB (U16, HP): paling bawah di kolom kontrol, dan pita dua baris menaikkan sheet sampai menyentuhnya.
+     Disembunyikan selama detail gunung terbuka (mengetuknya toh menutup sheet). Tombol layer tetap. */
+  .gunung-terbuka .kontrol-krb__info-tombol {
+    display: none !important;
+  }
+
   .sheet-gunung__lapis,
   .ada-pita .sheet-gunung__lapis {
     bottom: var(--jarak-tepi);
@@ -2604,6 +2596,12 @@ body {
     right: 0;
   }
 
+  /* Layar pendek: tombol info di kiri tombol layer (kolom kanan sudah penuh sampai pita), rata dengannya. */
+  .kontrol-krb__info-tombol {
+    top: calc(var(--jarak-48) + var(--jarak-48) + var(--jarak-8) + var(--jarak-48) + var(--jarak-8));
+    right: calc(100% + var(--jarak-8));
+  }
+
   .kontrol-krb__info {
     top: 0;
     right: calc(100% + var(--jarak-8));
@@ -2617,6 +2615,12 @@ body {
    tampil bersamaan: L2 menyembunyikan bar selama panel terbuka. Atas panel y 72 (di bawah plakat),
    bawah 8 di atas strip. Radius dalam = luar - padding tetap: panel 24, padding 16, isi 8. */
 @media (max-height: 479px) and (orientation: landscape) and (max-width: 1023.98px) {
+  /* Tombol info legenda KRB (U16): kolom kanan penuh sampai pita dan bar fitur ada di kirinya, jadi di sini tombol info
+     duduk di kiri tombol Lokasiku (baris yang sama), bukan di kiri tombol layer. */
+  .kontrol-krb__info-tombol {
+    top: calc(var(--jarak-48) + var(--jarak-48) + var(--jarak-8));
+  }
+
   /* Strip: bagian mengalir ke samping (seperti 768+) supaya dua baris (48), bukan tiga (64). */
   .strip {
     flex-direction: row;
