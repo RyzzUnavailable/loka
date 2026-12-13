@@ -4496,3 +4496,23 @@ body:not(.gunung-terbuka) .area-peta:not(:has(.sheet-kabar:not([hidden]))) .bar-
     visibility: hidden;
   }
 }
+
+/* R9: selama menu terbuka, bar cari (kartu PC, tombol kaca pembesar HP dan tablet) memudar supaya tidak bertumpuk dengan
+   popover, lalu kembali saat menu menutup. visibility ikut di akhir pudar, jadi tidak bisa difokus atau diketuk. */
+.area-peta #cari-hp-buka {
+  transition: opacity var(--gerak-popup) var(--kurva-standar), visibility var(--gerak-popup) linear, transform var(--gerak-tekan) var(--kurva-tekan);
+}
+
+body.menu-terbuka .area-peta #cari-hp-buka,
+body.menu-terbuka .area-peta #panel-gunung {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Anak kartu memasang visibility sendiri, jadi ikut disembunyikan setelah pudar selesai. */
+body.menu-terbuka .area-peta #panel-gunung * {
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility var(--gerak-popup) step-end;
+}

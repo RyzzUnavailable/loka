@@ -697,7 +697,8 @@ test("menu terbuka: legenda disembunyikan di layar sempit dan landscape HP, dan 
   const css2 = cssTanpaKomentar.replace(/\r/g, "");
   const blokSempit = /@media\s*\(max-width:\s*767\.98px\)\s*\{([\s\S]*?\n\})/.exec(css2);
   assert.match(blokSempit[1], /\.menu-terbuka\s+#legenda\s*\{\s*display:\s*none;\s*\}/);
-  assert.equal((css2.match(/\.menu-terbuka/g) || []).length, 2, "aturan hanya di blok layar sempit dan blok landscape HP (U7)");
+  assert.equal((css2.match(/\.menu-terbuka/g) || []).length, 5, "legenda: blok layar sempit dan landscape HP (U7); bar cari: tiga selektor (R9)");
+  assert.match(css2, /body\.menu-terbuka \.area-peta #cari-hp-buka,\s*body\.menu-terbuka \.area-peta #panel-gunung \{\s*opacity:\s*0;\s*visibility:\s*hidden;\s*pointer-events:\s*none;/, "bar cari memudar selama menu terbuka (R9)");
 
   const app = tanpaKomentar(baca("app.js"));
   assert.match(app, /saatUbah:\s*\(terbuka\)\s*=>\s*\{\s*document\.body\.classList\.toggle\("menu-terbuka",\s*terbuka\);/);
