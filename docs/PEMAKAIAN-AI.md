@@ -24,6 +24,7 @@ Catatan bagian mana dari LOKA yang dibantu AI. Semua kode ditinjau, dites, dan d
 | Desember 2026 | Gemini | Hanya menanyakan arti istilah. Tidak ada kode atau teks darinya yang masuk hasil karya | Menjelaskan arti istilah | Bertanya untuk memahami istilah |
 | 2026-12-13 | Claude Code (Sonnet 5.5) | Persiapan rilis v2.0.0: pemeriksaan riwayat git, nomor versi, `README.md`, `docs/` | Memeriksa riwayat berdasarkan pola tanpa membaca `.env`, menjalankan tes, menulis draf dokumentasi, membuat commit sesuai instruksi | Menentukan langkah dan batasan, mengecek hasil |
 | 2026-12-13 | Claude Code (Sonnet 5.5) | R9: bar cari dan legenda saat menu terbuka, transisi ke Pijak, tab Kata Siapa satu bentuk, animasi saran, sheet Segera (`public/`, `scripts/`, `test/`, `docs/`) | Mereproduksi bug, menulis draf kode, tes, dan dokumentasi, memotret dan mengukur di Chrome headless dalam mode arsip dengan `.env` tidak dimuat. Tidak membaca `.env` dan tidak memanggil MAGMA | Melaporkan bug, menentukan desain dan batasan, mengecek hasil |
+| 2026-12-13 | Claude Code (Sonnet 5.5) | R10: redirect host kanonik ke loka.lat (`src/app.js`, `fly.toml`, `.env.example`, `test/`, `docs/`) | Menulis draf kode, tes, dan dokumentasi, menjalankan tes. Tidak membaca `.env` dan tidak memanggil MAGMA | Menentukan aturan redirect dan batasan, mengecek hasil |
 
 ## Aturan pemakaian
 
