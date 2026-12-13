@@ -702,8 +702,8 @@
         return;
       }
       if (hasil.jenis === "bandingkan" && hasil.gunung.length) {
-        kepalaData(konteks, pita);
         gambarBanding(hasil.gunung, konteks);
+        kepalaData(konteks, pita); // di bawah kartu: di HP kedua kartu langsung terlihat
         return;
       }
       if (hasil.contoh) {
@@ -821,7 +821,7 @@
         const wadah = el(dokumen, "div", "kabar-contoh kabar-contoh--daftar");
         wadah.setAttribute("role", "group");
         wadah.setAttribute("aria-label", k.kelompok);
-        wadah.appendChild(el(dokumen, "p", "kabar-contoh__kelompok info-label", k.kelompok));
+        wadah.appendChild(el(dokumen, "p", "kabar-contoh__kelompok t-kecil", k.kelompok));
         for (const c of k.contoh) wadah.appendChild(tombolContoh(c));
         hasilWadah.appendChild(wadah);
       }
