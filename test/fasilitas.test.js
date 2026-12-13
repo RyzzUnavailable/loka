@@ -1,4 +1,6 @@
 // Fasilitas terdekat di Pijak. Tanpa jaringan: semua respons Overpass di sini tiruan dan berlabel sample.
+// Fitur dimatikan di v3.0.0 (public/fitur.js). Modul dan panelnya tetap diuji dengan pengendali yang diberikan langsung,
+// dan teks serta CSP diuji dengan saklar true. Keadaan mati diuji di bagian akhir.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -232,8 +234,8 @@ test("dialog persetujuan: menyebut server luar dan pembulatan, dua pilihan", () 
 test("aturan kata, CSP, Privasi, dan service worker", () => {
   const teks = [...Object.values(Pijak.TEKS), ...Object.values(Menu.TEKS_FASILITAS)].join(" ");
   assert.doesNotMatch(teks, /\baman\b|bahaya|zona|radius|dibuka|ditutup|hoaks|palsu|\basli\b|—/i);
-  const csp = keamanan.susunCsp({});
-  const privasi = JSON.stringify(Menu.PRIVASI);
+  const csp = keamanan.susunCsp({}, true);
+  const privasi = JSON.stringify(Menu.susunPrivasi(true));
   assert.ok(!csp.includes("overpass-api.de") && !privasi.includes("overpass-api.de"));
   for (const url of [Fasilitas.SERVER]) {
     const u = new URL(url);
@@ -244,4 +246,23 @@ test("aturan kata, CSP, Privasi, dan service worker", () => {
     for (const method of ["POST", "GET"]) assert.equal(SW.pilihStrategi({ method, url, mode: "cors", asal: "https://contoh.test" }), null);
   }
   assert.ok(SW.ASET_SHELL.includes("/fasilitas.js"));
+});
+
+test("saklar mati: tanpa tombol, dialog, panggilan, host Overpass, atau klaim di teks pengguna", () => {
+  assert.equal(require("../public/fitur").FASILITAS_AKTIF, false);
+  const app = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "public", "app.js"), "utf8");
+  assert.match(app, /window\.Fitur\.FASILITAS_AKTIF\s*\?\s*window\.Fasilitas\.buatPengendali/);
+
+  const p = panel({ ...TITIK, asal: "manual" }, null);
+  p.isi.pasang();
+  assert.ok(!p.tombol(Pijak.TEKS.lihatFasilitas));
+  assert.ok(!p.teks().includes(Pijak.TEKS.fasilitas));
+  assert.ok(p.teks().includes("Rencana berikutnya: fasilitas terdekat, tsunami, retakan."));
+  assert.deepEqual(p.gambar.at(-1).fasilitas, []);
+  p.isi.lepas();
+
+  assert.ok(!keamanan.susunCsp({}).includes("overpass"));
+  const tampil = JSON.stringify([Menu.SYARAT, Menu.PRIVASI, Menu.CARA_PAKAI, Menu.DAFTAR_LISENSI]);
+  assert.doesNotMatch(tampil, /fasilitas|overpass/i);
+  assert.match(JSON.stringify(Menu.susunCaraPakai(true)), /fasilitas terdekat/);
 });

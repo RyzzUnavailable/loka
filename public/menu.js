@@ -5,9 +5,9 @@
 // Parameter "dokumen" diberikan dari luar supaya pembangun bisa dites di Node.
 
 (function (akar, pabrik) {
-  if (typeof module === "object" && module.exports) module.exports = pabrik(require("./tampilan"));
-  else akar.Menu = pabrik(akar.Tampilan);
-})(typeof self !== "undefined" ? self : this, function (Tampilan) {
+  if (typeof module === "object" && module.exports) module.exports = pabrik(require("./tampilan"), require("./fitur"));
+  else akar.Menu = pabrik(akar.Tampilan, akar.Fitur);
+})(typeof self !== "undefined" ? self : this, function (Tampilan, Fitur) {
   const el = Tampilan.el;
   const NS_SVG = "http://www.w3.org/2000/svg";
 
@@ -90,7 +90,7 @@
     ],
   };
 
-  const SYARAT = {
+  const susunSyarat = (fasilitas) => ({
     judul: "Syarat dan Ketentuan",
     bagian: [
       { judul: "Apa itu LOKA", isi: ["LOKA adalah aplikasi informasi. LOKA bukan kanal peringatan resmi PVMBG."] },
@@ -99,14 +99,15 @@
       { judul: "Tanggung jawab", isi: ["Pembuat (Tim Velography) tidak bertanggung jawab atas keputusan yang diambil hanya dari aplikasi ini."] },
       { judul: "Keadaan darurat", isi: ["Hubungi nomor di menu Kontak Darurat."] },
       { judul: "Sumber dan lisensi", isi: ["Peta dasar memakai data OpenStreetMap (ODbL). Daftar lengkapnya ada di menu Sumber data dan lisensi."] },
-      { judul: "Fasilitas terdekat", isi: ["Daftar fasilitas di Pijak berasal dari data relawan OpenStreetMap (OpenStreetMap contributors, ODbL), bukan data PVMBG, dan belum tentu lengkap atau terbaru.", "Pencarian memakai server Overpass milik pihak lain yang sewaktu-waktu bisa tidak tersedia."] },
+      ...(fasilitas ? [{ judul: "Fasilitas terdekat", isi: ["Daftar fasilitas di Pijak berasal dari data relawan OpenStreetMap (OpenStreetMap contributors, ODbL), bukan data PVMBG, dan belum tentu lengkap atau terbaru.", "Pencarian memakai server Overpass milik pihak lain yang sewaktu-waktu bisa tidak tersedia."] }] : []),
       { judul: "Berlaku", isi: ["Mulai 13 Desember 2026."] },
       { judul: "Kontak", isi: ["Sampaikan pertanyaan lewat halaman GitHub proyek."] },
     ],
-  };
+  });
+  const SYARAT = susunSyarat(Fitur.FASILITAS_AKTIF);
 
   // Ditulis dari audit kode (docs/desain/DESIGN-v1.1.md, R14). Ubah bersama kalau penyimpanan atau permintaan jaringan berubah.
-  const PRIVASI = {
+  const susunPrivasi = (fasilitas) => ({
     judul: "Privasi dan Penyimpanan",
     bagian: [
       { judul: "Ringkasnya", isi: ["Tanpa akun dan tanpa login. Kode LOKA tidak membuat cookie dan tidak memuat skrip analitik atau iklan."] },
@@ -123,20 +124,21 @@
         "Diminta hanya kalau kamu memakai fitur jarak. Kalau izin browser sudah pernah kamu berikan, lokasi dibaca lagi saat LOKA mulai.",
         "Jarak dihitung di perangkatmu. Titik GPS tidak dikirim ke server LOKA dan tidak disimpan.",
       ] },
-      { judul: "Fasilitas terdekat (Pijak)", isi: [
+      ...(fasilitas ? [{ judul: "Fasilitas terdekat (Pijak)", isi: [
         "Hanya kalau kamu menekan Lihat fasilitas terdekat lalu memilih Lanjutkan. Titik dibulatkan ke 3 desimal (sekitar 100 m) dan dikirim langsung dari perangkatmu ke server Overpass di luar LOKA: overpass.private.coffee. Server itu juga bisa melihat alamat IP kamu.",
         "Titik persisnya tidak dikirim. Persetujuan hanya berlaku selama halaman terbuka, dan hasilnya tidak disimpan. Data dari OpenStreetMap contributors (ODbL).",
-      ] },
+      ] }] : []),
       { judul: "Yang keluar dari perangkatmu", isi: [
         "Gambar peta diminta langsung dari OpenStreetMap. Kalau layer KRB dinyalakan, gambarnya diminta dari MAGMA Indonesia. Kedua layanan itu bisa melihat alamat IP kamu dan daerah peta yang tampil, termasuk daerah di sekitar lokasimu kalau peta digeser ke sana.",
         "Server LOKA menerima permintaan halaman dan data. Kode server memakai alamat IP sebentar di memori untuk membatasi jumlah permintaan, dan tidak menulis catatan kunjungan.",
       ] },
     ],
-  };
+  });
+  const PRIVASI = susunPrivasi(Fitur.FASILITAS_AKTIF);
 
   // Isi jendela "Cara pakai". Hanya fitur yang ada di aplikasi: penanda dan klaster, legenda level, pencarian, detail dengan
   // jarak dan rekomendasi resmi, titik manual, layer KRB. Tidak menafsirkan status dan tidak memberi saran keselamatan.
-  const CARA_PAKAI = {
+  const susunCaraPakai = (fasilitas) => ({
     judul: "Cara Pakai",
     langkah: [
       { judul: "Baca peta", isi: "Satu penanda adalah satu gunung api. Penanda dengan angka berisi beberapa gunung yang berdekatan. Ketuk atau perbesar peta untuk melihatnya satu per satu." },
@@ -144,10 +146,11 @@
       { judul: "Cari gunung", isi: "Ketik nama gunung di kotak cari, lalu pilih dari daftar. Di HP, ketuk ikon kaca pembesar di samping LOKA." },
       { judul: "Buka detail dan jarak", isi: "Ketuk gunung untuk melihat detail dan rekomendasi resmi. Ketuk Lihat jarak untuk jarak dari lokasimu. Kalau izin lokasi ditolak, pilih titik di peta. Titik itu hanya tersimpan di perangkatmu." },
       { judul: "Nyalakan layer KRB", isi: "Tombol berikon peta lipat di sisi kanan menyalakan peta Kawasan Rawan Bencana gunung api. Arti warnanya mengikuti legenda resmi." },
-      { judul: "Pakai Pijak", isi: "Buka Pijak, lalu ketuk peta atau pakai lokasimu untuk melihat 3 gunung api terdekat. Lihat fasilitas terdekat mengirim titik yang dibulatkan ke server di luar LOKA, hanya setelah kamu setuju." },
+      { judul: "Pakai Pijak", isi: "Buka Pijak, lalu ketuk peta atau pakai lokasimu untuk melihat 3 gunung api terdekat. Ketuk gunung untuk rekomendasi resmi." + (fasilitas ? " Lihat fasilitas terdekat mengirim titik yang dibulatkan ke server di luar LOKA, hanya setelah kamu setuju." : "") },
     ],
     penutup: ["Bukan kanal peringatan resmi PVMBG.", "Untuk keputusan keselamatan, rujuk MAGMA Indonesia, PVMBG."],
-  };
+  });
+  const CARA_PAKAI = susunCaraPakai(Fitur.FASILITAS_AKTIF);
 
   // Pilihan "Kinerja peta" (tier.js, kunci "loka-tampilan"). Satu kalimat penjelasan per pilihan.
   const PENGATURAN = {
@@ -176,9 +179,9 @@
   };
 
   // Isi sheet "Sumber data dan lisensi". Nama, versi, dan lisensi diambil dari docs/KOMPONEN.md.
-  const DAFTAR_LISENSI = [
+  const susunLisensi = (fasilitas) => [
     { nama: "MAGMA Indonesia, PVMBG", rinci: "Sumber data status gunung api." },
-    { nama: "OpenStreetMap contributors", rinci: "Tile peta dasar dan fasilitas di Pijak (lewat Overpass API). Lisensi data ODbL 1.0." },
+    { nama: "OpenStreetMap contributors", rinci: fasilitas ? "Tile peta dasar dan fasilitas di Pijak (lewat Overpass API). Lisensi data ODbL 1.0." : "Tile peta dasar. Lisensi data ODbL 1.0." },
     { nama: "Leaflet 1.9.4", rinci: "Pustaka peta. Lisensi BSD-2-Clause." },
     { nama: "Plus Jakarta Sans", rinci: "Font semua teks. SIL Open Font License 1.1." },
     { nama: "League Spartan", rinci: "Font tulisan LOKA. SIL Open Font License 1.1." },
@@ -187,6 +190,7 @@
     { nama: "dotenv 18.0.10", rinci: "Pengaturan server. Lisensi BSD-2-Clause." },
     { nama: "64 paket turunan", rinci: "Dibawa express dan dotenv. Lisensi MIT, ISC, dan BSD-3-Clause. Daftar lengkap di docs/KOMPONEN.md." },
   ];
+  const DAFTAR_LISENSI = susunLisensi(Fitur.FASILITAS_AKTIF);
 
   // Teks dialog hapus. Sesuai isi saatHapusData (app.js): lokasi yang sedang dipakai di aplikasi, titik manual,
   // dan semua kunci "loka-" di penyimpanan browser (sekarang: titik manual dan pilihan Kinerja peta). Cache data
@@ -967,5 +971,5 @@
     return { bukaMenu, tutupMenu, menuTerbuka, bukaJendela, bukaIsi, bukaSheetLisensi, bukaSheetSegera, bukaFitur, pijakTerbuka, segarkanPijak, segarkanKataSiapa, tutupKataSiapa, tutupSheet, sheetTerbuka, bukaDialogHapus, tanyaLokasi, tanyaFasilitas, tutupDialog, dialogTerbuka: () => dialogAktif !== null };
   }
 
-  return { DAFTAR_FITUR, ITEM_UTILITAS, KAKI_MENU, KONTAK_DARURAT, SYARAT, PRIVASI, TEKS_LOKASI, TEKS_FASILITAS, buatKakiMenu, buatIsiKontak, buatIsiTeks, buatIsiLokasi, buatIsiFasilitas, DAFTAR_LISENSI, TEKS_HAPUS, CARA_PAKAI, PENGATURAN, TENTANG, buatDaftarUtilitas, buatIsiLisensi, buatIsiLegendaKrb, buatIsiCaraPakai, buatIsiPengaturan, buatIsiTentang, buatIsiSegera, buatIsiHapus, buatKerangka, buatTombolTutup, rencanaTutupSegera, statusSegmen, muatVersi, pasang };
+  return { DAFTAR_FITUR, ITEM_UTILITAS, KAKI_MENU, KONTAK_DARURAT, SYARAT, PRIVASI, TEKS_LOKASI, TEKS_FASILITAS, susunSyarat, susunPrivasi, susunCaraPakai, susunLisensi, buatKakiMenu, buatIsiKontak, buatIsiTeks, buatIsiLokasi, buatIsiFasilitas, DAFTAR_LISENSI, TEKS_HAPUS, CARA_PAKAI, PENGATURAN, TENTANG, buatDaftarUtilitas, buatIsiLisensi, buatIsiLegendaKrb, buatIsiCaraPakai, buatIsiPengaturan, buatIsiTentang, buatIsiSegera, buatIsiHapus, buatKerangka, buatTombolTutup, rencanaTutupSegera, statusSegmen, muatVersi, pasang };
 });

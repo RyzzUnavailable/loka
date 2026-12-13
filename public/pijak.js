@@ -16,7 +16,8 @@
     tagline: "Bijak sebelum berpijak.",
     catatan:
       "Ini data resmi apa adanya, bukan penilaian layak atau tidaknya sebuah lokasi. Untuk keputusan, rujuk MAGMA Indonesia, PVMBG dan instansi setempat.",
-    segera: "Segera: tsunami dan retakan.",
+    segera: "Rencana berikutnya: fasilitas terdekat, tsunami, retakan.",
+    segeraDenganFasilitas: "Rencana berikutnya: tsunami, retakan.",
     ketukGunung: "Ketuk gunung untuk rekomendasi resmi.",
     fasilitas: "Fasilitas terdekat",
     lihatFasilitas: "Lihat fasilitas terdekat",
@@ -316,7 +317,7 @@
       blok.appendChild(el(dokumen, "p", "pijak-catatan t-catatan", TEKS.catatan));
       blok.appendChild(el(dokumen, "p", (lama ? "rekomendasi__lama" : "pijak-redup") + " t-catatan", barisWaktu));
       blok.appendChild(el(dokumen, "p", "pijak-redup t-catatan", TEKS.sumber));
-      blok.appendChild(el(dokumen, "p", "pijak-redup t-catatan", TEKS.segera));
+      blok.appendChild(el(dokumen, "p", "pijak-redup t-catatan", opsi.fasilitas ? TEKS.segeraDenganFasilitas : TEKS.segera));
       badan.appendChild(blok);
       badan.scrollTop = gulir;
       // Tombol yang difokus ikut dibangun ulang: fokus dikembalikan, atau ke badan panel kalau tombolnya hilang.
