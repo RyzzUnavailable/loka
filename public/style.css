@@ -4206,6 +4206,22 @@ body:not(.gunung-terbuka) .area-peta:not(:has(.sheet-kabar:not([hidden]))) .bar-
   border-radius: var(--radius-24);
 }
 
+/* R12: saat kolom kosong ikon Kirim memudar; pergantiannya 120 ms. Yang diubah ikonnya, bukan tombolnya, supaya tidak
+   bertabrakan dengan pudar tombol saat morph. */
+.kabar-kirim svg {
+  transition: opacity var(--gerak-isi) var(--kurva-standar);
+}
+
+.kabar-kirim[data-kosong="true"] svg {
+  opacity: 0.56;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kabar-kirim svg {
+    transition: none;
+  }
+}
+
 .kabar-aksi svg,
 .kabar-hapus svg {
   fill: none;

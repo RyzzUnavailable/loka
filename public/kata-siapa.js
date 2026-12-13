@@ -138,6 +138,9 @@
   const PEGAS = "cubic-bezier(0.3, 1.2, 0.4, 1)"; // lewat sedikit lalu kembali
   const LAMA_SARAN = 160;
   const JEDA_LAPIS = 40;
+  const MULAI_PUDAR = 200; // dalam garis waktu 480 ms
+  const LAMA_PUDAR_BUKA = 160;
+  const LAMA_PUDAR_TUTUP = 120; // saat menutup: pudar dulu, baru morph balik
   const GESER_SARAN = 32;
   const piksel = (n) => Math.round(n * 100) / 100 + "px";
   const sisa = (n) => piksel(Math.max(0, n));
@@ -234,7 +237,8 @@
       { transform: geser(0, 0), clipPath: "inset(0px 0px 0px 0px round " + gaya(bagian.aksi) + ")" },
       0, 0.75
     );
-    for (const e of bagian.isiKolom) jalan(e, { opacity: 0 }, { opacity: 1 }, 0.55, 0.8);
+    // Placeholder dan Kirim memudar masuk (R12) saat kapsul hampir penuh: mulai 200 ms, 160 ms.
+    for (const e of bagian.isiKolom) jalan(e, { opacity: 0 }, { opacity: 1 }, MULAI_PUDAR / 480, (MULAI_PUDAR + LAMA_PUDAR_BUKA) / 480, { easing: "linear" });
     // Saran (R9): pudar dan geser mendatar per lapis (baris). Lapis ganjil dari kiri, genap dari kanan, bertahap 40 ms;
     // lapis terakhir selesai tepat di akhir garis waktu. Menutup memutar balik, jadi tiap lapis keluar ke sisi asalnya.
     const tombol = Array.from(bagian.saran.children);
@@ -938,16 +942,27 @@
     function morph(buka, selesai, laju = 1) {
       if (!buka && morphJalan.length && akar.getAttribute("data-morph") === "tutup") return true; // sedang menutup
       hentikanMorph();
-      morphJalan = animasiMorph({ akar, bar, mdpl, pijak, judul: judulUtama, aksi, isiKolom: [kolom, cek], saran: saranWadah });
+      morphJalan = animasiMorph({ akar, bar, mdpl, pijak, judul: judulUtama, aksi, isiKolom: buka ? [kolom, cek] : [], saran: saranWadah });
       if (!morphJalan.length) return false;
       akar.setAttribute("data-morph", buka ? "buka" : "tutup");
       if (!buka) {
         const lama = lamaMorph(akar);
-        for (const a of morphJalan) {
+        // Bentuk ditahan dulu di keadaan terbuka, lalu diputar balik sesudah kolom dan Kirim memudar.
+        const bentuk = morphJalan;
+        for (const a of bentuk) {
+          if (a.pause) a.pause();
           a.currentTime = lama;
-          a.reverse();
-          a.playbackRate = -laju;
         }
+        const pudar = [kolom, cek].map((e) => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LAMA_PUDAR_TUTUP / laju, easing: "linear", fill: "forwards" }));
+        morphJalan = bentuk.concat(pudar);
+        const ini = morphJalan;
+        pudar[0].onfinish = () => {
+          if (morphJalan !== ini) return;
+          for (const a of bentuk) {
+            a.reverse();
+            a.playbackRate = -laju;
+          }
+        };
       }
       const saya = morphJalan;
       saya[0].onfinish = () => {
