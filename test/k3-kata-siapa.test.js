@@ -311,6 +311,15 @@ test("rekomendasi: tanpa laporan tidak ada tombol; CSS tombol minimal 48", () =>
   assert.doesNotMatch(blok(".kabar-rekomendasi__tombol"), /min-height/);
 });
 
+test("CSS landscape pendek: sheet di kiri bar fitur, juga saat pita offline aktif", () => {
+  const m = css.match(/\.sheet-kabar,\s*\.ada-pita \.sheet-kabar \{([^}]*)\}/);
+  assert.ok(m);
+  assert.match(m[1], /left:\s*var\(--tepi-kiri\)/);
+  assert.match(m[1], /width:\s*min\(var\(--lebar-panel\),[^;]*272px/);
+  assert.match(m[1], /bottom:\s*var\(--jarak-8\)/);
+  assert.match(css, /\.area-peta:has\(\.sheet-kabar:not\(\[hidden\]\)\) \.plakat \{\s*visibility:\s*hidden/);
+});
+
 // ---- Teks: tanpa kata terlarang dan tanpa em-dash ----
 
 test("teks Kata Siapa dan Kabar tidak memuat kata terlarang atau em-dash", () => {

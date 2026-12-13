@@ -4190,9 +4190,29 @@ body {
   margin: var(--jarak-8) 0 0;
 }
 
+/* Landscape pendek: bar fitur ada di kanan bawah (272, 8 di kiri kolom kontrol), jadi sheet duduk di KIRI bar dan bar
+   tetap terlihat. Tinggi dipakai penuh, dari 16 di atas sampai 8 di atas batas bawah area peta. Plakat digantikan
+   sheet: ini dialog modal. Pita offline ada di kolom bar, jadi sheet tidak perlu naik (.ada-pita). */
 @media (max-height: 479px) and (orientation: landscape) and (max-width: 1023.98px) {
-  .sheet-kabar {
+  .sheet-kabar,
+  .ada-pita .sheet-kabar {
+    right: auto;
     bottom: var(--jarak-8);
-    max-height: calc(100% - var(--tepi-atas) - var(--jarak-48) - var(--jarak-8) - var(--jarak-8));
+    left: var(--tepi-kiri);
+    width: min(var(--lebar-panel), calc(100% - var(--tepi-kiri) - var(--tepi-kanan) - var(--jarak-48) - var(--jarak-8) - 272px - var(--jarak-8)));
+    margin: 0;
+    max-height: calc(100% - var(--tepi-atas) - var(--jarak-8));
+  }
+
+  /* Plakat ada di atas scrim (8.1) dan akan menimpa judul sheet: disembunyikan selama Kata Siapa terbuka. */
+  .area-peta:has(.sheet-kabar:not([hidden])) .plakat {
+    visibility: hidden;
+  }
+}
+
+/* Landscape sempit (contoh 568x320): kolom di kiri bar hanya 200, jadi teks papan status turun ke bawah kotak level. */
+@media (max-height: 479px) and (orientation: landscape) and (max-width: 599.98px) {
+  .sheet-kabar .papan-status {
+    flex-wrap: wrap;
   }
 }

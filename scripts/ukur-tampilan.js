@@ -135,7 +135,8 @@ function periksa(ukur, rinciKelipatan = true) {
     for (let j = i + 1; j < k.length; j++) {
       const a = k[i], b = k[j];
       const ir = M.irisan(a, b);
-      if (ir && !TABRAKAN_DIIZINKAN.some(([p, q]) => (p === a.nama && q === b.nama) || (p === b.nama && q === a.nama))) {
+      const cariDiBawahModal = ukur.innerH < 480 && [a.nama, b.nama].sort().join() === "sheet-kata-siapa,tombol-cari";
+      if (ir && !cariDiBawahModal && !TABRAKAN_DIIZINKAN.some(([p, q]) => (p === a.nama && q === b.nama) || (p === b.nama && q === a.nama))) {
         masalah.push({ jenis: "tabrakan", teks: a.nama + " x " + b.nama + ": irisan " + bulat(ir.w) + "x" + bulat(ir.h) });
       }
     }
@@ -377,7 +378,7 @@ async function jalankanAksi(evalJs, aksi) {
       const tombol = [...sheet.querySelectorAll('button')].map((b) => ({ t: (b.textContent || b.getAttribute('aria-label')).slice(0, 18), h: Math.round(b.getBoundingClientRect().height), w: Math.round(b.getBoundingClientRect().width) }));
       const pesan = q('#info-baris');
       return {
-        sheet: r(sheet), kolom: r(q('#kata-siapa-kolom')), strip: r(q('.strip')), pesanData: pesan && !pesan.hidden ? r(pesan) : 'tidak tampil', bar: r(q('.bar-fitur')), plakat: r(q('.plakat')),
+        sheet: r(sheet), kolom: r(q('#kata-siapa-kolom')), badanTampil: gulir ? gulir.clientHeight : null, strip: r(q('.strip')), pesanData: pesan && !pesan.hidden ? r(pesan) : 'tidak tampil', bar: r(q('.bar-fitur')), plakat: r(q('.plakat')),
         hasilJudul: r(sheet.querySelector('.kabar-hasil__judul')), kartuPertama: r(kartu), tombolKecil: tombol.filter((b) => b.h < 48),
         fokusDiJudulHasil: document.activeElement && document.activeElement.className.includes('kabar-hasil__judul'),
         gulirDalam: gulir ? gulir.scrollHeight > gulir.clientHeight : null,
@@ -400,6 +401,7 @@ async function jalankanAksi(evalJs, aksi) {
         lebarDokumen: document.documentElement.scrollWidth, tinggiDokumen: document.documentElement.scrollHeight, tinggiJendela: innerHeight,
         sheetMenimpaStrip: (() => { const a = sheet.getBoundingClientRect(), b = q('.strip').getBoundingClientRect(); return a.bottom > b.top; })(),
         sheetMenimpaPesan: (() => { const m = q('#info-baris'); if (!m || m.hidden) return false; const a = sheet.getBoundingClientRect(), b = m.getBoundingClientRect(); return a.bottom > b.top && a.top < b.bottom; })(),
+        tertutupSheet: ['.plakat', '#cari-hp-buka'].map((s) => { const b = q(s).getBoundingClientRect(); return sheet.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)); }),
         sheetMenimpaPlakat: (() => { const a = sheet.getBoundingClientRect(), b = q('.plakat').getBoundingClientRect(); return a.top < b.bottom; })(),
       };
     })()`));
