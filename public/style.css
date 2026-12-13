@@ -3903,9 +3903,16 @@ body {
   cursor: pointer;
 }
 
+/* Cincin fokus di baris, bukan di radio: radio menempel di tepi kiri .sheet-daftar (overflow auto, memotong apa pun di
+   luar kotaknya), jadi cincin di luar radio (offset 2) terpotong 4 di kiri. Cincin di dalam baris (offset -2) utuh
+   dan tidak menggeser tata letak. */
 .pengaturan-opsi__radio:focus-visible {
+  outline: none;
+}
+
+.pengaturan-opsi:has(.pengaturan-opsi__radio:focus-visible) {
   outline: 2px solid var(--warna-fokus-cincin);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 .pengaturan-opsi__teks {
