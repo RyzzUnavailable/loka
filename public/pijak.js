@@ -1,7 +1,7 @@
 // LOKA - Pijak (v3.0.0 minimal): satu titik lokasi dan data resmi di sekitarnya, apa adanya.
 //
 // Tanpa jaringan dan tanpa penyimpanan sendiri: titik datang dari pengendali jarak (jarak.js), data gunung dan laporan
-// dari app.js. LOKA tidak menilai lokasi.
+// dari app.js, fasilitas terdekat dari pengendali fasilitas.js. LOKA tidak menilai lokasi.
 
 (function (akar, pabrik) {
   if (typeof module === "object" && module.exports) module.exports = pabrik(require("./gunung"), require("./jarak"), require("./peta-kabar"), require("./sheet"));
@@ -16,7 +16,17 @@
     tagline: "Bijak sebelum berpijak.",
     catatan:
       "Ini jarak lurus dan data resmi apa adanya, bukan penilaian layak atau tidaknya sebuah lokasi. Untuk keputusan, rujuk MAGMA Indonesia, PVMBG dan instansi setempat.",
-    segera: "Segera: tsunami, retakan, dan fasilitas umum terdekat.",
+    segera: "Segera: tsunami dan retakan.",
+    ketukGunung: "Ketuk gunung untuk rekomendasi resmi.",
+    fasilitas: "Fasilitas terdekat",
+    lihatFasilitas: "Lihat fasilitas terdekat",
+    memuatFasilitas: "Memuat...",
+    cobaLagi: "Coba lagi",
+    gagalFasilitas: "Data fasilitas belum bisa dimuat. Coba lagi nanti.",
+    kosongFasilitas: "Tidak ada fasilitas tercatat di sekitar titik ini di OpenStreetMap.",
+    cakupanFasilitas: "Dicari sampai sekitar 15 km dari titik. Nomor sama dengan penanda di peta.",
+    catatanFasilitas: "Data relawan peta OpenStreetMap, belum tentu lengkap atau terbaru. Jarak lurus, bukan jarak tempuh. Bukan data PVMBG.",
+    atribusiFasilitas: "OpenStreetMap contributors (ODbL)",
     petunjuk: "Ketuk peta untuk menaruh titik, atau pakai lokasimu.",
     pindah: "Ketuk peta untuk memindahkan titik. Titik yang kamu pilih tersimpan di perangkat ini.",
     lokasiku: "Pakai lokasiku",
@@ -62,12 +72,18 @@
   }
 
   // Garis dan kotak batas dari peta-kabar.js, tanpa cincin 10/25/50 miliknya: cincin Pijak hanya dari rekomendasi resmi,
-  // berpusat di gunungnya.
-  function rencanaPeta(posisi, terdekat, daftarLaporan) {
+  // berpusat di gunungnya. Peta disesuaikan ke titik dan gunung terdekat, atau ke titik dan fasilitas kalau sudah dicari.
+  function rencanaPeta(posisi, terdekat, daftarLaporan, kelompok = []) {
     const rencana = PetaKabar.rencanaTerdekat(posisi, terdekat.map((t) => t.gunung));
     if (!rencana) return null;
     rencana.idSheet = ID_SHEET;
     rencana.cincin = [];
+    rencana.batas = [rencana.titik, rencana.ruas[0].ke];
+    rencana.fasilitas = kelompok.flatMap((k) => k.butir).map((f) => ({ nomor: f.nomor, ke: [f.lat, f.lon] }));
+    if (rencana.fasilitas.length) {
+      rencana.batas = [rencana.titik, ...rencana.fasilitas.map((f) => f.ke)];
+      rencana.zoomMaks = 15;
+    }
     for (const { gunung } of terdekat) {
       const laporan = Sheet.cariLaporan(daftarLaporan, gunung.kode);
       for (const km of jarakResmi(laporan && laporan.rekomendasi)) {
@@ -99,22 +115,74 @@
     return b;
   }
 
-  function buatRekomendasi(dokumen, gunung, laporan, terbuka) {
-    const l = Sheet.cariLaporan(laporan.daftar, gunung.kode);
-    if (!l || typeof l.rekomendasi !== "string") return el(dokumen, "p", "pijak-redup t-kecil", TEKS.belumRekomendasi);
+  // Satu gunung = satu baris ringkas (nama, level, jarak) yang bisa dibuka untuk rekomendasi resmi. Ringkas supaya tiga
+  // gunung terlihat tanpa digulir di HP kecil.
+  function buatGunung(dokumen, gunung, jarakKm, laporan, terbuka) {
     const rinci = el(dokumen, "details", "pijak-rekomendasi");
     rinci.setAttribute("data-kode", gunung.kode);
     if (terbuka) rinci.setAttribute("open", "");
-    rinci.appendChild(el(dokumen, "summary", "pijak-rekomendasi__judul t-kecil dapat-ditekan", TEKS.rekomendasi));
+    const baris = el(dokumen, "summary", "pijak-baris dapat-ditekan");
+    baris.appendChild(el(dokumen, "span", "pijak-gunung__nama t-isi-tebal", gunung.nama));
+    baris.appendChild(el(dokumen, "span", "pijak-gunung__level t-catatan papan-status__tile--" + gunung.level, Gunung.labelLevel(gunung.level)));
+    baris.appendChild(el(dokumen, "span", "pijak-gunung__jarak t-kecil", TEKS.jarakLurus + " " + Jarak.teksJarak(jarakKm)));
+    rinci.appendChild(baris);
+    const l = Sheet.cariLaporan(laporan.daftar, gunung.kode);
+    if (!l || typeof l.rekomendasi !== "string") {
+      rinci.appendChild(el(dokumen, "p", "pijak-redup t-kecil", TEKS.belumRekomendasi));
+      return rinci;
+    }
     const nomor = l.noticenumber === null || l.noticenumber === undefined ? "tidak diketahui" : String(l.noticenumber);
     const tanggal = Sheet.teksTanggalLaporan(l.tanggal) || "tidak diketahui";
+    rinci.appendChild(el(dokumen, "p", "t-kecil", TEKS.rekomendasi));
     rinci.appendChild(el(dokumen, "p", "pijak-redup t-kecil", "Nomor laporan " + nomor + ", tanggal " + tanggal + "."));
     rinci.appendChild(el(dokumen, "blockquote", "rekomendasi__teks pijak-kutipan t-kecil", l.rekomendasi));
     return rinci;
   }
 
+  // Bagian fasilitas. Nama dari OpenStreetMap hanya masuk lewat textContent (el).
+  function buatFasilitas(dokumen, titik, pengendali) {
+    const bagian = el(dokumen, "section", "pijak-fasilitas");
+    bagian.appendChild(el(dokumen, "h3", "sheet-gunung__kelompok t-kapital", TEKS.fasilitas));
+    const status = titik ? pengendali.status() : "awal";
+    let t = null;
+    if (status === "gagal") {
+      const pesan = el(dokumen, "p", "t-kecil", TEKS.gagalFasilitas);
+      pesan.setAttribute("role", "status");
+      bagian.appendChild(pesan);
+    }
+    if (status !== "selesai") {
+      const teks = status === "memuat" ? TEKS.memuatFasilitas : status === "gagal" ? TEKS.cobaLagi : TEKS.lihatFasilitas;
+      t = tombol(dokumen, teks, () => pengendali.cari(titik));
+      t.setAttribute("data-aksi", "fasilitas");
+      if (!titik || status === "memuat") {
+        t.setAttribute("disabled", "");
+        t.disabled = true;
+      }
+      bagian.appendChild(t);
+    } else {
+      const kelompok = pengendali.hasil();
+      if (!kelompok.length) bagian.appendChild(el(dokumen, "p", "t-kecil", TEKS.kosongFasilitas));
+      for (const k of kelompok) {
+        bagian.appendChild(el(dokumen, "h4", "t-isi-tebal", k.nama));
+        const ul = el(dokumen, "ul", "pijak-tempat");
+        for (const f of k.butir) {
+          const li = el(dokumen, "li", "pijak-tempat__butir");
+          li.appendChild(el(dokumen, "span", "pijak-tempat__nomor t-catatan", String(f.nomor)));
+          li.appendChild(el(dokumen, "span", "pijak-tempat__nama t-isi", f.nama));
+          li.appendChild(el(dokumen, "span", "pijak-tempat__rinci pijak-redup t-kecil", f.jenis + ". " + TEKS.jarakLurus + " " + Jarak.teksJarak(f.jarakKm)));
+          ul.appendChild(li);
+        }
+        bagian.appendChild(ul);
+      }
+      bagian.appendChild(el(dokumen, "p", "pijak-redup t-catatan", TEKS.cakupanFasilitas));
+    }
+    bagian.appendChild(el(dokumen, "p", "pijak-redup t-catatan", TEKS.catatanFasilitas));
+    bagian.appendChild(el(dokumen, "p", "pijak-redup t-catatan", TEKS.atribusiFasilitas));
+    return { bagian, tombol: t };
+  }
+
   // opsi: { tombolTutup, jarak (pengendali jarak), ambilDaftar(), ambilKonteks(), krb: { tersedia(), aktif(), alih() },
-  //         gambar(rencana | null) }.
+  //         gambar(rencana | null), fasilitas (pengendali fasilitas.js, opsional) }.
   // Mengembalikan isi sheet untuk menu.js: { akar, fokusan, idJudul, segarkan, pasang, lepas }.
   function buatIsi(dokumen, opsi) {
     const akar = el(dokumen, "div", "sheet-isi pijak-isi");
@@ -165,11 +233,21 @@
       const laporan = konteks.laporan || {};
       const gulir = badan.scrollTop;
       const terbuka = new Set(Array.from(badan.querySelectorAll ? badan.querySelectorAll("details[open]") : [], (d) => d.getAttribute("data-kode")));
+      const fokusAksi = dokumen.activeElement && dokumen.activeElement.getAttribute ? dokumen.activeElement.getAttribute("data-aksi") : null;
       while (badan.firstChild) badan.removeChild(badan.firstChild);
 
-      // Urutan: petunjuk dan tombol dulu (langsung terlihat di HP kecil), lalu catatan tetap, lalu data.
+      // Urutan: hasil gunung (dengan waktu dan sumbernya), tombol, fasilitas, lalu catatan tetap. Tanpa titik: petunjuk
+      // dan tombol dulu.
       const aksi = el(dokumen, "div", "pijak-aksi");
-      aksi.appendChild(tombol(dokumen, TEKS.lokasiku, () => (opsi.jarak.posisi() ? opsi.jarak.pakaiGps() : opsi.jarak.lokasiku())));
+      // Tanpa titik memakai minta(): dialog izin yang sama, menghormati ditunda dan ditolak, tanpa menggeser peta sendiri.
+      const tLokasi = tombol(dokumen, TEKS.lokasiku, () => (opsi.jarak.posisi() ? opsi.jarak.pakaiGps() : opsi.jarak.minta()));
+      tLokasi.setAttribute("data-aksi", "lokasi");
+      const keadaanLokasi = opsi.jarak.keadaan ? opsi.jarak.keadaan() : "awal";
+      if (keadaanLokasi === "memuat") {
+        tLokasi.setAttribute("disabled", "");
+        tLokasi.disabled = true;
+      }
+      aksi.appendChild(tLokasi);
       tombolKrb = null;
       if (opsi.krb.tersedia()) {
         tombolKrb = tombol(dokumen, "", () => {
@@ -179,49 +257,74 @@
         segarkanKrb();
         aksi.appendChild(tombolKrb);
       }
-      badan.appendChild(el(dokumen, "p", "pijak-redup t-catatan", posisi ? TEKS.pindah : TEKS.petunjuk));
-      badan.appendChild(aksi);
-      badan.appendChild(el(dokumen, "p", "pijak-catatan t-catatan", TEKS.catatan));
-      badan.appendChild(el(dokumen, "p", "pijak-redup t-catatan", TEKS.segera));
-      badan.appendChild(wadahLegenda);
+      const titik = posisi ? { lat: posisi.lat, lon: posisi.lon } : null;
+      if (opsi.fasilitas) opsi.fasilitas.sesuaikan(titik);
+      const pesanLokasi = { memuat: Jarak.TEKS.memuat, ditunda: Jarak.TEKS.ditunda, ditolak: Jarak.TEKS.ditolak, "tidak-tersedia": Jarak.TEKS.tidakTersedia, "tidak-didukung": Jarak.TEKS.tidakDidukung }[keadaanLokasi];
+      const tambahAksi = () => {
+        badan.appendChild(el(dokumen, "p", "pijak-redup t-catatan", posisi ? TEKS.pindah : TEKS.petunjuk));
+        badan.appendChild(aksi);
+        if (pesanLokasi && !posisi) {
+          const p = el(dokumen, "p", "t-kecil", pesanLokasi);
+          p.setAttribute("role", "status");
+          badan.appendChild(p);
+        }
+        badan.appendChild(wadahLegenda);
+      };
+      // Waktu data dan sumber selalu tampil. Data lama atau dari cache diberi label yang sama dengan sheet gunung.
+      const tambahSumber = () => {
+        badan.appendChild(el(dokumen, "p", "pijak-redup t-kecil", konteks.waktuWib ? "Data " + konteks.waktuWib : "Waktu data tidak diketahui"));
+        if (laporan.waktuWib) badan.appendChild(el(dokumen, "p", "pijak-redup t-kecil", "Laporan diambil " + laporan.waktuWib));
+        const lama = konteks.pita ? Sheet.teksPita(konteks.pita, konteks.waktuWib) : "";
+        if (lama) badan.appendChild(el(dokumen, "p", "rekomendasi__lama t-kecil", lama));
+        badan.appendChild(el(dokumen, "p", "pijak-redup t-kecil", TEKS.sumber));
+      };
 
       const terdekat = tigaTerdekat(posisi, opsi.ambilDaftar());
       if (posisi) {
-        badan.appendChild(el(dokumen, "p", "pijak-redup t-kecil", posisi.asal === "manual" ? TEKS.titikManual : TEKS.titikGps));
         badan.appendChild(el(dokumen, "h3", "sheet-gunung__kelompok t-kapital", TEKS.daftar));
         if (!terdekat.length) badan.appendChild(el(dokumen, "p", "t-isi", TEKS.belumData));
         const daftar = el(dokumen, "ul", "pijak-daftar");
         let adaCincin = false;
         for (const { gunung, jarakKm } of terdekat) {
           const li = el(dokumen, "li", "pijak-gunung");
-          li.appendChild(el(dokumen, "h4", "pijak-gunung__nama t-subjudul", gunung.nama));
-          li.appendChild(el(dokumen, "p", "pijak-gunung__level t-kecil papan-status__tile--" + gunung.level, Gunung.labelLevel(gunung.level)));
-          li.appendChild(el(dokumen, "p", "t-isi-tebal", TEKS.jarakLurus + " " + Jarak.teksJarak(jarakKm)));
-          li.appendChild(buatRekomendasi(dokumen, gunung, laporan, terbuka.has(gunung.kode)));
+          const rinci = buatGunung(dokumen, gunung, jarakKm, laporan, terbuka.has(gunung.kode));
           const l = Sheet.cariLaporan(laporan.daftar, gunung.kode);
           const angka = jarakResmi(l && l.rekomendasi);
           if (angka.length) {
             adaCincin = true;
-            li.appendChild(el(dokumen, "p", "pijak-redup t-kecil", TEKS.cincin + angka.map((km) => Jarak.teksJarak(km)).join(", ")));
+            rinci.appendChild(el(dokumen, "p", "pijak-redup t-kecil", TEKS.cincin + angka.map((km) => Jarak.teksJarak(km)).join(", ")));
           }
+          li.appendChild(rinci);
           daftar.appendChild(li);
         }
         badan.appendChild(daftar);
+        if (terdekat.length) badan.appendChild(el(dokumen, "p", "pijak-redup t-catatan", TEKS.ketukGunung));
         if (adaCincin) badan.appendChild(el(dokumen, "p", "pijak-redup t-kecil", TEKS.catatanCincin));
+        tambahSumber();
+        badan.appendChild(el(dokumen, "p", "pijak-redup t-kecil", posisi.asal === "manual" ? TEKS.titikManual : TEKS.titikGps));
+      }
+      tambahAksi();
+      let fasilitas = null;
+      if (opsi.fasilitas) {
+        fasilitas = buatFasilitas(dokumen, titik, opsi.fasilitas);
+        badan.appendChild(fasilitas.bagian);
+      }
+      badan.appendChild(el(dokumen, "p", "pijak-catatan t-catatan", TEKS.catatan));
+      badan.appendChild(el(dokumen, "p", "pijak-redup t-catatan", TEKS.segera));
+      if (!posisi) tambahSumber();
+      badan.scrollTop = gulir;
+      // Tombol yang difokus ikut dibangun ulang: fokus dikembalikan, atau ke badan panel kalau tombolnya hilang.
+      if (fokusAksi) {
+        const t = fokusAksi === "lokasi" ? tLokasi : fokusAksi === "fasilitas" ? fasilitas && fasilitas.tombol : null;
+        const tujuan = t && !t.disabled ? t : badan;
+        if (tujuan.focus) tujuan.focus({ preventScroll: true });
       }
 
-      // Waktu data dan sumber selalu tampil. Data lama atau dari cache diberi label yang sama dengan sheet gunung.
-      badan.appendChild(el(dokumen, "p", "pijak-redup t-kecil", konteks.waktuWib ? "Data " + konteks.waktuWib : "Waktu data tidak diketahui"));
-      if (laporan.waktuWib) badan.appendChild(el(dokumen, "p", "pijak-redup t-kecil", "Laporan diambil " + laporan.waktuWib));
-      const lama = konteks.pita ? Sheet.teksPita(konteks.pita, konteks.waktuWib) : "";
-      if (lama) badan.appendChild(el(dokumen, "p", "rekomendasi__lama t-kecil", lama));
-      badan.appendChild(el(dokumen, "p", "pijak-redup t-kecil", TEKS.sumber));
-      badan.scrollTop = gulir;
-
-      if (terpasang) opsi.gambar(rencanaPeta(posisi, terdekat, laporan.daftar));
+      if (terpasang) opsi.gambar(rencanaPeta(posisi, terdekat, laporan.daftar, titik && opsi.fasilitas ? opsi.fasilitas.hasil() : []));
     }
 
     let berhenti = () => {};
+    let berhentiFasilitas = () => {};
     segarkan();
 
     return {
@@ -234,11 +337,13 @@
       pasang() {
         terpasang = true;
         berhenti = opsi.jarak.ikuti(segarkan);
+        if (opsi.fasilitas) berhentiFasilitas = opsi.fasilitas.ikuti(segarkan);
         segarkan();
       },
       lepas() {
         terpasang = false;
         berhenti();
+        berhentiFasilitas();
         opsi.gambar(null);
       },
     };

@@ -68,7 +68,8 @@ test("B: berpindah antar item di PC mengganti jendela, penanda pindah", () => {
 
 test("B1: Cara pakai maksimal lima langkah dari fitur yang ada, dua kalimat tetap", () => {
   const c = Menu.CARA_PAKAI;
-  assert.ok(c.langkah.length <= 5 && c.langkah.length >= 4);
+  // Batas 6: Pijak punya langkah sendiri, karena mengirim titik ke server luar perlu dijelaskan terpisah dari MDPL.
+  assert.ok(c.langkah.length <= 6 && c.langkah.length >= 4);
   assert.deepEqual(c.penutup, ["Bukan kanal peringatan resmi PVMBG.", "Untuk keputusan keselamatan, rujuk MAGMA Indonesia, PVMBG."]);
   const semua = c.langkah.map((l) => l.judul + " " + l.isi).join(" ");
   for (const k of [/penanda/i, /angka/i, /level/i, /cari/i, /detail/i, /jarak/i, /KRB/, /titik di peta/i]) assert.match(semua, k);

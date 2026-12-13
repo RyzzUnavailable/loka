@@ -99,7 +99,8 @@
       { judul: "Tanggung jawab", isi: ["Pembuat (Tim Velography) tidak bertanggung jawab atas keputusan yang diambil hanya dari aplikasi ini."] },
       { judul: "Keadaan darurat", isi: ["Hubungi nomor di menu Kontak Darurat."] },
       { judul: "Sumber dan lisensi", isi: ["Peta dasar memakai data OpenStreetMap (ODbL). Daftar lengkapnya ada di menu Sumber data dan lisensi."] },
-      { judul: "Berlaku", isi: ["Mulai 13 Desember 2026."] },
+      { judul: "Fasilitas terdekat", isi: ["Daftar fasilitas di Pijak berasal dari data relawan OpenStreetMap (OpenStreetMap contributors, ODbL), bukan data PVMBG, dan belum tentu lengkap atau terbaru.", "Pencarian memakai server Overpass milik pihak lain yang sewaktu-waktu bisa tidak tersedia."] },
+      { judul: "Berlaku", isi: ["Mulai 13 Desember 2026. Diperbarui 14 Desember 2026."] },
       { judul: "Kontak", isi: ["Sampaikan pertanyaan lewat halaman GitHub proyek."] },
     ],
   };
@@ -122,6 +123,10 @@
         "Diminta hanya kalau kamu memakai fitur jarak. Kalau izin browser sudah pernah kamu berikan, lokasi dibaca lagi saat LOKA mulai.",
         "Jarak dihitung di perangkatmu. Titik GPS tidak dikirim ke server LOKA dan tidak disimpan.",
       ] },
+      { judul: "Fasilitas terdekat (Pijak)", isi: [
+        "Hanya kalau kamu menekan Lihat fasilitas terdekat lalu memilih Lanjutkan. Titik dibulatkan ke 3 desimal (sekitar 100 m) dan dikirim langsung dari perangkatmu ke server Overpass di luar LOKA: overpass.private.coffee, atau overpass-api.de sebagai cadangan. Server itu juga bisa melihat alamat IP kamu.",
+        "Titik persisnya tidak dikirim. Persetujuan hanya berlaku selama halaman terbuka, dan hasilnya tidak disimpan. Data dari OpenStreetMap contributors (ODbL).",
+      ] },
       { judul: "Yang keluar dari perangkatmu", isi: [
         "Gambar peta diminta langsung dari OpenStreetMap. Kalau layer KRB dinyalakan, gambarnya diminta dari MAGMA Indonesia. Kedua layanan itu bisa melihat alamat IP kamu dan daerah peta yang tampil, termasuk daerah di sekitar lokasimu kalau peta digeser ke sana.",
         "Server LOKA menerima permintaan halaman dan data. Kode server memakai alamat IP sebentar di memori untuk membatasi jumlah permintaan, dan tidak menulis catatan kunjungan.",
@@ -139,6 +144,7 @@
       { judul: "Cari gunung", isi: "Ketik nama gunung di kotak cari, lalu pilih dari daftar. Di HP, ketuk ikon kaca pembesar di samping LOKA." },
       { judul: "Buka detail dan jarak", isi: "Ketuk gunung untuk melihat detail dan rekomendasi resmi. Ketuk Lihat jarak untuk jarak dari lokasimu. Kalau izin lokasi ditolak, pilih titik di peta. Titik itu hanya tersimpan di perangkatmu." },
       { judul: "Nyalakan layer KRB", isi: "Tombol berikon peta lipat di sisi kanan menyalakan peta Kawasan Rawan Bencana gunung api. Arti warnanya mengikuti legenda resmi." },
+      { judul: "Pakai Pijak", isi: "Buka Pijak, lalu ketuk peta atau pakai lokasimu untuk melihat 3 gunung api terdekat. Lihat fasilitas terdekat mengirim titik yang dibulatkan ke server di luar LOKA, hanya setelah kamu setuju." },
     ],
     penutup: ["Bukan kanal peringatan resmi PVMBG.", "Untuk keputusan keselamatan, rujuk MAGMA Indonesia, PVMBG."],
   };
@@ -172,7 +178,7 @@
   // Isi sheet "Sumber data dan lisensi". Nama, versi, dan lisensi diambil dari docs/KOMPONEN.md.
   const DAFTAR_LISENSI = [
     { nama: "MAGMA Indonesia, PVMBG", rinci: "Sumber data status gunung api." },
-    { nama: "OpenStreetMap contributors", rinci: "Tile peta dasar. Lisensi data ODbL 1.0." },
+    { nama: "OpenStreetMap contributors", rinci: "Tile peta dasar dan fasilitas di Pijak (lewat Overpass API). Lisensi data ODbL 1.0." },
     { nama: "Leaflet 1.9.4", rinci: "Pustaka peta. Lisensi BSD-2-Clause." },
     { nama: "Plus Jakarta Sans", rinci: "Font semua teks. SIL Open Font License 1.1." },
     { nama: "League Spartan", rinci: "Font tulisan LOKA. SIL Open Font License 1.1." },
@@ -571,24 +577,36 @@
     izinkan: "Izinkan lokasi",
   };
 
-  function buatIsiLokasi(dokumen, { nanti, izinkan }) {
+  // Penjelasan sebelum titik yang dibulatkan dikirim ke server Overpass (Pijak, fasilitas terdekat).
+  const TEKS_FASILITAS = {
+    judul: "Cari fasilitas terdekat?",
+    isi: "Titikmu dibulatkan (sekitar 100 m) lalu dikirim ke server OpenStreetMap (Overpass) di luar LOKA. Titik persisnya tidak dikirim, dan hasilnya tidak disimpan.",
+    lain: "Server itu juga bisa melihat alamat IP kamu.",
+    nanti: "Nanti saja",
+    lanjut: "Lanjutkan",
+  };
+
+  function buatIsiPersetujuan(dokumen, awalanId, teks, teksYa, { nanti, ya }) {
     const akar = el(dokumen, "div", "dialog-hapus__isi-wadah");
-    const judul = el(dokumen, "h2", "dialog-hapus__judul t-subjudul", TEKS_LOKASI.judul);
-    judul.setAttribute("id", "lokasi-judul");
+    const judul = el(dokumen, "h2", "dialog-hapus__judul t-subjudul", teks.judul);
+    judul.setAttribute("id", awalanId + "-judul");
     akar.appendChild(judul);
     const isi = el(dokumen, "div", "dialog-hapus__isi");
-    isi.setAttribute("id", "lokasi-isi");
-    isi.appendChild(el(dokumen, "p", "jendela-catatan t-isi", TEKS_LOKASI.isi));
-    isi.appendChild(el(dokumen, "p", "jendela-catatan t-isi", TEKS_LOKASI.lain));
+    isi.setAttribute("id", awalanId + "-isi");
+    isi.appendChild(el(dokumen, "p", "jendela-catatan t-isi", teks.isi));
+    isi.appendChild(el(dokumen, "p", "jendela-catatan t-isi", teks.lain));
     akar.appendChild(isi);
     const aksi = el(dokumen, "div", "dialog-hapus__aksi");
-    const tNanti = buatTombol(dokumen, "tombol-sekunder", TEKS_LOKASI.nanti, nanti);
-    const tIzinkan = buatTombol(dokumen, "tombol-tegas dapat-ditekan--gelap", TEKS_LOKASI.izinkan, izinkan);
+    const tNanti = buatTombol(dokumen, "tombol-sekunder", teks.nanti, nanti);
+    const tYa = buatTombol(dokumen, "tombol-tegas dapat-ditekan--gelap", teksYa, ya);
     aksi.appendChild(tNanti);
-    aksi.appendChild(tIzinkan);
+    aksi.appendChild(tYa);
     akar.appendChild(aksi);
-    return { akar, fokusan: [tNanti, tIzinkan] };
+    return { akar, fokusan: [tNanti, tYa] };
   }
+
+  const buatIsiLokasi = (dokumen, { nanti, izinkan }) => buatIsiPersetujuan(dokumen, "lokasi", TEKS_LOKASI, TEKS_LOKASI.izinkan, { nanti, ya: izinkan });
+  const buatIsiFasilitas = (dokumen, { nanti, lanjut }) => buatIsiPersetujuan(dokumen, "fasilitas", TEKS_FASILITAS, TEKS_FASILITAS.lanjut, { nanti, ya: lanjut });
 
   // Versi aplikasi dari server (package.json). Mengembalikan teks versi, atau null kalau gagal (misalnya offline).
   function muatVersi(ambil) {
@@ -850,18 +868,29 @@
     }
 
     // Penjelasan sebelum izin lokasi. "Izinkan lokasi" memanggil izinkan(); Nanti saja, Esc, dan ketuk latar memanggil nanti().
-    function tanyaLokasi({ izinkan, nanti }) {
-      if (!dialogHapus) return izinkan();
+    // Pola bersama dialog persetujuan: "ya" menjalankan lanjut(); Nanti saja, Esc, dan ketuk latar memanggil nanti().
+    function tanya(awalanId, buat, lanjut, nanti) {
       tutupDialog(false);
-      const isi = buatIsiLokasi(dokumen, {
+      const isi = buat({
         nanti: () => tutupDialog(true),
-        izinkan: () => {
+        lanjut: () => {
           if (dialogAktif) dialogAktif.saatBatal = null;
           tutupDialog(true);
-          izinkan();
+          lanjut();
         },
       });
-      bukaDialog(isi, "lokasi", dokumen.activeElement || tombol, nanti);
+      bukaDialog(isi, awalanId, dokumen.activeElement || tombol, nanti);
+    }
+
+    function tanyaLokasi({ izinkan, nanti }) {
+      if (!dialogHapus) return izinkan();
+      tanya("lokasi", (a) => buatIsiLokasi(dokumen, { nanti: a.nanti, izinkan: a.lanjut }), izinkan, nanti);
+    }
+
+    // Tanpa wadah dialog tidak ada persetujuan, jadi tidak ada yang dikirim.
+    function tanyaFasilitas({ lanjut, nanti }) {
+      if (!dialogHapus) return nanti();
+      tanya("fasilitas", (a) => buatIsiFasilitas(dokumen, a), lanjut, nanti);
     }
 
     function tutupDialog(kembaliKeAsal) {
@@ -935,8 +964,8 @@
       }
     });
 
-    return { bukaMenu, tutupMenu, menuTerbuka, bukaJendela, bukaIsi, bukaSheetLisensi, bukaSheetSegera, bukaFitur, pijakTerbuka, segarkanPijak, segarkanKataSiapa, tutupKataSiapa, tutupSheet, sheetTerbuka, bukaDialogHapus, tanyaLokasi, tutupDialog, dialogTerbuka: () => dialogAktif !== null };
+    return { bukaMenu, tutupMenu, menuTerbuka, bukaJendela, bukaIsi, bukaSheetLisensi, bukaSheetSegera, bukaFitur, pijakTerbuka, segarkanPijak, segarkanKataSiapa, tutupKataSiapa, tutupSheet, sheetTerbuka, bukaDialogHapus, tanyaLokasi, tanyaFasilitas, tutupDialog, dialogTerbuka: () => dialogAktif !== null };
   }
 
-  return { DAFTAR_FITUR, ITEM_UTILITAS, KAKI_MENU, KONTAK_DARURAT, SYARAT, PRIVASI, TEKS_LOKASI, buatKakiMenu, buatIsiKontak, buatIsiTeks, buatIsiLokasi, DAFTAR_LISENSI, TEKS_HAPUS, CARA_PAKAI, PENGATURAN, TENTANG, buatDaftarUtilitas, buatIsiLisensi, buatIsiLegendaKrb, buatIsiCaraPakai, buatIsiPengaturan, buatIsiTentang, buatIsiSegera, buatIsiHapus, buatKerangka, buatTombolTutup, rencanaTutupSegera, statusSegmen, muatVersi, pasang };
+  return { DAFTAR_FITUR, ITEM_UTILITAS, KAKI_MENU, KONTAK_DARURAT, SYARAT, PRIVASI, TEKS_LOKASI, TEKS_FASILITAS, buatKakiMenu, buatIsiKontak, buatIsiTeks, buatIsiLokasi, buatIsiFasilitas, DAFTAR_LISENSI, TEKS_HAPUS, CARA_PAKAI, PENGATURAN, TENTANG, buatDaftarUtilitas, buatIsiLisensi, buatIsiLegendaKrb, buatIsiCaraPakai, buatIsiPengaturan, buatIsiTentang, buatIsiSegera, buatIsiHapus, buatKerangka, buatTombolTutup, rencanaTutupSegera, statusSegmen, muatVersi, pasang };
 });

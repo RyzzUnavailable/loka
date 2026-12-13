@@ -125,7 +125,7 @@ test("aturan kata: teks LOKA di Pijak tanpa kata terlarang dan tanpa em-dash; ta
 test("Pijak aktif di daftar fitur, tanpa label Segera, dan pijak.js masuk ASET_SHELL", () => {
   assert.equal(Menu.DAFTAR_FITUR.find((f) => f.id === "pijak").aktif, true);
   assert.ok(SW.ASET_SHELL.includes("/pijak.js"));
-  assert.equal(SW.VERSI, "60");
+  assert.equal(SW.VERSI, "61");
 });
 
 test("menu: tab Pijak membuka wadahnya sendiri (bukan sheet Segera), tutup mengembalikan ke MDPL dan melepas isi", () => {

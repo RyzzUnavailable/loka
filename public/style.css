@@ -5006,6 +5006,37 @@ body.menu-terbuka .area-peta #panel-gunung * {
     right: var(--tepi-kanan);
     max-height: min(max(42%, 200px), calc(100% - 152px));
   }
+
+  /* Dengan titik, tiga baris gunung harus terlihat tanpa digulir, juga di 360x640. */
+  .sheet-pijak:has(.pijak-daftar) {
+    max-height: min(max(46%, 280px), calc(100% - 152px));
+  }
+
+  /* Setelah titik ditaruh, tagline memberi tempat untuk hasil. */
+  .sheet-pijak:has(.pijak-daftar) .pijak-judul p {
+    display: none;
+  }
+}
+
+/* HP sangat pendek (misalnya 320 x 568): panel lebih rendah supaya peta tidak tinggal sejalur. */
+@media (max-width: 767.98px) and (max-height: 599px) and (orientation: portrait) {
+  .sheet-pijak:has(.pijak-daftar) {
+    max-height: min(232px, calc(100% - 152px));
+  }
+}
+
+/* Tablet: panel berhenti di bawah kotak Level. */
+@media (min-width: 768px) and (max-width: 1023.98px) and (min-height: 480px) {
+  .sheet-pijak {
+    max-height: calc(100% - 232px);
+  }
+}
+
+/* HP pendek: kotak Level memberi ruang ke peta selama hasil tampil; level tiap gunung sudah tertulis di panel. */
+@media (max-width: 767.98px) and (max-height: 699px) {
+  .area-peta:has(.sheet-pijak:not([hidden]) .pijak-daftar) .legenda {
+    display: none;
+  }
 }
 
 /* Tablet dan PC memakai kartu legenda KRB yang sudah ada. */
@@ -5017,14 +5048,21 @@ body.menu-terbuka .area-peta #panel-gunung * {
 
 /* Landscape HP: bar pindah ke kanan, jadi panel turun ke 8 di atas strip, di kiri. */
 @media (max-height: 479px) and (orientation: landscape) and (max-width: 1023.98px) {
+  /* Lebar berhenti di kiri bar fitur (272 di kanan), supaya tombol MDPL tidak tertimpa. */
   .sheet-pijak,
+  .sheet-pijak:has(.pijak-daftar),
   .ada-pita .sheet-pijak {
     left: var(--tepi-kiri);
     right: auto;
     bottom: var(--jarak-8);
-    width: var(--lebar-panel-landscape);
+    width: min(var(--lebar-panel-landscape), calc(100% - var(--tepi-kiri) - var(--tepi-kanan) - 272px - var(--jarak-48) - var(--jarak-16)));
     max-height: calc(100% - var(--tepi-atas) - var(--jarak-48) - var(--jarak-8) - var(--jarak-8));
     margin: 0;
+  }
+
+  /* Kotak Level memberi tempat ke panel; level tiap gunung sudah tertulis di dalam panel. */
+  .area-peta:has(.sheet-pijak:not([hidden])) .legenda {
+    display: none;
   }
 }
 
@@ -5086,7 +5124,8 @@ body.menu-terbuka .area-peta #panel-gunung * {
   gap: var(--jarak-8);
 }
 
-.pijak-aksi .pijak-tombol {
+.pijak-aksi .pijak-tombol,
+.pijak-fasilitas .pijak-tombol {
   flex: 1 1 128px;
   height: auto;
   min-height: var(--jarak-48);
@@ -5100,42 +5139,116 @@ body.menu-terbuka .area-peta #panel-gunung * {
   color: var(--warna-teks-terbalik);
 }
 
-.pijak-daftar {
+.pijak-tombol:disabled {
+  color: var(--warna-teks-redup);
+  cursor: default;
+}
+
+.pijak-daftar,
+.pijak-tempat {
   display: flex;
   flex-direction: column;
-  gap: var(--jarak-16);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .pijak-gunung {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--jarak-8);
-  padding-top: var(--jarak-16);
   border-top: 1px solid var(--warna-garis-halus);
 }
 
+/* Baris ringkas: nama di atas, level dan jarak di bawahnya. Seluruh baris jadi target ketuk (minimal 48). */
+.pijak-baris {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  column-gap: var(--jarak-8);
+  min-height: var(--jarak-48);
+  padding: 0;
+  border-radius: var(--radius-8);
+  cursor: pointer;
+  list-style: none;
+}
+
+.pijak-baris::-webkit-details-marker {
+  display: none;
+}
+
+.pijak-baris::after {
+  content: "+";
+  margin-left: auto;
+  padding: 0 var(--jarak-8);
+}
+
+.pijak-rekomendasi[open] > .pijak-baris::after {
+  content: "\2212";
+}
+
+.pijak-gunung__nama {
+  flex-basis: 100%;
+}
+
 .pijak-gunung__level {
-  padding: var(--jarak-8) var(--jarak-16);
+  padding: 0 var(--jarak-8);
   border-radius: var(--radius-pil);
 }
 
-.pijak-rekomendasi {
-  align-self: stretch;
+.pijak-rekomendasi > p {
+  padding-bottom: var(--jarak-8);
 }
 
-.pijak-rekomendasi__judul {
-  display: list-item;
-  min-height: var(--jarak-48);
-  padding: var(--jarak-16) var(--jarak-8);
+.pijak-fasilitas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jarak-8);
+  padding-top: var(--jarak-8);
+  border-top: 1px solid var(--warna-garis-halus);
+}
+
+.pijak-fasilitas h3,
+.pijak-fasilitas h4 {
+  margin: 0;
+}
+
+.pijak-fasilitas .pijak-tombol {
+  flex: none;
+  width: 100%;
+}
+
+.pijak-tempat {
+  gap: var(--jarak-8);
+}
+
+.pijak-tempat__butir {
+  display: grid;
+  grid-template-columns: var(--jarak-24) minmax(0, 1fr);
+  column-gap: var(--jarak-8);
+  overflow-wrap: anywhere;
+}
+
+.pijak-tempat__nomor,
+.pijak-peta-nomor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--jarak-24);
+  height: var(--jarak-24);
+  border: 2px solid var(--warna-zaitun-900);
   border-radius: var(--radius-8);
-  cursor: pointer;
+  background: var(--warna-permukaan-gelap);
+  color: var(--warna-teks-terbalik);
 }
 
-.pijak-rekomendasi__judul:focus-visible,
+.pijak-tempat__nomor {
+  grid-row: span 2;
+}
+
+.pijak-peta-nomor {
+  transform: translate(-50%, -50%);
+}
+
+.pijak-baris:focus-visible,
 .pijak-badan:focus-visible {
   outline: 2px solid var(--warna-fokus-cincin);
   outline-offset: -2px;

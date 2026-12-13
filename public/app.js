@@ -28,6 +28,12 @@
     if (kendaliSheet) kendaliSheet.tutup(false);
   };
 
+  // Fasilitas terdekat di Pijak (fasilitas.js): permintaan ke Overpass hanya setelah tombol ditekan dan disetujui.
+  const kendaliFasilitas = window.Fasilitas.buatPengendali({
+    ambil: window.fetch.bind(window),
+    mintaPersetujuan: (pilihan) => kendaliMenu.tanyaFasilitas(pilihan),
+  });
+
   // Jarak ke gunung (jarak.js). Titik GPS hanya di memori halaman ini dan tidak pernah disimpan.
   // Titik manual disimpan di perangkat (kunci "loka-titik-manual") dan dipulihkan saat halaman dibuka.
   // Lokasi diminta saat
@@ -112,6 +118,7 @@
         ambilDaftar: () => titikGunung.map((t) => t.gunung),
         ambilKonteks: () => konteksSheet(),
         krb: kendaliPijakKrb,
+        fasilitas: kendaliFasilitas,
         gambar: (rencana) => gambarPijak(rencana),
       }),
     // Sheet Segera tertutup (X, scrim, Esc, Kembali ke MDPL, atau cara lain): yang tampil peta MDPL.
@@ -140,6 +147,7 @@
       modePilih.batal(false);
       kendaliJarak.hapus();
       petaKabar.bersihkan();
+      kendaliFasilitas.lupa();
       window.Jarak.hapusPenyimpanan(ambilPenyimpanan("localStorage"));
       window.Jarak.hapusPenyimpanan(ambilPenyimpanan("sessionStorage"));
       // Pilihan Kinerja peta ikut terhapus (kunci loka-tampilan): kembali ke Otomatis untuk gaya, sisanya berlaku saat dimuat ulang.
@@ -686,12 +694,8 @@
   peta.on("click", (e) => {
     if (modePilih.pilih(e.latlng.wrap().lat, e.latlng.wrap().lng)) return;
     if (kendaliSheet.terbuka()) kendaliSheet.tutup(true);
-    // Panel Pijak terbuka: ketukan peta menaruh titik (titik manual yang sama), tanpa menggeser peta.
-    if (kendaliMenu.pijakTerbuka()) {
-      titikDariKetuk = true;
-      kendaliJarak.tetapkanManual(e.latlng.wrap().lat, e.latlng.wrap().lng);
-      titikDariKetuk = false;
-    }
+    // Panel Pijak terbuka: ketukan peta menaruh titik (titik manual yang sama).
+    if (kendaliMenu.pijakTerbuka()) kendaliJarak.tetapkanManual(e.latlng.wrap().lat, e.latlng.wrap().lng);
   });
 
   // ---- Titik lokasi pengguna (M5) ----
@@ -887,12 +891,25 @@
     );
     for (const r of rencana.ruas) labelKabar(r.tengah, r.label);
     for (const t of rencana.tujuan || rencana.ruas.map((r) => r.ke)) titikKabar(t, "gunung");
+    // Fasilitas (Pijak): garis ke penanda bernomor, tanpa label di garis supaya tidak bertumpuk.
+    for (const f of rencana.fasilitas || []) {
+      garis.push(L.polyline([rencana.titik, f.ke], { pane: PANE_KABAR, renderer: perenderKabar, color: sedang, weight: 2, dashArray: GARIS_PUTUS_PX + " " + GARIS_PUTUS_PX, interactive: false }).addTo(lapisanKabar));
+      const isi = document.createElement("span");
+      isi.className = "pijak-peta-nomor t-catatan";
+      isi.textContent = String(f.nomor);
+      L.marker(f.ke, { icon: L.divIcon({ html: isi, className: "kabar-peta-ikon", iconSize: [0, 0] }), pane: PANE_KABAR, interactive: false, keyboard: false }).addTo(lapisanKabar);
+    }
     if (rencana.titik) titikKabar(rencana.titik, "pengguna");
 
     const plakat = document.querySelector(".plakat").getBoundingClientRect();
     const kotakPeta = peta.getContainer().getBoundingClientRect();
     const bawahKontrol = elLegenda.hidden ? plakat.bottom : Math.max(plakat.bottom, elChipLegenda.getBoundingClientRect().bottom);
-    const p = window.PetaKabar.paddingSheet(sheet.getBoundingClientRect(), kotakPeta, bawahKontrol - kotakPeta.top + 16);
+    const kotakSheet = sheet.getBoundingClientRect();
+    const p = window.PetaKabar.paddingSheet(kotakSheet, kotakPeta, bawahKontrol - kotakPeta.top + 16);
+    // Pijak di HP: ruang di atas panel sempit, tetapi titik dan gunung terdekat tetap harus di bawah plakat.
+    // Tambahan sampai 40 di bawah plakat karena ikon gunung menjulang di atas titiknya.
+    const ruang = kotakSheet.top - bawahKontrol;
+    if (rencana.idSheet === "sheet-pijak" && ruang >= 64 && kotakSheet.width > kotakPeta.width / 2) p.atas = bawahKontrol - kotakPeta.top + Math.min(40, ruang - 48);
     const opsi = { paddingTopLeft: [p.kiri, p.atas], paddingBottomRight: [p.kanan, p.bawah], maxZoom: rencana.zoomMaks };
     const gambarGaris = () => {
       gambarGarisNanti = null;
@@ -911,12 +928,22 @@
 
   // ---- Lapisan Pijak di peta ----
   // Garis dan cincin memakai penggambar yang sama dengan Kata Siapa. Digambar ulang hanya kalau rencananya berubah.
-  // Peta digeser saat panel dibuka atau titik diganti dari tombol, tidak saat titik diketuk di peta.
-  let titikDariKetuk = false;
+  // Peta disesuaikan saat panel dibuka, titik diganti, atau hasil fasilitas datang. Data yang diperbarui tidak menggeser
+  // apa pun, dan geseran yang masih ditunda batal kalau pengguna sudah menggeser atau memperbesar peta sendiri.
   let kunciPijak = "";
-  let titikPijak = "";
+  let sasaranPijak = "";
   let perluGeser = false;
   let tundaPijak = null;
+  // Hanya gerakan pengguna. "zoomstart" tidak dipakai: animasi zoom awal Leaflet memicunya belakangan.
+  const batalGeserPijak = () => {
+    perluGeser = false;
+  };
+  peta.on("dragstart", batalGeserPijak);
+  peta.getContainer().addEventListener("wheel", batalGeserPijak, { passive: true });
+  peta.getContainer().addEventListener("touchstart", (e) => {
+    if (e.touches.length > 1) batalGeserPijak(); // cubit
+  }, { passive: true });
+  for (const id of ["zoom-masuk", "zoom-keluar"]) document.getElementById(id).addEventListener("click", batalGeserPijak);
   function gambarPijak(rencana) {
     clearTimeout(tundaPijak);
     const baru = rencana ? JSON.stringify(rencana) : "";
@@ -924,19 +951,25 @@
     kunciPijak = baru;
     bersihkanKabar();
     if (!rencana) {
-      titikPijak = "";
+      sasaranPijak = "";
       perluGeser = false;
       return;
     }
-    const titik = String(rencana.titik);
-    if (titik !== titikPijak) perluGeser = !titikDariKetuk;
-    titikPijak = titik;
+    const sasaran = String(rencana.titik) + "|" + String((rencana.fasilitas || []).map((f) => f.ke));
+    if (sasaran !== sasaranPijak) perluGeser = true;
+    sasaranPijak = sasaran;
     // Jeda yang sama dengan Kata Siapa: sheet selesai naik dulu, supaya ruang peta terukur benar. perluGeser baru
     // dilepas setelah benar-benar digambar: laporan yang datang dalam jeda ini tidak boleh membatalkan geseran.
-    tundaPijak = setTimeout(() => {
+    const jalankan = () => {
+      // Leaflet diam-diam membuang fitBounds selagi animasi zoom lain berjalan (misalnya zoom awal di perangkat lambat).
+      if (perluGeser && peta._animatingZoom) {
+        tundaPijak = setTimeout(jalankan, 100);
+        return;
+      }
       gambarKabar(rencana, perluGeser);
       perluGeser = false;
-    }, window.PetaKabar.JEDA_MS);
+    };
+    tundaPijak = setTimeout(jalankan, window.PetaKabar.JEDA_MS);
   }
 
   const petaKabar = window.PetaKabar.buatPengatur({ gambar: gambarKabar, bersihkan: bersihkanKabar, saring: saringMarker });

@@ -27,7 +27,7 @@ test("index.html: skrip berurutan, tanpa skrip inline dan tanpa event handler in
   const html = baca("index.html");
   const skrip = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>\s*<\/script>/g)].map((m) => m[1]);
 
-  assert.deepEqual(skrip, ["/tier.js", "/vendor/leaflet/leaflet.js", "/gunung.js", "/tampilan.js", "/panel.js", "/cari-hp.js", "/klaster.js", "/menu.js", "/kontrol.js", "/krb.js", "/jarak.js", "/kabar.js", "/sheet.js", "/perintah.js", "/peta-kabar.js", "/kata-siapa.js", "/pijak.js", "/tooltip.js", "/gulir.js", "/app.js"]);
+  assert.deepEqual(skrip, ["/tier.js", "/vendor/leaflet/leaflet.js", "/gunung.js", "/tampilan.js", "/panel.js", "/cari-hp.js", "/klaster.js", "/menu.js", "/kontrol.js", "/krb.js", "/jarak.js", "/kabar.js", "/sheet.js", "/perintah.js", "/peta-kabar.js", "/kata-siapa.js", "/fasilitas.js", "/pijak.js", "/tooltip.js", "/gulir.js", "/app.js"]);
   assert.ok(
     html.indexOf('<script src="/tier.js">') < html.indexOf('<link rel="stylesheet"'),
     "tier.js harus jalan sebelum CSS pertama supaya tidak ada kedip",

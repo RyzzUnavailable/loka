@@ -3,6 +3,8 @@
 // dan penangan galat akhir. Semuanya fungsi biasa supaya mudah dites.
 
 const ASAL_TILE_OSM = "https://tile.openstreetmap.org";
+// Server Overpass untuk fasilitas terdekat di Pijak (public/fasilitas.js). Persis, tanpa wildcard.
+const ASAL_OVERPASS = ["https://overpass.private.coffee", "https://overpass-api.de"];
 
 // Asal (origin) alamat WMS KRB, hanya kalau valid dan https. Selain itu null.
 // Nilainya tidak pernah dicetak ke log.
@@ -28,7 +30,7 @@ function susunCsp(env = process.env) {
     "style-src 'self'",
     "img-src " + gambar.join(" "),
     "font-src 'self'",
-    "connect-src 'self' " + ASAL_TILE_OSM,
+    "connect-src 'self' " + [ASAL_TILE_OSM, ...ASAL_OVERPASS].join(" "),
     "manifest-src 'self'",
     "worker-src 'self'",
     "frame-ancestors 'none'",
