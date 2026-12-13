@@ -185,9 +185,10 @@ test("tumpangKeyboard: kelipatan 8, abaikan selisih kecil dan cubit zoom", () =>
   assert.match(baca("app.js"), /--tumpang-keyboard/);
 });
 
-test("bar pill: turun dan tidak bisa difokus selama Kata Siapa terbuka", () => {
+test("bar pill: hilang seketika dan tidak bisa difokus selama Kata Siapa terbuka", () => {
   const aturan = css.match(/\.area-peta:has\(\.sheet-kabar:not\(\[hidden\]\)\) \.bar-fitur \{([^}]*)\}/)[1];
-  assert.match(aturan, /transform:\s*translateY/);
+  assert.match(aturan, /transition:\s*none/);
+  assert.doesNotMatch(aturan, /transform/, "posisinya tetap supaya morph bisa mengukur");
   assert.match(aturan, /opacity:\s*0/);
   assert.match(aturan, /visibility:\s*hidden/);
 });
@@ -527,7 +528,7 @@ test("app.js: rute dan segmen memakai bukaFitur; Lihat di peta menutup lalu memi
   assert.match(app, /sheetKataSiapa:\s*document\.getElementById\("sheet-kata-siapa"\)/);
   assert.match(app, /kendaliMenu\.tutupSheet\(false\);\s*pilihDariDaftar\(g\);/);
   assert.equal((app.match(/kendaliMenu\.segarkanKataSiapa\(\)/g) || []).length, 2);
-  assert.match(baca("menu.js"), /if \(id === "kata-siapa" && sheetKataSiapa\) return bukaKataSiapa\(asal\)/);
+  assert.match(baca("menu.js"), /if \(id === "kata-siapa" && sheetKataSiapa\) return bukaKataSiapa\(asal, halus\)/);
 });
 
 test("R8 A1: membuka Kata Siapa mengabari pemanggil lebih dulu, supaya lapisan lain ditutup", () => {
@@ -582,4 +583,77 @@ test("R8 B: elevasi, provinsi, dan ringkasan tampil dengan data apa adanya", () 
   jalankan("ringkasan level");
   assert.equal(judul(), "Jumlah gunung per level");
   assert.deepEqual(isi.akar.cariTag("dd").map((e) => e.textContent), ["0 gunung", "3 gunung", "3 gunung", "3 gunung"]);
+});
+
+// Morph R8 di DOM palsu: bar fitur dan elemen.animate tiruan dengan ukuran karangan.
+function siapkanMorph({ kurang = false } = {}) {
+  const dokumen = buatDokumenPalsu();
+  const anim = [];
+  dokumen.defaultView = {
+    innerHeight: 800, addEventListener() {}, removeEventListener() {},
+    matchMedia: () => ({ matches: kurang }),
+    getComputedStyle: () => ({ getPropertyValue: () => "240ms", borderTopLeftRadius: "32px" }),
+  };
+  const buat = (tag) => Object.assign(new ElemenPalsu(tag), { hidden: true });
+  const [menu, scrimMenu, sheet, scrimSheet, sheetSegera, wadah] = ["nav", "button", "div", "button", "div", "div"].map(buat);
+  const rect = (left, top, width, height) => () => ({ left, top, width, height, right: left + width, bottom: top + height });
+  const pasangPalsu = (e) => {
+    e.ownerDocument = dokumen;
+    e.getBoundingClientRect = rect(0, 700, 400, 80);
+    e.animate = (bingkai, opsi) => {
+      const a = { bingkai, opsi, batal: false, balik: false, cancel() { this.batal = true; }, reverse() { this.balik = true; } };
+      anim.push(a);
+      return a;
+    };
+    for (const c of e.children || []) pasangPalsu(c);
+  };
+  const bar = { style: {}, offsetWidth: 0, getBoundingClientRect: rect(8, 716, 384, 64), querySelector: () => ({ getBoundingClientRect: rect(16, 724, 120, 48) }) };
+  wadah.parentElement = { clientHeight: 0, querySelector: () => bar };
+  const segmen = new ElemenPalsu("button");
+  segmen.setAttribute("data-fitur", "kata-siapa");
+  Menu.pasang({
+    dokumen, tombol: new ElemenPalsu("button"), menu, scrimMenu, sheet, scrimSheet, sheetSegera, sheetKataSiapa: wadah, segmenFitur: [segmen],
+    buatIsiKataSiapa: (tutup) => {
+      const isi = KataSiapa.buatIsi(dokumen, { tutup, ambilDaftar: () => DAFTAR, ambilKonteks: () => KONTEKS, lihatDiPeta: () => {} });
+      pasangPalsu(isi.akar);
+      isi.akar.parentElement = wadah;
+      return isi;
+    },
+  });
+  return { dokumen, segmen, wadah, anim };
+}
+
+test("R8 C: morph hanya transform, opacity, clip-path, total 480 ms, dan 15 kali buka tutup tanpa sisa", () => {
+  const { dokumen, segmen, wadah, anim } = siapkanMorph();
+  for (let i = 0; i < 15; i++) {
+    anim.length = 0;
+    segmen.picu("click");
+    assert.ok(anim.length >= 7, "buka dianimasikan");
+    for (const a of anim) {
+      assert.equal(a.opsi.delay + a.opsi.duration + a.opsi.endDelay, 480);
+      for (const f of a.bingkai) for (const k of Object.keys(f)) assert.ok(["transform", "opacity", "clipPath"].includes(k), k);
+      assert.ok(!a.bingkai.some((f) => /scale/.test(f.transform || "")), "tanpa scale");
+    }
+    const buka = anim.slice();
+    buka[0].onfinish();
+    assert.ok(buka.every((a) => a.batal), "selesai: tidak ada efek tertinggal");
+    anim.length = 0;
+    dokumen.picu("keydown", { key: "Escape" });
+    assert.equal(wadah.hidden, false, "wadah bertahan selama animasi tutup");
+    assert.ok(anim.every((a) => a.balik && a.currentTime === 480));
+    anim[0].onfinish();
+    assert.equal(wadah.hidden, true);
+    assert.equal(wadah.children.length, 0);
+    assert.ok(anim.every((a) => a.batal));
+  }
+});
+
+test("R8 C: reduced motion tanpa animasi; dibuka dari alamat juga tanpa animasi", () => {
+  const { dokumen, segmen, wadah, anim } = siapkanMorph({ kurang: true });
+  segmen.picu("click");
+  dokumen.picu("keydown", { key: "Escape" });
+  assert.equal(anim.length, 0);
+  assert.equal(wadah.hidden, true);
+  const app = fs.readFileSync(path.join(__dirname, "..", "public", "app.js"), "utf8");
+  assert.match(app, /kendaliMenu\.bukaFitur\(id, segmen\);/, "rute memanggil tanpa penanda halus");
 });

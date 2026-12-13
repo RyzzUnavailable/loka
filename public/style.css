@@ -3994,7 +3994,6 @@ body {
   /* Atas dibatasi di bawah plakat (tepi atas + 48 + 8). */
   max-height: calc(100% - var(--tepi-atas) - var(--jarak-48) - var(--jarak-8) - var(--bawah-kabar));
   pointer-events: none;
-  animation: kabar-naik var(--gerak-popup) var(--kurva-standar);
 }
 
 .sheet-kabar[hidden] {
@@ -4019,9 +4018,10 @@ body {
   --bawah-kabar: max(calc(var(--jarak-tepi) + var(--tinggi-pita, 48px) + var(--jarak-8)), calc(var(--tumpang-keyboard, 0px) + var(--jarak-8)));
 }
 
-/* Bar fitur turun dan memudar selama Kata Siapa terbuka (tidak bisa difokus), kembali saat ditutup. */
+/* Selama Kata Siapa terbuka bar fitur hilang seketika (tidak bisa difokus): kapsul tumbuh dari tempatnya (R8), jadi
+   bar tidak boleh bergerak sendiri. Posisinya tetap supaya morph bisa mengukurnya. */
 .area-peta:has(.sheet-kabar:not([hidden])) .bar-fitur {
-  transform: translateY(calc(100% + var(--jarak-24)));
+  transition: none;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -4029,7 +4029,7 @@ body {
 
 /* Bar harus langsung bisa difokus saat Kata Siapa ditutup, jadi visibility-nya tidak ikut ditransisikan (kecuali saat
    sheet gunung menyembunyikannya). */
-body:not(.gunung-terbuka) .area-peta .bar-fitur {
+body:not(.gunung-terbuka) .area-peta:not(:has(.sheet-kabar:not([hidden]))) .bar-fitur {
   transition-property: transform, opacity;
 }
 
@@ -4086,24 +4086,13 @@ body:not(.gunung-terbuka) .area-peta .bar-fitur {
   color: var(--warna-teks-terbalik);
   border-radius: var(--radius-16) var(--radius-16) 0 0;
   white-space: nowrap;
-  animation: kabar-tab var(--gerak-isi) var(--kurva-standar) var(--gerak-popup) both;
-}
-
-@keyframes kabar-tab {
-  from {
-    opacity: 0;
-    transform: translateY(100%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sheet-kabar,
-  .kabar-judul {
-    animation: none;
-  }
+  position: relative;
+  z-index: 2; /* selama morph, judul naik dari segmennya di atas permukaan kapsul */
 }
 
 .kabar-pil {
+  position: relative;
+  z-index: 1; /* di atas permukaan kolom yang sedang meluncur saat morph */
   display: flex;
   flex: none;
   flex-direction: column;

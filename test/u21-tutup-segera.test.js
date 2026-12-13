@@ -32,12 +32,13 @@ test("statusSegmen: tepat satu segmen disorot", () => {
 test("semua cara tutup sheet Segera lewat satu titik: tutupSheet di menu.js", () => {
   const js = baca("menu.js");
   // X dan Kembali ke MDPL: callback tutup yang diberikan ke buatIsiSegera.
+  assert.match(kodeMenuTutup(), /if \(!saya \|\| saya\.wadah !== sheetKataSiapa\) return tutupSheet\(true\);/);
   assert.match(js, /buatIsiSegera\(dokumen, fitur, \(\) => tutupSheet\(true\)\)/);
   assert.match(js, /tombolTutup = buatTombolTutup\(dokumen, tutup\)/);
   assert.match(js, /kembali\.addEventListener\("click", tutupSheet\b|kembali\.addEventListener\("click", tutup\)/);
   // Scrim dan Esc.
   assert.match(js, /scrimSheet\.addEventListener\("click", \(\) => tutupSheet\(true\)\)/);
-  assert.match(js, /if \(sheetTerbuka\(\)\) tutupSheet\(true\)/);
+  assert.match(js, /if \(sheetTerbuka\(\)\) tutupKataSiapa\(\)/);
   // Hanya satu tempat yang mengabari app.js.
   assert.equal([...js.matchAll(/saatTutupSegera\(\)/g)].length, 1);
   assert.match(js, /if \(segera && !gantiSegera && saatTutupSegera\) saatTutupSegera\(\)/);
@@ -61,3 +62,7 @@ test("sheet diganti sesama sheet Segera tidak mengabari penutupan", () => {
   assert.match(js, /tutupSheet\(false, segera\)/);
   assert.match(js, /asal, false, true\)/);
 });
+
+function kodeMenuTutup() {
+  return require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "public", "menu.js"), "utf8");
+}

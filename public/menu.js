@@ -510,18 +510,30 @@
 
     // Kata Siapa (K3): wadah bawah sendiri, dikelola seperti sheet Segera supaya penutupan mengembalikan sorotan ke MDPL.
     // Bebas (bukan modal): tanpa scrim dan tanpa jebakan Tab, peta tetap bisa dipakai. Fokus kembali ke segmen fitur.
-    function bukaKataSiapa(asal) {
+    // Tutup Kata Siapa dengan morph balik ke pil (tombol MDPL, X, Esc). Tanpa animasi: langsung tutup.
+    function tutupKataSiapa() {
+      const saya = sheetAktif;
+      if (!saya || saya.wadah !== sheetKataSiapa) return tutupSheet(true);
+      const lanjut = () => {
+        if (sheetAktif === saya) tutupSheet(true);
+      };
+      if (!(saya.isi.morph && saya.isi.morph(false, lanjut))) lanjut();
+    }
+
+    // halus: dibuka lewat ketukan, jadi pil bar mengembang. Dari alamat atau riwayat: tanpa animasi.
+    function bukaKataSiapa(asal, halus = false) {
       if (!sheetKataSiapa || !buatIsiKataSiapa) return;
       // Lapisan lain di atas peta (detail gunung, legenda, layar cari, mode pilih titik) ditutup oleh pemanggil.
       if (saatBukaKataSiapa) saatBukaKataSiapa();
-      bukaSheet(sheetKataSiapa, buatIsiKataSiapa(() => tutupSheet(true)), asal, false, true, true);
+      bukaSheet(sheetKataSiapa, buatIsiKataSiapa(tutupKataSiapa), asal, false, true, true);
       if (sheetAktif && sheetAktif.isi.idJudul) sheetKataSiapa.setAttribute("aria-labelledby", sheetAktif.isi.idJudul);
       if (sheetAktif && sheetAktif.isi.pasang) sheetAktif.isi.pasang();
+      if (halus && sheetAktif && sheetAktif.isi.morph) sheetAktif.isi.morph(true);
     }
 
     // Satu pintu bar fitur dan rute: fitur aktif selain MDPL membuka sheetnya, fitur Segera membuka sheet Segera.
-    function bukaFitur(id, asal) {
-      if (id === "kata-siapa" && sheetKataSiapa) return bukaKataSiapa(asal);
+    function bukaFitur(id, asal, halus = false) {
+      if (id === "kata-siapa" && sheetKataSiapa) return bukaKataSiapa(asal, halus);
       bukaSheetSegera(id, asal);
     }
 
@@ -596,7 +608,7 @@
     // Segmen aktif tidak berpindah karena fiturnya belum ada.
     for (const b of segmenFitur) {
       const id = b.getAttribute("data-fitur");
-      b.addEventListener("click", () => bukaFitur(id, b));
+      b.addEventListener("click", () => bukaFitur(id, b, true));
     }
 
     tombol.addEventListener("click", () => (menuTerbuka() ? tutupMenu(true) : bukaMenu()));
@@ -611,7 +623,7 @@
         return;
       }
       if (e.key === "Escape") {
-        if (sheetTerbuka()) tutupSheet(true);
+        if (sheetTerbuka()) tutupKataSiapa(); // jendela lain langsung ditutup
         else tutupMenu(true);
       } else if (sheetTerbuka() && !sheetAktif.bebas) {
         // Jendela yang menempel pada menu tidak modal: Tab berputar di menu dan jendela sekaligus.

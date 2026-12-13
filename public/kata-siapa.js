@@ -114,6 +114,75 @@
     return { gunung: urut.slice(0, BATAS_KARTU_PROVINSI), lainnya: Math.max(0, urut.length - BATAS_KARTU_PROVINSI) };
   }
 
+  // ---- Morph dari pil bar fitur (R8) ----
+  // FLIP pada elemen asli: hanya transform, opacity, dan clip-path, tanpa scale (teks tidak melar, radius tidak
+  // terdistorsi) dan tanpa tiruan elemen. Semua gerak berbagi satu garis waktu (dua kali --gerak-panel: 480 ms), jadi menutup
+  // tinggal memutarnya balik.
+  const PEGAS = "cubic-bezier(0.3, 1.2, 0.4, 1)"; // lewat sedikit lalu kembali
+  const piksel = (n) => Math.round(n * 100) / 100 + "px";
+  const sisa = (n) => piksel(Math.max(0, n));
+  const geser = (x, y) => "translate(" + piksel(x) + ", " + piksel(y) + ")";
+
+  // Lama morph dalam ms; 0 = tanpa animasi (reduced motion, tier hemat, atau browser tanpa Web Animations).
+  function lamaMorph(elemen) {
+    const w = elemen && elemen.ownerDocument && elemen.ownerDocument.defaultView;
+    if (!w || typeof elemen.animate !== "function") return 0;
+    if (w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches) return 0;
+    const t = w.getComputedStyle(elemen).getPropertyValue("--gerak-panel").trim();
+    return Math.min(2 * (parseFloat(t) * (t.endsWith("ms") ? 1 : 1000) || 0), 480);
+  }
+
+  // Animasi dari bentuk pil ke kapsul. bagian: { akar, bar, mdpl, pijak, judul, aksi, isiKolom[], saran }.
+  // Mengembalikan daftar Animation, atau [] kalau tidak bisa (tanpa bar fitur yang terukur).
+  function animasiMorph(bagian) {
+    const lama = lamaMorph(bagian.akar);
+    const wadah = bagian.akar.parentElement;
+    const area = wadah && wadah.parentElement;
+    const pil = area && area.querySelector ? area.querySelector(".bar-fitur") : null;
+    if (!lama || !pil) return [];
+    const kotak = (e) => e.getBoundingClientRect();
+    const segmen = (id) => kotak(pil.querySelector('[data-fitur="' + id + '"]'));
+    const p = kotak(pil);
+    const k = kotak(bagian.bar);
+    if (!p.width || !k.width) return [];
+    const gaya = (e) => bagian.akar.ownerDocument.defaultView.getComputedStyle(e).borderTopLeftRadius;
+    const naik = p.bottom - k.bottom; // pita offline bisa membuat dasar keduanya berbeda
+    const daftar = [];
+    // Waktu dalam bagian dari lama total.
+    const jalan = (elemen, dari, ke, mulai, selesai) => {
+      daftar.push(elemen.animate([dari, ke], { delay: mulai * lama, duration: (selesai - mulai) * lama, endDelay: (1 - selesai) * lama, easing: PEGAS, fill: "both" }));
+    };
+    // Kapsul tumbuh dari kotak pil.
+    jalan(
+      bagian.bar,
+      { transform: geser(0, naik), clipPath: "inset(" + sisa(k.height - p.height) + " " + sisa(k.right - p.right) + " 0px " + sisa(p.left - k.left) + " round " + gaya(pil) + ")" },
+      { transform: geser(0, 0), clipPath: "inset(0px 0px 0px 0px round " + gaya(bagian.bar) + ")" },
+      0, 0.75
+    );
+    // Titik tengah elemen dipindah ke titik tengah segmennya (dikurangi geseran kapsul bila anak kapsul).
+    const dariSegmen = (elemen, s, geserInduk) => {
+      const e = kotak(elemen);
+      return geser(s.left + s.width / 2 - (e.left + e.width / 2), s.top + s.height / 2 - (e.top + e.height / 2) - geserInduk);
+    };
+    // Pijak sudah tampak sebagai segmen, jadi tidak boleh hilang dulu; MDPL tertutup permukaan terang di awal.
+    for (const [elemen, id, awal] of [[bagian.mdpl, "mdpl", 0], [bagian.pijak, "pijak", 0.7]]) {
+      jalan(elemen, { transform: dariSegmen(elemen, segmen(id), naik), opacity: awal }, { transform: geser(0, 0), opacity: 1 }, 0, 0.75);
+    }
+    jalan(bagian.judul, { transform: dariSegmen(bagian.judul, segmen("kata-siapa"), 0) }, { transform: geser(0, 0) }, 0, 0.75);
+    // Permukaan terang (penanda aktif di segmen MDPL) meluncur dan melebar jadi kolom ketik.
+    const a = kotak(bagian.aksi);
+    const m = segmen("mdpl");
+    jalan(
+      bagian.aksi,
+      { transform: geser(m.left - a.left, m.top - a.top - naik), clipPath: "inset(0px " + sisa(a.width - m.width) + " " + sisa(a.height - m.height) + " 0px round " + gaya(bagian.aksi) + ")" },
+      { transform: geser(0, 0), clipPath: "inset(0px 0px 0px 0px round " + gaya(bagian.aksi) + ")" },
+      0, 0.75
+    );
+    for (const e of bagian.isiKolom) jalan(e, { opacity: 0 }, { opacity: 1 }, 0.55, 0.8);
+    jalan(bagian.saran, { opacity: 0, transform: geser(0, 8) }, { opacity: 1, transform: geser(0, 0) }, 0.75, 1);
+    return daftar;
+  }
+
   const adaNama = (g) => g && typeof g === "object" && typeof g.nama === "string";
 
   // Susun hasil dari teks dan daftar gunung (data MAGMA yang sudah dimuat). Murni: tanpa DOM, tanpa jaringan.
@@ -262,7 +331,7 @@
   // aksiPeta(perintah) (opsional): dipanggil tiap jawaban berganti dengan { jenis, posisi, gunung[] }, atau null untuk
   // membersihkan peta.
   // Membuka tidak pernah meminta lokasi: lokasi hanya diminta saat perintah terdekat dijalankan.
-  // Mengembalikan { akar, awal, idJudul, pasang, segarkan, lepas }. awal: kolom ketik, difokus saat dibuka.
+  // Mengembalikan { akar, awal, idJudul, pasang, segarkan, lepas, morph }. awal: kolom ketik, difokus saat dibuka.
   // Urutan DOM = urutan Tab: MDPL, kolom, Kirim, Pijak, saran, lalu panel (Hapus isi, tombol hasil). Saran dan panel
   // ditaruh di atas baris lewat CSS (order).
   function buatIsi(dokumen, opsi) {
@@ -648,7 +717,46 @@
       gambar(terakhir, hasilWadah.contains(dokumen.activeElement));
     }
 
+    // Morph dengan pil bar fitur. buka: putar maju. Tutup: putar balik, lalu selesai() membuang wadahnya.
+    // Mengembalikan false kalau tanpa animasi (pemanggil langsung menutup).
+    let morphJalan = [];
+    function hentikanMorph() {
+      for (const a of morphJalan) a.cancel();
+      morphJalan = [];
+    }
+    function morph(buka, selesai) {
+      if (!buka && morphJalan.length && akar.getAttribute("data-morph") === "tutup") return true; // sedang menutup
+      hentikanMorph();
+      morphJalan = animasiMorph({ akar, bar, mdpl, pijak, judul: judulUtama, aksi, isiKolom: [kolom, cek], saran: saranWadah });
+      if (!morphJalan.length) return false;
+      akar.setAttribute("data-morph", buka ? "buka" : "tutup");
+      if (!buka) {
+        const lama = lamaMorph(akar);
+        for (const a of morphJalan) {
+          a.currentTime = lama;
+          a.reverse();
+        }
+      }
+      const saya = morphJalan;
+      saya[0].onfinish = () => {
+        if (morphJalan !== saya) return;
+        if (selesai) {
+          // Bar fitur muncul seketika di tempat kapsul terakhir, tanpa pudar.
+          const pil = akar.parentElement.parentElement.querySelector(".bar-fitur");
+          pil.style.transition = "none";
+          selesai();
+          void pil.offsetWidth;
+          pil.style.transition = "";
+        } else {
+          hentikanMorph();
+          akar.removeAttribute("data-morph");
+        }
+      };
+      return true;
+    }
+
     function lepas() {
+      hentikanMorph();
       if (berhenti) berhenti();
       berhenti = null;
       if (jendela) jendela.removeEventListener("resize", aturUkuran);
@@ -656,7 +764,7 @@
       kabariPeta(null);
     }
 
-    return { akar, awal: kolom, idJudul: ID_JUDUL, pasang: aturUkuran, segarkan, lepas };
+    return { akar, awal: kolom, idJudul: ID_JUDUL, pasang: aturUkuran, segarkan, lepas, morph };
   }
 
   return { TEKS, SARAN, tumpangKeyboard, tinggiMaksPanel, ID_JUDUL, ID_HASIL, ID_KOLOM, ID_TERDEKAT, JUMLAH_TERDEKAT, susunHasil, susunTerdekat, buatBarisJarak, buatKartu, buatIsi };

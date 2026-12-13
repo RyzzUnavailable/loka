@@ -107,7 +107,7 @@ test("CSS: wadah di dasar selebar area, panel digulir di atas, saran dibungkus, 
 test("CSS dan JS: keadaan tengah, tiruan kartu, dan panel kiri sudah tidak ada", () => {
   const js = fs.readFileSync(path.join(PUBLIC, "kata-siapa.js"), "utf8");
   for (const lama of ["kabar-kepala", "data-keadaan=\"awal\"", "kabar-bayang", "data-peta", "sheet-kabar:has"]) assert.ok(!css.includes(lama), lama);
-  assert.doesNotMatch(js, /cloneNode|kabar-bayang|getAnimations|clipPath/);
+  assert.doesNotMatch(js, /cloneNode|kabar-bayang|getAnimations/);
 });
 
 // ---- Menu: bukan modal, buka tutup berulang ----
