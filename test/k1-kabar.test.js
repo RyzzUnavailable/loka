@@ -1,5 +1,5 @@
-// Tes logika Kata Siapa (public/kabar.js). Tanpa jaringan. Nama gunung dibaca dari data/cache-gunung.json
-// kalau ada (hanya nama, level, koordinat); kalau tidak ada, dipakai daftar karangan berlabel sample.
+// Tes logika Kata Siapa (public/kabar.js). Tanpa jaringan dan tanpa membaca data/: daftar di bawah data sample
+// (nama dipakai untuk menguji pencocokan, level dan koordinatnya karangan), jadi hasilnya sama di clone bersih.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -10,18 +10,8 @@ const Kabar = require("../public/kabar");
 const PUBLIC = path.join(__dirname, "..", "public");
 const tanpaKomentar = (kode) => kode.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").filter((b) => !b.trim().startsWith("//")).join("\n");
 
-function muatDaftar() {
-  try {
-    const mentah = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "cache-gunung.json"), "utf8")).data;
-    const daftar = mentah.map((x) => ({ nama: x.ga_nama_gapi, level: Number(x.ga_status), lat: Number(x.ga_lat_gapi), lon: Number(x.ga_lon_gapi) }));
-    if (daftar.length > 30) return daftar;
-  } catch (e) {
-    // Tidak ada data lokal: pakai daftar karangan di bawah.
-  }
-  const nama = ["Agung", "Ambang", "Anak Krakatau", "Batur", "Bromo", "Dempo", "Gede", "Guntur", "Ibu", "Iya", "Kerinci", "Lewotobi Laki-laki", "Lewotobi Perempuan", "Marapi", "Merapi", "Raung", "Rinjani", "Ruang", "Salak", "Semeru", "Slamet", "Talang", "Tambora"];
-  return nama.map((n, i) => ({ nama: n, level: (i % 4) + 1, lat: -7 + i * 0.1, lon: 110 + i * 0.1 }));
-}
-const DAFTAR = muatDaftar();
+const NAMA_SAMPLE = ["Agung", "Ambang", "Anak Krakatau", "Batur", "Bromo", "Dempo", "Egon", "Gede", "Guntur", "Ibu", "Iya", "Karangetang", "Kerinci", "Lamongan", "Lewotobi Laki-laki", "Lewotobi Perempuan", "Marapi", "Merapi", "Raung", "Rinjani", "Ruang", "Salak", "Sangeangapi", "Semeru", "Slamet", "Talang", "Tambora"];
+const DAFTAR = NAMA_SAMPLE.map((n, i) => ({ nama: n, level: (i % 4) + 1, lat: -7 + i * 0.1, lon: 110 + i * 0.1 }));
 const nama = (hasil) => hasil.gunung.map((h) => h.gunung.nama);
 const cari = (teks) => Kabar.cariGunung(teks, DAFTAR);
 
