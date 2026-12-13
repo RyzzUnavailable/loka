@@ -2234,7 +2234,7 @@ body {
   background: transparent;
   color: var(--warna-teks-terbalik);
   border: 0;
-  border-radius: var(--radius-16);
+  border-radius: var(--radius-8);
   font-family: var(--font-teks);
   cursor: pointer;
 }
@@ -3294,6 +3294,7 @@ body {
 
 .petunjuk-titik__batal {
   flex: none;
+  border-radius: var(--radius-8);
   padding: 0 var(--jarak-16);
 }
 

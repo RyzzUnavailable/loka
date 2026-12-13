@@ -154,6 +154,19 @@ test("formatWaktuWib: UTC+7 dengan zona waktu tertulis", () => {
   }
 });
 
+test("teksUmur: menit, jam, dan hari dengan batas yang tepat", () => {
+  assert.equal(Gunung.teksUmur(0), "0 menit lalu");
+  assert.equal(Gunung.teksUmur(1), "1 menit lalu");
+  assert.equal(Gunung.teksUmur(59), "59 menit lalu");
+  assert.equal(Gunung.teksUmur(60), "1 jam lalu");
+  assert.equal(Gunung.teksUmur(390), "6 jam lalu");
+  assert.equal(Gunung.teksUmur(47 * 60 + 59), "47 jam lalu");
+  assert.equal(Gunung.teksUmur(48 * 60), "2 hari lalu");
+  assert.equal(Gunung.teksUmur(72 * 60 + 30), "3 hari lalu");
+  assert.equal(Gunung.teksUmur(-5), "0 menit lalu");
+  assert.equal(Gunung.teksUmur(NaN), "0 menit lalu");
+});
+
 test("usiaData: tertinggal hanya kalau lebih dari 15 menit", () => {
   const sekarang = Date.UTC(2026, 11, 11, 4, 0, 0);
   const iso = (menitLalu) => new Date(sekarang - menitLalu * MENIT).toISOString();

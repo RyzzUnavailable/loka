@@ -897,7 +897,7 @@
     }
     const usia = Gunung.usiaData(payload.diambil_pada, Date.now());
     if (usia && usia.tertinggal) {
-      pesan.push("Data mungkin tertinggal, diambil " + usia.menit + " menit lalu.");
+      pesan.push("Data mungkin tertinggal, diambil " + Gunung.teksUmur(usia.menit) + ".");
     }
     tampilkanPesan(pesan.join(" "));
   }

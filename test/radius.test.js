@@ -136,6 +136,10 @@ test("isi wadah tidak melebihi radius wadah - padding", () => {
   assert.equal(radius(".dialog-hapus"), 16);
   assert.equal(radius(".tombol-bahaya"), 0, "dialog: wadah 16 - padding 16");
 
+  // Pita data dan petunjuk titik: wadah 16, padding 8, jadi tombol di dalamnya 8.
+  assert.equal(radius(".pita-data__muat"), radius(".pita-data") - 8);
+  assert.equal(radius(".petunjuk-titik__batal"), radius(".petunjuk-titik") - 8);
+
   // Baris atas Detail PC sejajar kolom cari (tepi padding kartu 8): radius = 16 - 8 = 8.
   assert.equal(radius(".panel-kembali"), radius(".panel-gunung") - padding(".panel-gunung"));
 });
