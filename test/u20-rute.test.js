@@ -97,7 +97,7 @@ test("404.html: berkas ada, tanpa skrip dan gaya inline, memakai gaya aplikasi",
   assert.match(h, /<title>Halaman tidak ditemukan<\/title>/);
   assert.match(h, /<meta name="robots" content="noindex">/);
   assert.match(h, /Alamat yang kamu buka tidak ada di LOKA\./);
-  assert.match(h, /<a [^>]*href="\/"[^>]*>Kembali ke peta<\/a>/);
+  assert.match(h, /<a [^>]*href="\/mdpl"[^>]*>Kembali ke peta<\/a>/);
   assert.doesNotMatch(h, /<script|style=|<style|\son\w+=/i);
   for (const css of ["/tokens.css", "/tipografi.css", "/style.css"]) assert.ok(h.includes(`href="${css}"`), css);
   assert.doesNotMatch(h, /—/);
@@ -232,7 +232,7 @@ test("app.js: membaca location.pathname, pushState, dan popstate", () => {
 
 test("service worker: 404.html dipasang, navigasi tak dikenal offline dijawab 404 dari cache", async () => {
   const SW = require("../public/sw.js");
-  assert.equal(SW.VERSI, "37");
+  assert.equal(SW.VERSI, "38");
   assert.equal(SW.HALAMAN_404, "/404.html");
   const isi = new Map();
   const cache = {
