@@ -24,6 +24,7 @@
     catatan: "LOKA tidak menilai kabar itu benar atau salah. Yang ditampilkan hanya data resmi dari MAGMA Indonesia, PVMBG.",
     prakiraan: "LOKA tidak memprediksi kejadian. Ini status resmi saat ini.",
     mirip: "Maksudmu Gunung {nama}?",
+    miripBanyak: "Maksudmu salah satu dari ini?",
     namaTakDikenal: "Nama gunung itu tidak ada di data MAGMA yang LOKA miliki.",
     tanpaNama: "Tidak ada nama gunung di kabar itu. Ini gunung dengan level tertinggi saat ini.",
     terdekat: "Gunung terdekat dari kamu",
@@ -56,15 +57,16 @@
     // kata yang ditemukan dekat dengan nama di data (pemindaian)
     // batu, batuk: dekat Batur (jarak 1). demo: dekat Dempo (1). ruang: dekat Raung (1, tukar huruf).
     // Sisanya nama ambigu (lihat NAMA_AMBIGU): kata biasa, jadi tidak ikut dikoreksi.
-    "batu", "batuk", "demo", "ruang", "ibu", "iya", "gede", "salak", "guntur", "agung", "ambang", "talang", "slamet",
+    "batu", "batuk", "demo", "ruang", "perempuan", "ibu", "iya", "gede", "salak", "guntur", "agung", "ambang", "talang", "slamet",
   ]);
 
   // Nama gunung yang sama dengan kata sehari-hari (periksa dari data MAGMA, bukan tebakan):
   //   ibu (orang tua), iya (ya), ruang (ruangan), gede (besar, bahasa gaul), salak (buah),
-  //   guntur (petir), agung (besar), ambang (ambang batas), talang (saluran), slamet (selamat, nama orang).
+  //   guntur (petir), agung (besar), ambang (ambang batas), talang (saluran), slamet (selamat, nama orang),
+  //   lamongan (nama kabupaten di Jawa Timur).
   // Aturan: cocok hanya kalau didahului awalan gunung (gunung, gn, g, mt, mount) dan tidak pernah
   // dikoreksi lewat toleransi salah ketik.
-  const NAMA_AMBIGU = new Set(["ibu", "iya", "ruang", "gede", "salak", "guntur", "agung", "ambang", "talang", "slamet"]);
+  const NAMA_AMBIGU = new Set(["ibu", "iya", "ruang", "gede", "salak", "guntur", "agung", "ambang", "talang", "slamet", "lamongan"]);
 
   // Kata yang menandai kalimat berbau masa depan atau prediksi. Salah ketik 1 huruf diterima untuk
   // kata sepanjang 5 huruf atau lebih; yang lebih pendek ditulis eksplisit termasuk variasi umumnya.
@@ -128,6 +130,23 @@
 
   // ---- Indeks nama ----
 
+  // Alias otomatis dari data: nama berkata banyak, tiap kata berhuruf 5 atau lebih jadi alias ke gunung itu
+  // (contoh: "lewotobi" ke dua gunung Lewotobi, "krakatau" ke Anak Krakatau). Kata umum dan nama ambigu
+  // tidak dijadikan alias. Mengembalikan Map alias -> daftar entri indeks.
+  const PANJANG_ALIAS = 5;
+  function bangunAlias(indeks) {
+    const alias = new Map();
+    for (const nama of indeks) {
+      if (nama.token.length < 2) continue;
+      for (const kata of new Set(nama.token)) {
+        if (kata.length < PANJANG_ALIAS || !/^[a-z]+$/.test(kata) || KATA_UMUM.has(kata) || NAMA_AMBIGU.has(kata) || AWALAN.includes(kata)) continue;
+        if (!alias.has(kata)) alias.set(kata, []);
+        alias.get(kata).push(nama);
+      }
+    }
+    return alias;
+  }
+
   // Daftar nama siap cocok: token tanpa awalan "gunung", nama panjang didahulukan.
   function bangunIndeks(daftar) {
     if (!Array.isArray(daftar)) return [];
@@ -182,6 +201,15 @@
       }
     }
 
+    // Tahap 1b: alias dari kata nama (kecocokan "sebagian"), hanya pada kata yang belum terpakai.
+    // Alias tidak ikut koreksi salah ketik.
+    const alias = bangunAlias(indeks);
+    for (let i = 0; i < token.length; i++) {
+      if (dipakai[i] || !alias.has(token[i])) continue;
+      dipakai[i] = true;
+      for (const nama of alias.get(token[i])) temuan.push({ posisi: i, nama, kecocokan: "sebagian" });
+    }
+
     // Tahap 2: salah ketik. Satu token atau gabungan dua token lawan nama tanpa spasi.
     const kandidatNama = indeks.filter((n) => !n.ambigu && ambang(n.gabung.length) > 0);
     for (let i = 0; i < token.length; i++) {
@@ -206,14 +234,17 @@
 
     if (temuan.length) {
       temuan.sort((a, b) => a.posisi - b.posisi || a.nama.gabung.localeCompare(b.nama.gabung));
+      // Hasil alias tidak mengalahkan kecocokan nama penuh: gunung yang sama hanya muncul sekali, versi terbaik.
+      const penuh = new Set(temuan.filter((t) => t.kecocokan !== "sebagian").map((t) => t.nama.gunung));
       const lihat = new Set();
       for (const t of temuan) {
+        if (t.kecocokan === "sebagian" && penuh.has(t.nama.gunung)) continue;
         if (lihat.has(t.nama.gunung)) continue;
         lihat.add(t.nama.gunung);
         hasil.gunung.push({ gunung: t.nama.gunung, kecocokan: t.kecocokan });
         if (hasil.gunung.length >= BATAS_HASIL) break;
       }
-      hasil.jenis = hasil.gunung.some((h) => h.kecocokan === "mirip") ? "mirip" : "cocok";
+      hasil.jenis = hasil.gunung.every((h) => h.kecocokan === "tepat") ? "cocok" : "mirip";
       return hasil;
     }
 
