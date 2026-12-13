@@ -48,10 +48,67 @@ function jarakAntar(a, b) {
 // Letak x atau y sebuah komponen dianggap benar kalau jarak ke tepi layar yang mana pun
 // (kiri atau kanan, atas atau bawah) kelipatan 8. Komponen yang menempel di bawah tidak
 // disalahkan hanya karena tinggi layar bukan kelipatan 8.
-function letakSesuai(r, lebarLayar, tinggiLayar) {
-  const x = kelipatan8(r.x) || kelipatan8(lebarLayar - (r.x + r.w));
-  const y = kelipatan8(r.y) || kelipatan8(tinggiLayar - (r.y + r.h));
+// Dua pengecualian lagi (U18): komponen yang dipusatkan (jarak kiri sama dengan jarak kanan, mis. margin auto
+// atau max-width di tengah) tidak disalahkan karena x absolutnya, dan komponen yang menempel ke bawah
+// tidak disalahkan karena y absolutnya (cukup jarak ke tepi bawah kelipatan 8, sudah dicek di atas).
+// Komponen yang menempel tepat di safe area (mis. 47 di bawah poni) juga tidak disalahkan.
+// Juga tidak disalahkan kalau jaraknya ke komponen tetangga (mis. strip sumber di bawah) kelipatan 8: komponen yang
+// menempel ke strip memakai jarak itu, bukan tinggi layar.
+function letakSesuai(r, lebarLayar, tinggiLayar, aman = {}, tetangga = []) {
+  const kePemilik = (sumbu) => tetangga.some((o) => {
+    const g = o !== r ? jarakAntar(r, o) : null;
+    return g && g.sumbu === sumbu && g.jarak > EPS && kelipatan8(g.jarak);
+  });
+  const kiri = r.x, kanan = lebarLayar - (r.x + r.w);
+  const atas = r.y, bawah = tinggiLayar - (r.y + r.h);
+  const pas = (a, b) => b !== undefined && b > 0 && Math.abs(a - b) < EPS;
+  const x = kelipatan8(kiri) || kelipatan8(kanan) || Math.abs(kiri - kanan) < EPS || pas(kiri, aman.kiri) || pas(kanan, aman.kanan) || kePemilik("x");
+  const y = kelipatan8(atas) || kelipatan8(bawah) || Math.abs(atas - bawah) < EPS || pas(atas, aman.atas) || pas(bawah, aman.bawah) || kePemilik("y");
   return { x, y };
+}
+
+// Ukuran w atau h sesuai kalau kelipatan 8 (atau 8n + 1 untuk garis 1px), atau komponen membentang di antara dua
+// jarak tepi yang sama-sama kelipatan 8 (mis. kartu margin 16 kiri dan kanan: lebarnya ikut layar).
+function ukuranSesuai(r, lebarLayar, tinggiLayar) {
+  const bentang = (awal, panjang, total) => kelipatan8(awal) && kelipatan8(total - (awal + panjang));
+  const ok = (n, awal, total) => n <= 1.01 || kelipatan8(n) || kelipatan8(n - 1) || bentang(awal, n, total);
+  return { w: ok(r.w, r.x, lebarLayar), h: ok(r.h, r.y, tinggiLayar) };
+}
+
+// Jarak-jarak di dalam layar cari HP (piksel CSS), dari kotak { x, y, w, h } tiap bagian.
+function jarakCariHp(c) {
+  const k = c.kartu;
+  const j = {
+    atas: c.kolom.y - k.y,
+    kiri: c.kolom.x - k.x,
+    kanan: (k.x + k.w) - (c.tutup.x + c.tutup.w),
+    kolomKeJudul: c.kepala.y - (c.baris.y + c.baris.h),
+    judulKeDaftar: c.daftar ? c.daftar.y - (c.kepala.y + c.kepala.h) : null,
+    tinggiKolom: c.kolom.h,
+    tinggiTutup: c.tutup.h,
+  };
+  for (const n of Object.keys(j)) if (j[n] !== null) j[n] = Math.round(j[n] * 100) / 100;
+  return j;
+}
+
+function ringkasCariHp(c) {
+  const j = jarakCariHp(c);
+  return "atas " + j.atas + ", kiri " + j.kiri + ", kanan(X) " + j.kanan + ", kolom-judul " + j.kolomKeJudul +
+    ", judul-daftar " + j.judulKeDaftar + ", tinggi kolom " + j.tinggiKolom + ", tinggi X " + j.tinggiTutup;
+}
+
+// Aturan layar cari HP: atas, kiri, dan kanan baris cari ke tepi kartu sama (16), kolom ke judul 16,
+// tinggi kolom dan tombol X tetap 48. Mengembalikan daftar pesan pelanggaran.
+function periksaCariHp(c, ukuran = 16) {
+  const j = jarakCariHp(c);
+  const salah = [];
+  const sama = (a, b) => Math.abs(a - b) < EPS;
+  for (const [n, v] of [["atas", j.atas], ["kiri", j.kiri], ["kanan", j.kanan], ["kolom ke judul", j.kolomKeJudul]]) {
+    if (!sama(v, ukuran)) salah.push("jarak " + n + " = " + v + " (harus " + ukuran + ")");
+  }
+  if (!sama(j.tinggiKolom, 48)) salah.push("tinggi kolom cari = " + j.tinggiKolom + " (harus 48)");
+  if (!sama(j.tinggiTutup, 48)) salah.push("tinggi tombol X = " + j.tinggiTutup + " (harus 48)");
+  return salah;
 }
 
 // ---- Warna dan kontras (WCAG 2.x) ----
@@ -113,7 +170,7 @@ function rasioKontras(a, b) {
 // ---- Argumen ----
 
 const VIEWPORT_BAWAAN = "320x568,360x640,390x844,640x360";
-const AKSI = ["default", "krb-nyala", "sheet-detail", "menu-terbuka", "legenda-terbuka"];
+const AKSI = ["default", "krb-nyala", "sheet-detail", "menu-terbuka", "legenda-terbuka", "cari-hp-terbuka"];
 
 function bacaViewport(teks) {
   const hasil = [];
@@ -155,6 +212,6 @@ function bacaArgumen(argv) {
 }
 
 module.exports = {
-  irisan, bertabrakan, berisi, kelipatan8, jarakAntar, letakSesuai,
+  irisan, bertabrakan, berisi, kelipatan8, jarakAntar, letakSesuai, ukuranSesuai, jarakCariHp, ringkasCariHp, periksaCariHp,
   bacaWarna, rasioKontras, bacaArgumen, bacaViewport, bacaInset, AKSI, VIEWPORT_BAWAAN,
 };

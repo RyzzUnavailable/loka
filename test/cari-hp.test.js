@@ -296,12 +296,15 @@ test("CSS: tombol pembuka di baris plakat (tepi + 144 + 8), hanya di bawah kondi
 
 test("CSS: dialog margin 16, radius 24, lapis dialog, tinggi dvh dengan cadangan vh", () => {
   const d = isiLuar(".cari-hp");
-  assert.match(d, /inset: var\(--jarak-16\)/);
+  assert.match(d, /top: var\(--tepi-atas\)/);
+  assert.match(d, /right: var\(--tepi-kanan\)/);
+  assert.match(d, /bottom: var\(--jarak-16\)/);
+  assert.match(d, /left: var\(--tepi-kiri\)/);
   assert.match(d, /border-radius: var\(--radius-wadah\)/);
   assert.match(d, /background: var\(--warna-permukaan-dasar\)/);
   assert.match(d, /box-shadow: var\(--bayang-1\)/);
   assert.match(d, /z-index: var\(--z-dialog\)/);
-  assert.match(d, /max-height: calc\(100vh - var\(--jarak-32\)\); max-height: calc\(100dvh - var\(--jarak-32\)\)/, "vh dulu, dvh menimpa");
+  assert.match(d, /max-height: calc\(100vh - var\(--tepi-atas\) - var\(--jarak-16\)\); max-height: calc\(100dvh - var\(--tepi-atas\) - var\(--jarak-16\)\)/, "vh dulu, dvh menimpa");
   const z = (nama) => Number(css.match(new RegExp(`--z-${nama}:\\s*(\\d+)`))[1]);
   assert.ok(z("dialog") > z("popover") && z("popover") > z("sheet"), "di atas sheet gunung dan scrim");
   assert.match(isiLuar('[data-tier="penuh"] .cari-hp'), /var\(--bayang-2\)/);

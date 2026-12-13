@@ -37,7 +37,43 @@ test("letakSesuai: menempel di bawah tidak disalahkan oleh tinggi layar ganjil",
   // layar 844 tinggi, komponen 48 tinggi dengan jarak bawah 16 -> y = 780 (bukan kelipatan 8)
   const hasil = M.letakSesuai({ x: 16, y: 780, w: 100, h: 48 }, 390, 844);
   assert.deepEqual(hasil, { x: true, y: true });
-  assert.deepEqual(M.letakSesuai({ x: 35, y: 659, w: 320, h: 48 }, 390, 844), { x: false, y: false });
+  assert.deepEqual(M.letakSesuai({ x: 35, y: 659, w: 320, h: 48 }, 390, 844), { x: true, y: false }, "x dipusatkan, y tidak punya alasan");
+});
+
+test("letakSesuai (U18): dipusatkan, menempel ke tetangga, dan menempel di safe area tidak ditandai", () => {
+  // menu fitur 320 lebar di layar 390: kiri 35 = kanan 35, tidak ditandai karena x absolut
+  assert.equal(M.letakSesuai({ x: 35, y: 100, w: 320, h: 56 }, 390, 844).x, true);
+  // kiri 35, kanan 36: tidak dipusatkan dan bukan kelipatan 8
+  assert.equal(M.letakSesuai({ x: 35, y: 100, w: 319, h: 56 }, 390, 844).x, false);
+  // menempel 16 di atas strip yang tingginya ganjil: y = 659 ditandai tanpa tetangga, lolos dengan tetangga
+  const bar = { x: 35, y: 659, w: 320, h: 56 };
+  const strip = { x: 0, y: 731, w: 390, h: 113 };
+  assert.equal(M.letakSesuai(bar, 390, 844).y, false);
+  assert.equal(M.letakSesuai(bar, 390, 844, {}, [strip]).y, true);
+  // menempel di safe area atas 47
+  assert.equal(M.letakSesuai({ x: 16, y: 47, w: 100, h: 48 }, 390, 844).y, false);
+  assert.equal(M.letakSesuai({ x: 16, y: 47, w: 100, h: 48 }, 390, 844, { atas: 47 }).y, true);
+});
+
+test("ukuranSesuai (U18): ukuran kelipatan 8, garis 1px, dan membentang di antara dua jarak tepi 16", () => {
+  assert.deepEqual(M.ukuranSesuai({ x: 16, y: 16, w: 48, h: 56 }, 390, 844), { w: true, h: true });
+  assert.deepEqual(M.ukuranSesuai({ x: 16, y: 16, w: 358, h: 699 }, 390, 844), { w: true, h: false }, "lebar 358 = 390 - 16 - 16");
+  assert.deepEqual(M.ukuranSesuai({ x: 17, y: 16, w: 357, h: 49 }, 390, 844), { w: false, h: true }, "49 = 48 + garis 1px");
+});
+
+test("jarakCariHp dan periksaCariHp (U18): atas, kiri, kanan, kolom ke judul semua 16", () => {
+  const c = {
+    kartu: { x: 16, y: 16, w: 358, h: 400 }, baris: { x: 32, y: 32, w: 326, h: 48 }, kolom: { x: 32, y: 32, w: 270, h: 48 },
+    tutup: { x: 310, y: 32, w: 48, h: 48 }, kepala: { x: 32, y: 96, w: 326, h: 48 }, judul: { x: 32, y: 108, w: 90, h: 24 },
+    jumlah: { x: 330, y: 108, w: 28, h: 24 }, daftar: { x: 24, y: 160, w: 342, h: 200 },
+  };
+  assert.deepEqual(M.jarakCariHp(c), { atas: 16, kiri: 16, kanan: 16, kolomKeJudul: 16, judulKeDaftar: 16, tinggiKolom: 48, tinggiTutup: 48 });
+  assert.deepEqual(M.periksaCariHp(c), []);
+  assert.match(M.ringkasCariHp(c), /atas 16, kiri 16, kanan\(X\) 16, kolom-judul 16, judul-daftar 16/);
+  const rapat = { ...c, kolom: { ...c.kolom, y: 24 }, kartu: { ...c.kartu, y: 16 } };
+  assert.match(M.periksaCariHp(rapat).join(), /jarak atas = 8 \(harus 16\)/);
+  assert.match(M.periksaCariHp({ ...c, kolom: { ...c.kolom, h: 40 } }).join(), /tinggi kolom cari = 40/);
+  assert.ok(M.AKSI.includes("cari-hp-terbuka"));
 });
 
 test("rasioKontras: hitam putih 21, sama 1, hex pendek, oklch, rgb", () => {

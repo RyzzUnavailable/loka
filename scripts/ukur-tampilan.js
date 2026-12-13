@@ -7,7 +7,8 @@
 //   node scripts/ukur-tampilan.js --rinci                 (semua angka dalam JSON)
 //   node scripts/ukur-tampilan.js --kontras "#414833,#fff" (rasio WCAG dua warna, tanpa Chrome)
 //
-// Aksi: default, krb-nyala, sheet-detail, menu-terbuka, legenda-terbuka.
+// Aksi: default, krb-nyala, sheet-detail, menu-terbuka, legenda-terbuka, cari-hp-terbuka
+// (cari-hp-terbuka juga mencetak jarak di dalam layar cari HP dan memeriksa jarak 16 ke tepi kartu).
 // Kode keluar 1 kalau ada pelanggaran, 2 kalau alat gagal jalan.
 //
 // Hanya untuk pengembangan. Alat ini menyalakan server mode arsip sendiri (node server.js --arsip)
@@ -30,7 +31,9 @@ const MAKS_BARIS = 40;
 // Tiap entri harus punya alasan.
 const TABRAKAN_DIIZINKAN = [];
 // Nilai yang sudah disepakati bukan kelipatan 8: [komponen, properti] -> alasan.
-const KELIPATAN_DIIZINKAN = {};
+const KELIPATAN_DIIZINKAN = {
+  "cari-hp.h": "tinggi mengikuti area peta (layar dikurangi strip sumber, margin 16 atas dan bawah), bukan angka tetap",
+};
 // Area ketuk di bawah 48 yang diizinkan desain: nama elemen -> alasan.
 const KETUK_DIIZINKAN = {};
 
@@ -44,6 +47,9 @@ const UKUR_DI_HALAMAN = `(() => {
     ["sheet-gunung", "#sheet-gunung"], ["sheet-lisensi", "#sheet-lisensi"], ["sheet-segera", "#sheet-segera"],
     ["dialog-hapus", "#dialog-hapus"], ["petunjuk-titik", "#petunjuk-titik"], ["toast", "#toast"],
   ];
+  // Layar cari HP terbuka menutupi semua yang lain (jendela modal): hanya kartunya yang diukur.
+  const cariTerbuka = !!document.querySelector('#cari-hp[data-buka="true"]');
+  if (cariTerbuka) DAFTAR.splice(0, DAFTAR.length, ["cari-hp", "#cari-hp"]);
   const nyata = (el) => {
     if (!el || el.hidden || el.closest("[hidden]")) return null;
     const cs = getComputedStyle(el);
@@ -82,13 +88,28 @@ const UKUR_DI_HALAMAN = `(() => {
         ketuk.push({ el: nama(k), w: Math.round(kt.w * 100) / 100, h: Math.round(kt.h * 100) / 100 });
       }
       const ox = getComputedStyle(k).overflowX;
-      if (k.scrollWidth > k.clientWidth + 1 && k.clientWidth > 1 && !k.querySelector("[inert]") && ox !== "auto" && ox !== "scroll" && k.textContent.trim() && !k.closest("svg")) {
+      if (k.scrollWidth > k.clientWidth + 1 && k.clientWidth > 1 && !k.querySelector("[inert]") && ox !== "auto" && ox !== "scroll" && getComputedStyle(k).textOverflow !== "ellipsis" && k.textContent.trim() && !k.closest("svg")) {
         luber.push({ el: nama(k), scroll: k.scrollWidth, klien: k.clientWidth });
       }
     }
     hasil.push({ nama: n, x: r.left, y: r.top, w: r.width, h: r.height, ketuk, luber: luber.slice(0, 5) });
   }
+  let cariHp = null;
+  if (cariTerbuka) {
+    const kotak = (sel) => {
+      const e = document.querySelector(sel);
+      if (!e) return null;
+      const r = e.getBoundingClientRect();
+      return { x: r.left, y: r.top, w: r.width, h: r.height };
+    };
+    cariHp = {
+      kartu: kotak("#cari-hp"), baris: kotak(".cari-hp__baris"), kolom: kotak("#cari-hp .panel-cari"),
+      tutup: kotak("#cari-hp-tutup"), kepala: kotak("#cari-hp .panel-gunung__kepala"),
+      judul: kotak("#cari-hp-judul"), jumlah: kotak("#cari-hp-jumlah"), daftar: kotak("#cari-hp-daftar"),
+    };
+  }
   return {
+    cariHp,
     innerW: innerWidth, innerH: innerHeight,
     scrollH: document.documentElement.scrollHeight, scrollW: document.documentElement.scrollWidth,
     komponen: hasil,
@@ -112,12 +133,13 @@ function periksa(ukur, rinciKelipatan = true) {
   }
   if (rinciKelipatan) {
     for (const c of k) {
-      const letak = M.letakSesuai(c, ukur.innerW, ukur.innerH);
+      const letak = M.letakSesuai(c, ukur.innerW, ukur.innerH, ukur.inset, k);
       const cek = [["x", letak.x, c.x], ["y", letak.y, c.y]];
       for (const [p, ok, v] of cek) if (!ok && !KELIPATAN_DIIZINKAN[c.nama + "." + p]) masalah.push({ jenis: "kelipatan8", teks: c.nama + "." + p + " = " + bulat(v) + " (jarak ke tepi bukan kelipatan 8)" });
+      const ukuran = M.ukuranSesuai(c, ukur.innerW, ukur.innerH);
       for (const p of ["w", "h"]) {
-        // Pengecualian: garis 1px (tinggi 49 = 48 + 1), dan lebar penuh layar (ikut ukuran layar).
-        if (c[p] <= 1.01 || M.kelipatan8(c[p]) || M.kelipatan8(c[p] - 1) || KELIPATAN_DIIZINKAN[c.nama + "." + p]) continue;
+        // Pengecualian: garis 1px (tinggi 49 = 48 + 1), lebar penuh layar, dan komponen yang membentang di antara jarak tepi kelipatan 8.
+        if (ukuran[p] || KELIPATAN_DIIZINKAN[c.nama + "." + p]) continue;
         if (p === "w" && Math.abs(c.w - ukur.innerW) < 0.01) continue;
         masalah.push({ jenis: "kelipatan8", teks: c.nama + "." + p + " = " + bulat(c[p]) });
       }
@@ -130,6 +152,9 @@ function periksa(ukur, rinciKelipatan = true) {
         }
       }
     }
+  }
+  if (ukur.cariHp) {
+    for (const m of M.periksaCariHp(ukur.cariHp)) masalah.push({ jenis: "cari-hp", teks: m });
   }
   if (ukur.scrollH > ukur.innerH) masalah.push({ jenis: "scroll", teks: "scrollHeight " + ukur.scrollH + " > innerHeight " + ukur.innerH });
   if (ukur.scrollW > ukur.innerW) masalah.push({ jenis: "scroll", teks: "scrollWidth " + ukur.scrollW + " > innerWidth " + ukur.innerW });
@@ -234,6 +259,9 @@ async function jalankanAksi(evalJs, aksi) {
   } else if (aksi === "legenda-terbuka") {
     if (!(await klik("#legenda-chip"))) return "legenda belum tampil, aksi dilewati";
     await tidur(600);
+  } else if (aksi === "cari-hp-terbuka") {
+    if (!(await klik("#cari-hp-buka"))) return "tombol cari HP tidak ada, aksi dilewati";
+    await tidur(800);
   } else if (aksi === "sheet-detail") {
     await klik("#cari-hp-buka");
     await tidur(500);
@@ -272,6 +300,7 @@ async function ukurSatu(chrome, port, vp, aksi, inset) {
     const lewat = await jalankanAksi(evalJs, aksi);
     if (lewat) catatan.push(lewat);
     const ukur = await evalJs(UKUR_DI_HALAMAN);
+    ukur.inset = inset;
     return { ukur, catatan };
   } finally {
     try { await chrome.kirim("Target.closeTarget", { targetId }); } catch { /* abaikan */ }
@@ -304,6 +333,7 @@ async function utama() {
       const masalah = periksa(r.ukur);
       hasilSemua.push({ viewport: vp, aksi: opsi.aksi, inset: opsi.inset, catatan: r.catatan, ukur: r.ukur, masalah });
       for (const c of r.catatan) baris.push(label + " catatan: " + c);
+      if (r.ukur.cariHp) baris.push(label + " jarak: " + M.ringkasCariHp(r.ukur.cariHp));
       for (const m of masalah) baris.push(label + " [" + m.jenis + "] " + m.teks);
       baris.push(label + ": " + (masalah.length ? masalah.length + " masalah" : "OK") + " (" + r.ukur.komponen.length + " komponen)");
       if (masalah.length && kode === 0) kode = 1;

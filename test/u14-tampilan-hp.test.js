@@ -55,8 +55,10 @@ test("U14-1: jendela menu di HP melayang di tengah: lebar 480, margin 16, tinggi
   assert.match(isi(css, ".dialog-hapus"), /overflow-y:\s*auto/);
 });
 
-test("U14-2: layar cari: padding 8, kolom cari, tombol X, dan baris daftar rounded 8; judul dan jumlah satu token", () => {
-  assert.match(css.match(/\n\.cari-hp\s*\{([^}]*)\}/)[1], /padding:\s*var\(--jarak-8\)/);
+test("U14-2 (U18): layar cari: padding 16, kolom cari, tombol X, dan baris daftar rounded 8; judul dan jumlah satu token", () => {
+  assert.match(css.match(/\n\.cari-hp\s*\{([^}]*)\}/)[1], /padding:\s*var\(--jarak-16\)/);
+  assert.match(isi(css, ".cari-hp .panel-gunung__kepala"), /padding:\s*0;/);
+  assert.match(isi(css, ".cari-hp .panel-gulir"), /margin:\s*0 calc\(var\(--jarak-8\) \* -1\) calc\(var\(--jarak-8\) \* -1\)/, "daftar tetap 8 dari tepi kartu");
   assert.match(isi(css, ".cari-hp .panel-cari"), /border-radius:\s*var\(--radius-8\)/);
   assert.match(css.match(/\n\.cari-hp__tutup\s*\{([^}]*)\}/)[1], /border-radius:\s*var\(--radius-8\)/);
   assert.match(isi(css, ".cari-hp .panel-baris"), /border-radius:\s*var\(--radius-8\)/);

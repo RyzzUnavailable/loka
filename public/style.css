@@ -2234,8 +2234,20 @@ body {
   }
 
   .bar-fitur__segmen {
+    position: relative;
     height: var(--jarak-40);
     border-radius: var(--radius-20);
+  }
+
+  /* Area ketuk 48 (U18): tampilan tetap 40, area ketuk meluber 4 ke atas dan bawah lewat ::after. Meluber ke dalam
+     padding kapsul (8), jadi tidak menimpa segmen lain (lebar tetap) dan tidak keluar dari kapsul. */
+  .bar-fitur__segmen::after {
+    content: "";
+    position: absolute;
+    top: -4px;
+    right: 0;
+    bottom: -4px;
+    left: 0;
   }
 
   /* Latar redup jendela ini menutupi juga plakat dan kontrol (jendela modal di tengah layar). */
@@ -2758,13 +2770,20 @@ body {
   border-radius: var(--radius-8);
 }
 
-/* Layar cari HP (U14): padding wadah 8, jadi isi langsung = 16 - 8 = 8, satu keluarga dengan kartu PC. */
+/* Layar cari HP (U18): padding kartu 16, jadi baris cari (kolom dan tombol X) 16 dari atas, kiri, dan kanan kartu.
+   Kolom cari dan tombol X rounded 8 (pengecualian sengaja dari rumus: jaraknya 16, bukan 8, tapi sudutnya
+   satu keluarga dengan kartu PC). Daftar gunung tetap 8 dari tepi kartu (padding baris 8, radius 8): area gulir
+   ditarik 8 ke tepi lewat margin negatif. Judul "Gunung api" sejajar kolom cari (16). */
 .cari-hp .panel-cari {
   border-radius: var(--radius-8);
 }
 
 .cari-hp .panel-gunung__kepala {
-  padding: 0 var(--jarak-8);
+  padding: 0;
+}
+
+.cari-hp .panel-gulir {
+  margin: 0 calc(var(--jarak-8) * -1) calc(var(--jarak-8) * -1);
 }
 
 .cari-hp .panel-baris {
@@ -2995,14 +3014,17 @@ body {
    Hanya transform yang dianimasikan (tanpa fade). Hemat dan reduced motion: tanpa animasi. */
 .cari-hp {
   position: absolute;
-  inset: var(--jarak-16);
+  top: var(--tepi-atas);
+  right: var(--tepi-kanan);
+  bottom: var(--jarak-16);
+  left: var(--tepi-kiri);
   z-index: var(--z-dialog);
   display: flex;
   flex-direction: column;
   gap: var(--jarak-16);
-  max-height: calc(100vh - var(--jarak-32));
-  max-height: calc(100dvh - var(--jarak-32));
-  padding: var(--jarak-8);
+  max-height: calc(100vh - var(--tepi-atas) - var(--jarak-16));
+  max-height: calc(100dvh - var(--tepi-atas) - var(--jarak-16));
+  padding: var(--jarak-16);
   background: var(--warna-permukaan-dasar);
   color: var(--warna-teks-utama);
   border-radius: var(--radius-wadah);

@@ -147,3 +147,17 @@ test("sheet Segera CSS: selebar bar, 8 di atas bar, sudut 24, bayangan per tier,
   assert.match(t, /background:\s*var\(--warna-aksi-tegas\)/);
   assert.match(t, /color:\s*var\(--warna-teks-terbalik\)/);
 });
+
+test("U18: segmen menu fitur HP: tampil 40, area ketuk 48 lewat ::after meluber 4 atas dan bawah", () => {
+  const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "public", "style.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const hp = css.slice(css.indexOf("@media (max-width: 767.98px)"));
+  const seg = /\.bar-fitur__segmen\s*\{([^}]*)\}/.exec(hp)[1];
+  assert.match(seg, /position: relative/);
+  assert.match(seg, /height: var\(--jarak-40\)/);
+  const po = /\.bar-fitur__segmen::after\s*\{([^}]*)\}/.exec(hp)[1];
+  assert.match(po, /position: absolute/);
+  assert.match(po, /top: -4px/);
+  assert.match(po, /bottom: -4px/);
+  assert.match(po, /left: 0/);
+  assert.match(po, /right: 0/);
+});
