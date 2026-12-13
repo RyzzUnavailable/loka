@@ -7,7 +7,7 @@
 //   node scripts/ukur-tampilan.js --rinci                 (semua angka dalam JSON)
 //   node scripts/ukur-tampilan.js --kontras "#414833,#fff" (rasio WCAG dua warna, tanpa Chrome)
 //
-// Aksi: default, krb-nyala, sheet-detail, menu-terbuka, legenda-terbuka, cari-hp-terbuka, panel-pc, panel-tablet,
+// Aksi: kata-siapa, kata-siapa-hasil, kata-siapa-pc, kata-siapa-terdekat, kata-siapa-terdekat-pc (titik manual palsu), default, krb-nyala, sheet-detail, menu-terbuka, legenda-terbuka, cari-hp-terbuka, panel-pc, panel-tablet,
 // legenda-pc dan legenda-pc-panel (mouse; legenda dibuka saat kartu gunung ciut atau terbuka, mencetak irisannya)
 // (panel-pc dan panel-tablet membuka panel gunung dan mencetak tabel letak kolom cari, judul, jumlah, grup, tile,
 // scrollbar, dan margin tinta judul/jumlah. panel-pc memakai mouse, panel-tablet memakai sentuh.)
@@ -358,7 +358,7 @@ async function jalankanAksi(evalJs, aksi) {
   } else if (aksi === "panel-tablet") {
     if (!(await klik("#cari-hp-buka"))) return "tombol cari HP tidak ada, aksi dilewati";
     await tidur(800);
-  } else if (aksi === "kata-siapa" || aksi === "kata-siapa-hasil" || aksi === "kata-siapa-pc") {
+  } else if (aksi === "kata-siapa" || aksi === "kata-siapa-hasil" || aksi === "kata-siapa-pc" || /^kata-siapa-terdekat/.test(aksi)) {
     // Buka Kata Siapa lewat segmen bar fitur. "-hasil" dan "-pc" juga mengisi contoh kabar dan menekan Cek kabar.
     if (!(await klik('.bar-fitur__segmen[data-fitur="kata-siapa"]'))) return "segmen Kata Siapa tidak ada, aksi dilewati";
     await tidur(700);
@@ -384,6 +384,18 @@ async function jalankanAksi(evalJs, aksi) {
         segmenAria: q('.bar-fitur__segmen[data-fitur="kata-siapa"]').getAttribute('aria-current'),
         teksKartu: kartu ? kartu.querySelector('h4').textContent : null,
         konfirmasi: [...sheet.querySelectorAll('.kabar-pesan')].map((p) => p.textContent),
+        terdekat: (() => {
+          const b = q('#sheet-kata-siapa .kabar-terdekat'); if (!b) return null;
+          const kartuT = [...b.querySelectorAll('.kabar-kartu')];
+          const badan = sheet.querySelector('.kabar-badan');
+          const tampilDiBadan = (e) => { const a = e.getBoundingClientRect(), z = badan.getBoundingClientRect(); return a.top >= z.top - 1 && a.bottom <= z.bottom + 1; };
+          const hasil = { blok: r(b), jumlahKartu: kartuT.length, status: b.querySelector('.kabar-terdekat__status').textContent.slice(0, 60), jarak: [...b.querySelectorAll('.kabar-jarak')].map((e) => ({ r: r(e), teks: e.textContent })), tombolBlok: [...b.querySelectorAll('button')].map((x) => ({ t: x.textContent.slice(0, 18), h: Math.round(x.getBoundingClientRect().height), w: Math.round(x.getBoundingClientRect().width) })) };
+          badan.scrollTop = badan.scrollHeight;
+          hasil.setelahGulirKeBawah = { badanScrollTop: Math.round(badan.scrollTop), tombolTerakhirTampil: kartuT.length ? tampilDiBadan(kartuT[kartuT.length - 1].querySelector('button')) : null, blokBawah: r(b).bawah, badanBawah: Math.round(badan.getBoundingClientRect().bottom), sheetBawah: Math.round(sheet.getBoundingClientRect().bottom) };
+          badan.scrollTop = 0;
+          hasil.kolomTerhadapJarak = kartuT.length ? { jarakKeTepiKanan: Math.round(sheet.getBoundingClientRect().right - kartuT[0].getBoundingClientRect().right) } : null;
+          return hasil;
+        })(),
         alamat: location.pathname,
         lebarDokumen: document.documentElement.scrollWidth, tinggiDokumen: document.documentElement.scrollHeight, tinggiJendela: innerHeight,
         sheetMenimpaStrip: (() => { const a = sheet.getBoundingClientRect(), b = q('.strip').getBoundingClientRect(); return a.bottom > b.top; })(),
@@ -423,11 +435,16 @@ async function ukurSatu(chrome, port, vp, aksi, inset) {
   try {
     await kirim("Page.enable");
     // panel-pc: mouse (hover dan pointer halus), bukan emulasi ponsel. panel-tablet: sentuh (pointer kasar).
-    const pakaiMouse = aksi === "kata-siapa-pc" || aksi === "panel-pc" || aksi === "legenda-pc" || aksi === "legenda-pc-panel";
+    const pakaiMouse = aksi === "kata-siapa-pc" || aksi === "kata-siapa-terdekat-pc" || aksi === "panel-pc" || aksi === "legenda-pc" || aksi === "legenda-pc-panel";
     await kirim("Emulation.setDeviceMetricsOverride", { width: vp.w, height: vp.h, deviceScaleFactor: 1, mobile: !pakaiMouse });
     if (aksi === "panel-tablet") await kirim("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
     if (inset.atas || inset.kanan || inset.bawah || inset.kiri) {
       await kirim("Emulation.setSafeAreaInsetsOverride", { insets: { top: inset.atas, right: inset.kanan, bottom: inset.bawah, left: inset.kiri } });
+    }
+    // Aksi kata-siapa-terdekat(-pc): titik manual PALSU (Jawa Tengah) ditaruh di localStorage sebelum halaman dimuat,
+    // jadi app.js memulihkannya lewat jalur titik manual yang ada. Tidak ada GPS dan tidak ada permintaan lokasi.
+    if (/^kata-siapa-terdekat/.test(aksi)) {
+      await kirim("Page.addScriptToEvaluateOnNewDocument", { source: "try { localStorage.setItem('loka-titik-manual', JSON.stringify({ v: 1, lat: -7.5, lon: 110.4 })); } catch (e) {}" });
     }
     // Aksi halaman-404: buka jalur yang tidak ada, jadi yang diukur halaman 404 statis (tanpa peta).
     const ke404 = aksi === "halaman-404";
