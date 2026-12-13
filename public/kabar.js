@@ -185,7 +185,7 @@
   // ---- Fungsi utama ----
 
   // Mengembalikan { jenis, gunung, prakiraan }. Tidak pernah melempar error.
-  function cariGunung(teks, daftarGunung) {
+  function cariGunung(teks, daftarGunung, batasHasil = BATAS_HASIL) {
     const token = pecah(teks);
     const hasil = { jenis: "tanpa-nama", gunung: [], prakiraan: adaPrakiraan(token) };
     if (!token.length) return hasil;
@@ -247,7 +247,7 @@
         if (lihat.has(t.nama.gunung)) continue;
         lihat.add(t.nama.gunung);
         hasil.gunung.push({ gunung: t.nama.gunung, kecocokan: t.kecocokan });
-        if (hasil.gunung.length >= BATAS_HASIL) break;
+        if (hasil.gunung.length >= batasHasil) break;
       }
       hasil.jenis = hasil.gunung.every((h) => h.kecocokan === "tepat") ? "cocok" : "mirip";
       return hasil;

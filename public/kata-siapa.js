@@ -49,7 +49,24 @@
     lainnyaAkhir: "gunung lainnya, ketik nama gunungnya",
     satuanGunung: "gunung",
     judulBantuan: "Yang bisa ditanyakan",
-    bantuan: "Coba: \"gunung api terdekat\", \"level Siaga\", \"gunung api tertinggi\", \"gunung di Jawa Timur\", \"Merapi\", atau tempel kabar yang menyebut nama gunung.",
+    bantuan: "Belum bisa menjawab itu.",
+    contohDekat: "Perintah yang mirip",
+    contohLain: "Contoh lain",
+    judulTerendah: "Gunung api dengan elevasi terendah (mdpl)",
+    judulAtas: "Gunung api di atas",
+    judulBawah: "Gunung api di bawah",
+    elevasiKosong: "Tidak ada gunung dengan elevasi ini di data.",
+    pulauKosong: "Tidak ada gunung api di data untuk pulau ini.",
+    diData: "gunung di data.",
+    judulBanding: "Perbandingan data",
+    bandingDua: "Sebutkan dua nama gunung, misalnya \"bandingkan Merapi dan Semeru\".",
+    judulJumlah: "Jumlah gunung",
+    judulWaktu: "Waktu data",
+    waktu: "Data gunung diambil dari MAGMA pada",
+    waktuKosong: "Waktu data tidak diketahui.",
+    labelLevel: "Level",
+    labelProvinsi: "Provinsi",
+    labelWaktu: "Waktu data",
     mintaKabar: "Tempel atau ketik kabar yang menyebut nama gunung, lalu kirim.",
     levelKosong: "Tidak ada gunung dengan level ini di data.",
     sumber: "Sumber: MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi PVMBG.",
@@ -104,6 +121,8 @@
   }
 
   const BATAS_KARTU_PROVINSI = 6;
+
+  const BATAS_KARTU_KABAR = 3;
 
   // Jumlah gunung per level apa adanya, level IV dulu. Level di luar 1 sampai 4 tidak dihitung.
   const hitungLevel = (daftar) => [4, 3, 2, 1].map((level) => ({ level, jumlah: daftar.filter((g) => g.level === level).length }));
@@ -248,14 +267,25 @@
     if (p.jenis === "kosong" || p.jenis === "belum-muat") return Object.assign(hasil, { status: p.jenis });
     if (p.prakiraan) hasil.prakiraan = TEKS_KABAR.prakiraan;
     if (p.jenis === "gunung" || p.jenis === "kabar") {
-      hasil.gunung = p.gunung.map((h) => h.gunung);
-      const takTepat = p.gunung.filter((h) => h.kecocokan !== "tepat");
+      const tampil = p.gunung.slice(0, BATAS_KARTU_KABAR);
+      hasil.gunung = tampil.map((h) => h.gunung);
+      hasil.lainnya = p.gunung.length - tampil.length;
+      const takTepat = tampil.filter((h) => h.kecocokan !== "tepat");
       if (takTepat.length === 1) hasil.konfirmasi = Kabar.teksMirip(takTepat[0].gunung.nama);
       else if (takTepat.length > 1) hasil.konfirmasi = TEKS_KABAR.miripBanyak;
     } else if (p.jenis === "provinsi") {
-      Object.assign(hasil, potongProvinsi(p.gunung), { provinsi: p.provinsi });
+      Object.assign(hasil, potongProvinsi(p.gunung), { provinsi: p.provinsi, total: p.gunung.length });
+    } else if (p.jenis === "pulau") {
+      Object.assign(hasil, potongProvinsi(p.gunung), { pulau: p.pulau, total: p.gunung.length });
+      if (!p.gunung.length) hasil.kalimat = TEKS.pulauKosong;
     } else if (p.jenis === "elevasi") {
-      hasil.gunung = Perintah.elevasiTertinggi(bersih);
+      Object.assign(hasil, { urut: p.urut, batas: p.batas }, hitungElevasi(bersih, p.urut, p.batas));
+      if (!hasil.gunung.length) hasil.kalimat = TEKS.elevasiKosong;
+    } else if (p.jenis === "bandingkan") {
+      if (p.gunung.length === 2) hasil.gunung = p.gunung.map((h) => h.gunung);
+      else hasil.kalimat = TEKS.bandingDua;
+    } else if (p.jenis === "jumlah") {
+      Object.assign(hasil, { level: p.level }, hitungJumlah(bersih, p.level));
     } else if (p.jenis === "ringkasan") {
       hasil.ringkasan = hitungLevel(bersih);
     } else if (p.jenis === "level") {
@@ -267,9 +297,20 @@
     } else if (p.jenis === "tak-dikenal") {
       const awal = p.mintaKabar ? TEKS.mintaKabar : p.namaTakDikenal ? TEKS_KABAR.namaTakDikenal : "";
       hasil.kalimat = p.mintaKabar ? awal : (awal ? awal + " " : "") + TEKS.bantuan;
+      if (!p.mintaKabar) hasil.contoh = Perintah.contohTerdekat(teks);
     }
     return hasil;
   }
+
+  // Daftar elevasi: "tertinggi" tiga gunung; terendah dan rentang maksimal enam kartu, sisanya dihitung.
+  function hitungElevasi(daftar, urut, batas) {
+    if (!urut) return { gunung: Perintah.elevasiTertinggi(daftar) };
+    const semua = Perintah.saringElevasi(daftar, urut, batas);
+    return { gunung: semua.slice(0, BATAS_KARTU_PROVINSI), lainnya: Math.max(0, semua.length - BATAS_KARTU_PROVINSI), total: urut === "terendah" ? undefined : semua.length };
+  }
+
+  const hitungJumlah = (daftar, level) =>
+    level === null ? { total: daftar.length, ringkasan: hitungLevel(daftar) } : { total: daftar.filter((g) => g.level === level).length };
 
   const titikValid = (p) => !!p && typeof p === "object" && Number.isFinite(p.lat) && Number.isFinite(p.lon);
 
@@ -591,10 +632,85 @@
       if (fokusDiBagian || (fokusDiStatus && h.status === "hasil")) judulT.focus();
     }
 
+    // Daftar baris label dan nilai, komponen yang sama dengan sheet gunung.
+    function barisData(kelas, pasangan) {
+      const dl = el(dokumen, "dl", "baris-data " + kelas);
+      for (const [label, nilai] of pasangan) {
+        const baris = el(dokumen, "div", "baris-data__baris");
+        baris.appendChild(el(dokumen, "dt", "baris-data__label t-kecil", label));
+        baris.appendChild(el(dokumen, "dd", "baris-data__nilai t-isi-tebal", nilai));
+        dl.appendChild(baris);
+      }
+      return dl;
+    }
+    const barisRingkasan = (ringkasan) => barisData("kabar-ringkasan", ringkasan.map((r) => [Gunung.labelLevel(r.level), r.jumlah + " " + TEKS.satuanGunung]));
+
+    // Waktu data dan sumber untuk jawaban yang berupa data tanpa kartu status.
+    function kepalaData(konteks, pita) {
+      const data = konteks.waktuWib ? "Data " + konteks.waktuWib + ". " : TEKS.waktuKosong + " ";
+      hasilWadah.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", data + TEKS.sumber));
+      if (pita) hasilWadah.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--lama t-kecil", pita));
+    }
+
+    // Dua kartu berdampingan: data apa adanya, tanpa urutan menang atau kesimpulan.
+    function gambarBanding(gunung, konteks) {
+      const daftar = el(dokumen, "ul", "kabar-banding");
+      for (const g of gunung) {
+        const li = el(dokumen, "li", "kabar-banding__kartu");
+        li.appendChild(el(dokumen, "h4", "kabar-kartu__nama t-isi-tebal", g.nama));
+        li.appendChild(barisData("kabar-banding__data", [
+          [TEKS.labelLevel, Gunung.labelLevel(g.level) || "Tidak tersedia"],
+          [TEKS.elevasi, Gunung.teksElevasi(g.elevasi)],
+          [TEKS.labelProvinsi, g.provinsi || "Tidak tersedia"],
+          [TEKS.labelWaktu, konteks.waktuWib || "Tidak tersedia"],
+        ]));
+        daftar.appendChild(li);
+      }
+      hasilWadah.appendChild(daftar);
+    }
+
+    const tombolContoh = (teks) => {
+      const b = el(dokumen, "button", "tombol-sekunder dapat-ditekan t-isi-tebal kabar-contoh__tombol", teks);
+      b.setAttribute("type", "button");
+      b.addEventListener("click", () => jalankanContoh(teks));
+      return b;
+    };
+    function jalankanContoh(teks) {
+      kolom.value = teks;
+      jalankan();
+    }
+
     // Kartu gunung untuk perintah nama atau kabar, dan daftar ringkas untuk perintah level.
     function gambarGunung(hasil) {
       const konteks = opsi.ambilKonteks();
       const pita = pitaDari(konteks);
+      if (hasil.jenis === "waktu") {
+        hasilWadah.appendChild(catat("kabar-pesan", konteks.waktuWib ? TEKS.waktu + " " + konteks.waktuWib + "." : TEKS.waktuKosong));
+        hasilWadah.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", TEKS.sumber));
+        if (pita) hasilWadah.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--lama t-kecil", pita));
+        return;
+      }
+      if (hasil.jenis === "jumlah") {
+        kepalaData(konteks, pita);
+        const awal = hasil.level === null ? "" : Gunung.labelLevel(hasil.level) + ": ";
+        hasilWadah.appendChild(catat("kabar-pesan", awal + hasil.total + " " + TEKS.diData));
+        if (hasil.ringkasan) hasilWadah.appendChild(barisRingkasan(hasil.ringkasan));
+        return;
+      }
+      if (hasil.jenis === "bandingkan" && hasil.gunung.length) {
+        kepalaData(konteks, pita);
+        gambarBanding(hasil.gunung, konteks);
+        return;
+      }
+      if (hasil.contoh) {
+        hasilWadah.appendChild(catat("kabar-pesan", hasil.kalimat));
+        const wadah = el(dokumen, "div", "kabar-contoh");
+        wadah.setAttribute("role", "group");
+        wadah.setAttribute("aria-label", TEKS.contohDekat);
+        for (const c of hasil.contoh) wadah.appendChild(tombolContoh(c));
+        hasilWadah.appendChild(wadah);
+        return;
+      }
       if (hasil.jenis === "level") {
         const data = konteks.waktuWib ? "Data " + konteks.waktuWib + ". " : "Waktu data tidak diketahui. ";
         hasilWadah.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", data + TEKS.sumber));
@@ -612,22 +728,16 @@
         const data = konteks.waktuWib ? "Data " + konteks.waktuWib + ". " : "Waktu data tidak diketahui. ";
         hasilWadah.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", data + TEKS.sumber));
         if (pita) hasilWadah.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--lama t-kecil", pita));
-        const dl = el(dokumen, "dl", "baris-data kabar-ringkasan");
-        for (const r of hasil.ringkasan) {
-          const baris = el(dokumen, "div", "baris-data__baris");
-          baris.appendChild(el(dokumen, "dt", "baris-data__label t-kecil", Gunung.labelLevel(r.level)));
-          baris.appendChild(el(dokumen, "dd", "baris-data__nilai t-isi-tebal", r.jumlah + " " + TEKS.satuanGunung));
-          dl.appendChild(baris);
-        }
-        hasilWadah.appendChild(dl);
+        hasilWadah.appendChild(barisRingkasan(hasil.ringkasan));
         return;
       }
       // Daftar elevasi dan provinsi bukan jawaban atas kabar, jadi tanpa kalimat "LOKA tidak menilai".
-      const dariDaftar = hasil.jenis === "elevasi" || hasil.jenis === "provinsi";
+      const dariDaftar = hasil.jenis === "elevasi" || hasil.jenis === "provinsi" || hasil.jenis === "pulau" || hasil.jenis === "bandingkan";
       if (hasil.gunung.length && !dariDaftar) hasilWadah.appendChild(catat("kabar-pesan kabar-pesan--catatan", hasil.catatan));
       if (dariDaftar) hasilWadah.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", TEKS.sumber));
       if (hasil.prakiraan) hasilWadah.appendChild(catat("kabar-pesan", hasil.prakiraan));
       if (hasil.konfirmasi) hasilWadah.appendChild(catat("kabar-pesan", hasil.konfirmasi));
+      if (hasil.total) hasilWadah.appendChild(catat("kabar-pesan", hasil.total + " " + TEKS.diData));
       if (hasil.kalimat) hasilWadah.appendChild(catat("kabar-pesan", hasil.kalimat));
       if (!hasil.gunung.length) return;
       if (pita) hasilWadah.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--lama t-kecil", pita));
@@ -643,13 +753,22 @@
         daftar.appendChild(kartu.li);
       }
       hasilWadah.appendChild(daftar);
-      if (hasil.lainnya) hasilWadah.appendChild(catat("kabar-pesan", TEKS.lainnyaAwal + " " + hasil.lainnya + " " + TEKS.lainnyaAkhir));
+      const akhir = hasil.jenis === "gunung" || hasil.jenis === "kabar" ? "gunung lainnya" : TEKS.lainnyaAkhir;
+      if (hasil.lainnya) hasilWadah.appendChild(catat("kabar-pesan", TEKS.lainnyaAwal + " " + hasil.lainnya + " " + akhir));
     }
 
     function judulHasil(hasil) {
       if (hasil.status !== "hasil" || hasil.jenis === "tak-dikenal") return TEKS.judulBantuan;
       if (hasil.jenis === "level") return hasil.level === null || hasil.tertinggi ? TEKS.judulTertinggi : TEKS.judulLevel + " " + Gunung.labelLevel(hasil.level);
-      if (hasil.jenis === "elevasi") return TEKS.judulElevasi;
+      if (hasil.jenis === "elevasi") {
+        if (hasil.urut === "terendah") return TEKS.judulTerendah;
+        if (hasil.urut) return (hasil.urut === "atas" ? TEKS.judulAtas : TEKS.judulBawah) + " " + Gunung.teksElevasi(hasil.batas);
+        return TEKS.judulElevasi;
+      }
+      if (hasil.jenis === "pulau") return TEKS.judulProvinsi + " " + hasil.pulau;
+      if (hasil.jenis === "bandingkan") return TEKS.judulBanding;
+      if (hasil.jenis === "jumlah") return TEKS.judulJumlah;
+      if (hasil.jenis === "waktu") return TEKS.judulWaktu;
       if (hasil.jenis === "provinsi") return TEKS.judulProvinsi + " " + hasil.provinsi;
       if (hasil.jenis === "ringkasan") return TEKS.judulRingkasan;
       return hasil.jenis === "gunung" ? TEKS.judulGunung : TEKS_KABAR.judul;
@@ -700,10 +819,7 @@
       jalankan();
     });
     for (const b of saran) {
-      b.addEventListener("click", () => {
-        kolom.value = b.textContent;
-        jalankan();
-      });
+      b.addEventListener("click", () => jalankanContoh(b.textContent));
     }
     // Panel turun lalu dikosongkan. Tanpa gerak (atau tes), langsung.
     let turun = null;
@@ -741,7 +857,7 @@
       ? jarak.ikuti(() => {
           if (!terakhir) return;
           if (terakhir.jenis === "terdekat") gambarTerdekat();
-          else if (terakhir.jenis !== "level" && terakhir.gunung.length && kunciPosisi() !== kunciKabar) gambar(terakhir, hasilWadah.contains(dokumen.activeElement));
+          else if (terakhir.jenis !== "level" && terakhir.jenis !== "bandingkan" && terakhir.gunung.length && kunciPosisi() !== kunciKabar) gambar(terakhir, hasilWadah.contains(dokumen.activeElement));
         })
       : null;
     let berhenti = berhentiIkut;
@@ -764,7 +880,8 @@
       terakhir = Object.assign({}, terakhir, { gunung, level, kalimat });
       // Daftar yang dihitung dari seluruh data dihitung ulang, bukan hanya disegarkan per gunung.
       const bersih = baru.filter(adaNama);
-      if (terakhir.jenis === "elevasi") terakhir.gunung = Perintah.elevasiTertinggi(bersih);
+      if (terakhir.jenis === "elevasi") Object.assign(terakhir, hitungElevasi(bersih, terakhir.urut, terakhir.batas));
+      if (terakhir.jenis === "jumlah") Object.assign(terakhir, hitungJumlah(bersih, terakhir.level));
       if (terakhir.jenis === "ringkasan") terakhir.ringkasan = hitungLevel(bersih);
       // Hasil dibangun ulang: kalau fokus ada di dalamnya, pindah ke judul supaya tidak hilang.
       gambar(terakhir, hasilWadah.contains(dokumen.activeElement));

@@ -4445,6 +4445,52 @@ body:not(.gunung-terbuka) .area-peta:not(:has(.sheet-kabar:not([hidden]))) .bar-
   color: var(--warna-teks-redup);
 }
 
+/* Bandingkan: dua kartu selalu berdampingan, label di atas nilai supaya muat di 320. */
+.kabar-banding {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--jarak-8);
+  margin: var(--jarak-16) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kabar-banding__kartu {
+  min-width: 0;
+  padding: var(--jarak-8);
+  border: 1px solid var(--warna-garis-halus);
+  border-radius: var(--radius-8);
+  overflow-wrap: anywhere;
+}
+
+.kabar-banding .baris-data__baris {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  padding: var(--jarak-8) 0 0;
+  text-align: left;
+}
+
+.kabar-banding .baris-data__nilai {
+  margin: 0;
+  text-align: left;
+}
+
+/* Saran saat perintah tidak dikenali. */
+.kabar-contoh {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jarak-8);
+  margin-top: var(--jarak-16);
+}
+
+.kabar-contoh button {
+  min-height: var(--jarak-48);
+  height: auto;
+  padding: var(--jarak-8) var(--jarak-16);
+}
+
 .kabar-kartu__elevasi {
   margin: var(--jarak-8) 0 0;
 }
