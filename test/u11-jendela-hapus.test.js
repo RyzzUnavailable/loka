@@ -74,8 +74,8 @@ test("A3: 'Hapus data saya' ada di Pengaturan dan Privasi, warna hapus", () => {
     assert.equal(b[0].cariTag("svg").length, 1, "ikon tempat sampah");
     assert.ok(isi.fokusan.includes(b[0]));
   }
-  assert.match(aturan(".tombol-hapus-data"), /color:\s*var\(--warna-hapus\)/);
-  assert.match(aturan(".tombol-hapus-data"), /border-color:\s*var\(--warna-hapus\)/);
+  assert.match(aturan(".tombol-sekunder.tombol-hapus-data"), /color:\s*var\(--warna-hapus\)/);
+  assert.match(aturan(".tombol-sekunder.tombol-hapus-data"), /border-color:\s*var\(--warna-hapus\)/);
 });
 
 function siapkanDialog() {

@@ -697,13 +697,14 @@ body {
 }
 
 /* Tombol destruktif (R15): garis, teks, dan ikon --warna-hapus; hover dan tekan merah 12% seperti tombol tong sampah. */
-.tombol-hapus-data {
+/* Dua kelas: .tombol-sekunder ditulis lebih bawah di berkas ini dan akan menimpa warnanya. */
+.tombol-sekunder.tombol-hapus-data {
   flex: none;
   color: var(--warna-hapus);
   border-color: var(--warna-hapus);
 }
 
-.tombol-hapus-data:is(:hover, :active) {
+.tombol-sekunder.tombol-hapus-data:is(:hover, :active) {
   background-color: var(--warna-hapus-tekan);
 }
 
