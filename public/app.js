@@ -47,6 +47,11 @@
     },
     saatGpsGagal: () => toast.tampilkan(window.Jarak.TEKS.lokasiTidakAda),
     saatManualTersimpan: () => toast.tampilkan(window.Jarak.TEKS.manualTersimpan),
+    // Penjelasan sebelum prompt izin lokasi (dialog di menu.js). "Nanti saja" dari Lokasiku menawarkan titik manual.
+    mintaPersetujuan: (pilihan) => kendaliMenu.tanyaLokasi(pilihan),
+    saatDitunda: () => {
+      if (!modePilih.aktif()) modePilih.mulai(null);
+    },
   });
   // Mode pilih titik (logika di jarak.js). Tampilannya ada di bagian "Titik lokasi pengguna" di bawah.
   const modePilih = window.Jarak.buatModePilih({

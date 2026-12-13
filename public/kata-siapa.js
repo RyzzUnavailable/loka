@@ -75,6 +75,7 @@
     kartu: "Hasil per gunung",
     kartuTerdekat: "Tiga gunung terdekat",
     jarakLabel: "Jarak garis lurus",
+    ditunda: "Lokasi belum diminta. Kamu juga bisa memilih titik sendiri lewat detail gunung di peta.",
     cincinCatatan: "Cincin jarak diukur dari titikmu, bukan batas wilayah resmi.",
     petaTerdekat: "Peta menandai titikmu dan menarik garis lurus ke gunung di daftar ini.",
     jarakCatatan: "Jarak garis lurus ke titik gunung, bukan jarak tempuh.",
@@ -344,7 +345,7 @@
       hasil.status = hasil.item.length > 0 ? "hasil" : "belum-muat";
       return hasil;
     }
-    if (["memuat", "ditolak", "tidak-tersedia", "tidak-didukung"].includes(keadaan)) hasil.status = keadaan;
+    if (["ditunda", "memuat", "ditolak", "tidak-tersedia", "tidak-didukung"].includes(keadaan)) hasil.status = keadaan;
     return hasil;
   }
 
@@ -630,8 +631,10 @@
       } else if (h.status === "tidak-didukung") {
         pesan(Jarak.TEKS.tidakDidukung);
       } else {
-        if (h.status !== "awal") pesan(h.status === "ditolak" ? Jarak.TEKS.ditolak : Jarak.TEKS.tidakTersedia);
-        const b = tombolMinta(h.status === "awal" ? Jarak.TEKS.tombol : Jarak.TEKS.ulang);
+        const belumDiminta = h.status === "awal" || h.status === "ditunda";
+        if (h.status === "ditunda") pesan(TEKS.ditunda);
+        else if (!belumDiminta) pesan(h.status === "ditolak" ? Jarak.TEKS.ditolak : Jarak.TEKS.tidakTersedia);
+        const b = tombolMinta(belumDiminta ? Jarak.TEKS.tombol : Jarak.TEKS.ulang);
         aksiT.appendChild(b);
       }
       const adaHasil = h.status === "hasil";
