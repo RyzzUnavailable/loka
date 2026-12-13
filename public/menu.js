@@ -247,7 +247,8 @@
     tautan.setAttribute("rel", "noopener");
     tautan.setAttribute("aria-label", KAKI_MENU.github);
     tautan.setAttribute("data-tip", KAKI_MENU.github);
-    tautan.appendChild(buatIkon(dokumen, "kode"));
+    // Kelas sendiri: ikon item menu disembunyikan di layar pendek, ikon ini tidak boleh ikut hilang.
+    tautan.appendChild(buatIkon(dokumen, "kode", "menu-kaki__ikon"));
     baris.appendChild(tautan);
     // Logo asli berwarna putih. Wadahnya mewarnai ulang lewat CSS mask; <img> tembus pandang di dalamnya memberi
     // ukuran (rasio asli) dan teks alt. Berkasnya tidak diubah.

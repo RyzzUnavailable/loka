@@ -542,6 +542,14 @@ body {
   color: var(--warna-zaitun-700);
 }
 
+.menu-kaki__ikon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .menu-kaki__tautan:focus-visible,
 .kontak-tautan:focus-visible,
 .kontak-nomor:focus-visible {

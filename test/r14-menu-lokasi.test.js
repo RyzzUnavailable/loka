@@ -22,6 +22,7 @@ test("R14: kaki menu: tautan GitHub, keterangan pembuat, logo tersembunyi sampai
   assert.equal(a.atribut["data-tip"], "GitHub loka");
   assert.equal(a.textContent, "", "hanya ikon");
   assert.equal(a.cariTag("svg").length, 1);
+  assert.equal(a.cariTag("svg")[0].atribut.class, "menu-kaki__ikon", "tidak ikut disembunyikan di layar pendek");
   assert.deepEqual(fokusan, [a]);
   assert.match(akar.textContent, /Tim Velography, Politeknik Sinar Mas Berau Coal\. Bukan layanan resmi PVMBG, Badan Geologi, atau Kementerian ESDM\./);
   const logo = akar.cariTag("img")[0];
