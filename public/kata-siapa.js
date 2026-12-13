@@ -263,26 +263,27 @@
   function susunHasil(teks, daftar) {
     const bersih = Array.isArray(daftar) ? daftar.filter(adaNama) : [];
     const p = Perintah.bacaPerintah(teks, bersih);
-    const hasil = { status: "hasil", jenis: p.jenis, level: p.level, gunung: [], catatan: TEKS_KABAR.catatan, prakiraan: null, konfirmasi: null, kalimat: null };
+    const hasil = { status: "hasil", jenis: p.jenis, level: p.level, gunung: [], catatan: TEKS_KABAR.catatan, prakiraan: null, konfirmasi: null, kalimat: null, cocok: null };
     if (p.jenis === "kosong" || p.jenis === "belum-muat") return Object.assign(hasil, { status: p.jenis });
     if (p.prakiraan) hasil.prakiraan = TEKS_KABAR.prakiraan;
     if (p.jenis === "gunung" || p.jenis === "kabar") {
       const tampil = p.gunung.slice(0, BATAS_KARTU_KABAR);
       hasil.gunung = tampil.map((h) => h.gunung);
       hasil.lainnya = p.gunung.length - tampil.length;
+      hasil.cocok = p.gunung.map((h) => h.gunung);
       const takTepat = tampil.filter((h) => h.kecocokan !== "tepat");
       if (takTepat.length === 1) hasil.konfirmasi = Kabar.teksMirip(takTepat[0].gunung.nama);
       else if (takTepat.length > 1) hasil.konfirmasi = TEKS_KABAR.miripBanyak;
     } else if (p.jenis === "provinsi") {
-      Object.assign(hasil, potongProvinsi(p.gunung), { provinsi: p.provinsi, total: p.gunung.length });
+      Object.assign(hasil, potongProvinsi(p.gunung), { provinsi: p.provinsi, total: p.gunung.length, cocok: p.gunung });
     } else if (p.jenis === "pulau") {
-      Object.assign(hasil, potongProvinsi(p.gunung), { pulau: p.pulau, total: p.gunung.length });
+      Object.assign(hasil, potongProvinsi(p.gunung), { pulau: p.pulau, total: p.gunung.length, cocok: p.gunung });
       if (!p.gunung.length) hasil.kalimat = TEKS.pulauKosong;
     } else if (p.jenis === "elevasi") {
       Object.assign(hasil, { urut: p.urut, batas: p.batas }, hitungElevasi(bersih, p.urut, p.batas));
       if (!hasil.gunung.length) hasil.kalimat = TEKS.elevasiKosong;
     } else if (p.jenis === "bandingkan") {
-      if (p.gunung.length === 2) hasil.gunung = p.gunung.map((h) => h.gunung);
+      if (p.gunung.length === 2) hasil.gunung = hasil.cocok = p.gunung.map((h) => h.gunung);
       else hasil.kalimat = TEKS.bandingDua;
     } else if (p.jenis === "jumlah") {
       Object.assign(hasil, { level: p.level }, hitungJumlah(bersih, p.level));
@@ -292,7 +293,7 @@
       const urut = Kabar.gunungTertinggi(bersih, bersih.length);
       const level = p.level === null ? (urut[0] ? urut[0].level : null) : p.level;
       hasil.level = level;
-      hasil.gunung = urut.filter((g) => g.level === level);
+      hasil.gunung = hasil.cocok = urut.filter((g) => g.level === level);
       if (!hasil.gunung.length) hasil.kalimat = TEKS.levelKosong;
     } else if (p.jenis === "tak-dikenal") {
       const awal = p.mintaKabar ? TEKS.mintaKabar : p.namaTakDikenal ? TEKS_KABAR.namaTakDikenal : "";
@@ -304,13 +305,18 @@
 
   // Daftar elevasi: "tertinggi" tiga gunung; terendah dan rentang maksimal enam kartu, sisanya dihitung.
   function hitungElevasi(daftar, urut, batas) {
-    if (!urut) return { gunung: Perintah.elevasiTertinggi(daftar) };
+    if (!urut) {
+      const tiga = Perintah.elevasiTertinggi(daftar);
+      return { gunung: tiga, cocok: tiga };
+    }
     const semua = Perintah.saringElevasi(daftar, urut, batas);
-    return { gunung: semua.slice(0, BATAS_KARTU_PROVINSI), lainnya: Math.max(0, semua.length - BATAS_KARTU_PROVINSI), total: urut === "terendah" ? undefined : semua.length };
+    return { cocok: semua, gunung: semua.slice(0, BATAS_KARTU_PROVINSI), lainnya: Math.max(0, semua.length - BATAS_KARTU_PROVINSI), total: urut === "terendah" ? undefined : semua.length };
   }
 
   const hitungJumlah = (daftar, level) =>
-    level === null ? { total: daftar.length, ringkasan: hitungLevel(daftar) } : { total: daftar.filter((g) => g.level === level).length };
+    level === null
+      ? { total: daftar.length, ringkasan: hitungLevel(daftar), cocok: null }
+      : { total: daftar.filter((g) => g.level === level).length, cocok: daftar.filter((g) => g.level === level) };
 
   const titikValid = (p) => !!p && typeof p === "object" && Number.isFinite(p.lat) && Number.isFinite(p.lon);
 
@@ -576,11 +582,15 @@
     blok.appendChild(daftarT);
 
     const aksiPeta = typeof opsi.aksiPeta === "function" ? opsi.aksiPeta : null;
+    let diketik = false; // kolom diubah sesudah jawaban: peta kembali normal sampai perintah dikirim lagi
     function kabariPeta(perintah) {
       if (!aksiPeta) return;
       aturUkuran(); // sebelum peta diberi tahu, supaya peta mengukur tinggi wadah yang sudah tetap
-      aksiPeta(perintah);
+      aksiPeta(diketik ? null : perintah);
     }
+    // Kirim tampak lain saat kolom kosong (warna, transisi 120 ms di CSS). Tetap bisa diketuk.
+    const tandaiKirim = () => cek.setAttribute("data-kosong", String(!String(kolom.value || "").trim()));
+    tandaiKirim();
 
     const pesan = (teks) => status.appendChild(el(dokumen, "p", "jarak__pesan t-isi", teks));
     const tombolMinta = (teks) => {
@@ -681,6 +691,7 @@
     };
     function jalankanContoh(teks) {
       kolom.value = teks;
+      tandaiKirim();
       jalankan();
     }
 
@@ -800,7 +811,7 @@
         hasilWadah.setAttribute("aria-labelledby", ID_HASIL);
         if (hasil.status === "hasil") gambarGunung(hasil);
         else hasilWadah.appendChild(catat("kabar-pesan", hasil.status === "kosong" ? TEKS.kosong : TEKS.belumMuat));
-        kabariPeta(hasil.gunung.length ? { jenis: hasil.jenis, posisi: null, gunung: hasil.gunung } : null);
+        kabariPeta(hasil.cocok ? { jenis: hasil.jenis, posisi: null, gunung: hasil.gunung, cocok: hasil.cocok } : null);
       }
       kunciKabar = kunciPosisi();
       aturUkuran();
@@ -837,6 +848,8 @@
     // Pemrosesan hanya saat perintah dikirim, tidak per ketukan huruf. Teks dibaca lewat .value saja.
     function jalankan() {
       const teks = kolom.value;
+      diketik = false;
+      tandaiKirim();
       const hasil = susunHasil(teks, opsi.ambilDaftar());
       // Judul "tertinggi" dibedakan dari level yang disebut pengguna.
       hasil.tertinggi = hasil.jenis === "level" && Perintah.bacaPerintah(teks, opsi.ambilDaftar()).level === null;
@@ -847,6 +860,12 @@
     }
 
     cek.addEventListener("click", jalankan);
+    kolom.addEventListener("input", () => {
+      tandaiKirim();
+      if (!terakhir || diketik) return;
+      diketik = true;
+      kabariPeta(null);
+    });
     // Enter mengirim, Shift+Enter baris baru.
     kolom.addEventListener("keydown", (e) => {
       if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
@@ -872,6 +891,7 @@
     }
     hapus.addEventListener("click", () => {
       kolom.value = "";
+      tandaiKirim();
       terakhir = null;
       batalkanTurun();
       const g = hasilWadah.hidden ? null : gerak(hasilWadah);
@@ -903,16 +923,18 @@
       if (terakhir.jenis === "terdekat") return gambarTerdekat();
       if (terakhir.status !== "hasil") return;
       const baru = opsi.ambilDaftar();
-      let gunung = terakhir.gunung.map((g) => baru.find((b) => Panel.kunciGunung(b) === Panel.kunciGunung(g)) || g);
+      const terbaru = (g) => baru.find((b) => Panel.kunciGunung(b) === Panel.kunciGunung(g)) || g;
+      let gunung = terakhir.gunung.map(terbaru);
+      let cocok = terakhir.cocok && terakhir.cocok.map(terbaru);
       let kalimat = terakhir.kalimat;
       let level = terakhir.level;
       if (terakhir.jenis === "level") {
         const urut = Kabar.gunungTertinggi(baru.filter(adaNama), baru.length);
         if (terakhir.tertinggi && urut[0]) level = urut[0].level;
-        gunung = urut.filter((g) => g.level === level);
+        gunung = cocok = urut.filter((g) => g.level === level);
         kalimat = gunung.length ? null : TEKS.levelKosong;
       }
-      terakhir = Object.assign({}, terakhir, { gunung, level, kalimat });
+      terakhir = Object.assign({}, terakhir, { gunung, level, kalimat, cocok });
       // Daftar yang dihitung dari seluruh data dihitung ulang, bukan hanya disegarkan per gunung.
       const bersih = baru.filter(adaNama);
       if (terakhir.jenis === "elevasi") Object.assign(terakhir, hitungElevasi(bersih, terakhir.urut, terakhir.batas));

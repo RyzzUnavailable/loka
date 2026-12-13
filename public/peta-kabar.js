@@ -10,7 +10,7 @@
   const CINCIN_KM = Object.freeze([10, 25, 50]);
   const BATAS_CINCIN_KM = 100; // cincin hanya bila gunung terdekat sedekat ini
   const ZOOM_GUNUNG = 11; // satu gunung, dan batas perbesaran untuk kotak batas
-  const BATAS_LEVEL = 10; // hasil level lebih banyak dari ini tidak menggerakkan peta
+  const BATAS_LEVEL = 10; // hasil lebih banyak dari ini tanpa titik penanda tambahan (penanda gunungnya sudah disaring)
   const KM_PER_DERAJAT = 111.32;
   const TEPI = 16;
   const KOLOM_KANAN = 72; // tombol zoom dan lapisan: 16 + 48 + 8
@@ -96,21 +96,39 @@
     return p;
   }
 
-  // Apa yang digambar untuk satu jawaban. perintah: null | { jenis, posisi, gunung[] }. null berarti bersihkan.
+  // Apa yang digambar untuk satu jawaban. perintah: null | { jenis, posisi, gunung[], cocok? }. null berarti bersihkan.
+  // gunung = yang tampil sebagai kartu; cocok = semua gunung yang cocok (dipakai peta).
   function rencanaJawaban(perintah) {
     if (!perintah) return null;
     if (perintah.jenis === "terdekat") return rencanaTerdekat(perintah.posisi, perintah.gunung);
-    if (perintah.jenis === "level" && perintah.gunung.length > BATAS_LEVEL) return null;
-    return rencanaGunung(perintah.gunung);
+    const rencana = rencanaGunung(perintah.cocok || perintah.gunung);
+    if (rencana && rencana.tujuan.length > BATAS_LEVEL) rencana.tujuan = [];
+    return rencana;
+  }
+
+  // Penyaring penanda: kunci = Set kunci gunung yang cocok, atau null (tanpa saringan, semua tampil).
+  const saringTitik = (titik, kunci, kunciDari) => (kunci ? titik.filter((t) => kunci.has(kunciDari(t.gunung))) : titik);
+
+  // true kalau satu titik (piksel wadah peta) sudah berada di area yang tidak tertutup: zoom tidak perlu diubah.
+  function sudahTerlihat(titik, ukuran, p) {
+    return titik.x >= p.kiri && titik.x <= ukuran.x - p.kanan && titik.y >= p.atas && titik.y <= ukuran.y - p.bawah;
   }
 
   // Siklus lapisan: satu rencana pada satu waktu, digambar setelah jeda (tata letak dan keyboard sudah tenang).
   // gambar(rencana) dan bersihkan() milik app.js. Jawaban yang sama tidak digambar ulang, jadi penyegaran data
   // tidak menggeser peta. jadwal dan batal bisa diganti di tes.
   const JEDA_MS = 320;
-  function buatPengatur({ gambar, bersihkan, jadwal = (f, ms) => setTimeout(f, ms), batal = (t) => clearTimeout(t) }) {
+  // saring(daftarGunung | null) menyembunyikan penanda yang tidak cocok; dipanggil seketika, hanya saat himpunannya berganti.
+  function buatPengatur({ gambar, bersihkan, saring, jadwal = (f, ms) => setTimeout(f, ms), batal = (t) => clearTimeout(t) }) {
     let kunci = "";
     let tunda = null;
+    let kunciSaring = "";
+    function pasangSaring(daftar) {
+      const baru = daftar ? "=" + daftar.map((g) => g.nama + "@" + g.lat + "," + g.lon).join("|") : "";
+      if (baru === kunciSaring) return;
+      kunciSaring = baru;
+      if (saring) saring(daftar);
+    }
     function kosongkan() {
       if (tunda !== null) batal(tunda);
       tunda = null;
@@ -119,6 +137,7 @@
       bersihkan();
     }
     function atur(perintah) {
+      pasangSaring(perintah ? perintah.cocok || perintah.gunung : null);
       const rencana = rencanaJawaban(perintah);
       if (!rencana) return kosongkan();
       const baru = JSON.stringify(rencana);
@@ -130,8 +149,8 @@
         gambar(rencana);
       }, JEDA_MS);
     }
-    return { atur, bersihkan: kosongkan };
+    return { atur, bersihkan: () => { pasangSaring(null); kosongkan(); } };
   }
 
-  return { CINCIN_KM, BATAS_CINCIN_KM, ZOOM_GUNUNG, BATAS_LEVEL, JEDA_MS, cincinJarak, rencanaTerdekat, rencanaGunung, rencanaJawaban, paddingSheet, buatPengatur };
+  return { CINCIN_KM, BATAS_CINCIN_KM, ZOOM_GUNUNG, BATAS_LEVEL, JEDA_MS, cincinJarak, rencanaTerdekat, rencanaGunung, rencanaJawaban, saringTitik, sudahTerlihat, paddingSheet, buatPengatur };
 });

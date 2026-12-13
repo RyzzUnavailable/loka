@@ -291,6 +291,10 @@
   const { SEL_KLASTER, ZOOM_KLASTER_MAKS } = window.Klaster.pengaturanTier(tier);
   let titikGunung = []; // [{ id, gunung, marker }], urut level tertinggi lalu nama A-Z
   let kunciSusunan = "";
+  let saringPeta = null; // Set kunci gunung yang cocok dengan jawaban Kata Siapa; null = semua tampil
+  let pudarMasuk = false; // true sekali sesudah saringan berganti: penanda yang baru muncul memudar masuk
+  const LAMA_PUDAR_MS = 160;
+  const klasterTampil = new Map(); // kunci klaster -> layer, supaya klaster yang tetap tidak dibuat ulang (tanpa kedip)
   let isiPeta = []; // layer yang sedang ada di lapisanMarker, urut sama dengan DOM
 
   // Marker terpilih memakai visual 40x32 dan label nama di atasnya (7.4, 8.10).
@@ -863,12 +867,14 @@
     longgarkanBatas(true);
     // Pesan data di atas strip bisa muncul setelah peta dibuat: ukur ulang dulu, sebelum pendengar moveend dipasang.
     peta.invalidateSize({ pan: false });
+    // Satu gunung yang sudah terlihat: zoom dan posisi peta tidak diubah.
+    if (!rencana.titik && rencana.tujuan && rencana.tujuan.length === 1 && window.PetaKabar.sudahTerlihat(peta.latLngToContainerPoint(rencana.tujuan[0]), peta.getSize(), p)) return;
     gambarGarisNanti = gambarGaris;
     peta.once("moveend", gambarGaris);
     peta.fitBounds(rencana.batas, Object.assign({ animate: animasiPeta, duration: LAMA_GESER_S }, opsi));
   }
 
-  const petaKabar = window.PetaKabar.buatPengatur({ gambar: gambarKabar, bersihkan: bersihkanKabar });
+  const petaKabar = window.PetaKabar.buatPengatur({ gambar: gambarKabar, bersihkan: bersihkanKabar, saring: saringMarker });
 
   // Tampilan mode pilih titik: petunjuk di dekat atas peta dan kursor silang.
   const elPetunjuk = document.getElementById("petunjuk-titik");
@@ -939,7 +945,8 @@
 
   function susunMarker() {
     if (titikGunung.length === 0) return;
-    const titik = titikGunung.map((t) => {
+    const tampil = window.PetaKabar.saringTitik(titikGunung, saringPeta, kunciGunung);
+    const titik = tampil.map((t) => {
       const p = peta.latLngToLayerPoint([t.gunung.lat, t.gunung.lon]);
       return { id: t.id, gunung: t.gunung, x: p.x, y: p.y };
     });
@@ -950,7 +957,14 @@
 
     // Urutan tambah = urutan DOM = urutan Tab: level tertinggi dulu, lalu nama A-Z.
     // Semua diisi ulang supaya urutan DOM selalu benar; marker yang tetap tampil dipakai ulang.
-    const baru = susunan.map((b) => (b.jenis === "gunung" ? titikGunung[b.id].marker : buatKlaster(b)));
+    const baru = susunan.map((b) => {
+      if (b.jenis === "gunung") return titikGunung[b.id].marker;
+      return klasterTampil.get(b.kunci) || buatKlaster(b);
+    });
+    klasterTampil.clear();
+    susunan.forEach((b, i) => {
+      if (b.jenis !== "gunung") klasterTampil.set(b.kunci, baru[i]);
+    });
     for (const layer of isiPeta) {
       if (!baru.includes(layer)) lapisanMarker.removeLayer(layer);
     }
@@ -960,14 +974,24 @@
         if (e && e.parentNode) e.parentNode.appendChild(e); // pindah ke belakang, urutan DOM ikut susunan
       } else {
         lapisanMarker.addLayer(layer);
+        const e = pudarMasuk && !kurangiGerak && !hemat ? layer.getElement() : null;
+        if (e && typeof e.animate === "function") e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: LAMA_PUDAR_MS, easing: "ease-out" });
       }
     }
     isiPeta = baru;
+  }
+
+  function saringMarker(daftar) {
+    saringPeta = daftar ? new Set(daftar.map(kunciGunung)) : null;
+    pudarMasuk = true;
+    susunMarker();
+    pudarMasuk = false;
   }
   peta.on("zoomend moveend", susunMarker);
 
   function gambarMarker(hasil) {
     lapisanMarker.clearLayers();
+    klasterTampil.clear();
     isiPeta = [];
     kunciSusunan = "";
     const urut = hasil.gunung.slice().sort(window.Klaster.bandingkanGunung);
