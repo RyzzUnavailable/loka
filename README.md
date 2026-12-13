@@ -8,7 +8,7 @@ Info bahaya geologi untuk masyarakat, memakai data **MAGMA Indonesia (PVMBG)**.
 
 <br>
 
-![Versi](https://img.shields.io/badge/versi-1.0.0-6B7A4A?style=flat-square&labelColor=1D2114)
+![Versi](https://img.shields.io/badge/versi-2.0.0-6B7A4A?style=flat-square&labelColor=1D2114)
 ![Node.js](https://img.shields.io/badge/Node.js-26%2B-6B7A4A?style=flat-square&logo=nodedotjs&logoColor=white&labelColor=1D2114)
 ![Express](https://img.shields.io/badge/Express-5-6B7A4A?style=flat-square&logo=express&logoColor=white&labelColor=1D2114)
 ![Leaflet](https://img.shields.io/badge/Leaflet-1.9.4-6B7A4A?style=flat-square&logo=leaflet&logoColor=white&labelColor=1D2114)
@@ -36,7 +36,7 @@ Info bahaya geologi untuk masyarakat, memakai data **MAGMA Indonesia (PVMBG)**.
 
 | | |
 | --- | --- |
-| 🌐 **Aplikasi online** | https://loka-velography.fly.dev/ (HTTPS) |
+| 🌐 **Aplikasi online** | https://loka.lat/ (HTTPS) |
 | 💻 **Kode sumber** | https://github.com/RyzzUnavailable/loka |
 | 🎬 **Video demo** | 🚧 Menyusul |
 | 👥 **Tim** | Muhammad Rizky Handoko (ketua) dan Lionel Azarya Londongbassi, D3 Survei dan Pemetaan, Politeknik Sinar Mas Berau Coal |
@@ -67,8 +67,8 @@ LOKA adalah aplikasi web (PWA) yang dirancang mobile-first dan tetap nyaman di P
 
 | Fitur | Tagline | Status |
 | --- | --- | --- |
-| 🥾 **MDPL** (Mendaki Dengan Perasaan Lega) | Lega karena tahu, bukan karena dijamin aman. | ✅ Tersedia di v1.0.0 |
-| 🗣️ **Kata Siapa** | Dari kata ke data. | ⏳ Segera |
+| 🥾 **MDPL** (Mendaki Dengan Perasaan Lega) | Lega karena tahu, bukan karena dijamin aman. | ✅ Tersedia sejak v1.0.0 |
+| 🗣️ **Kata Siapa** | Dari kata ke data. | ✅ Tersedia di v2.0.0 |
 | 📍 **Pijak** | Bijak sebelum berpijak. | ⏳ Segera |
 
 ### Yang sudah berjalan di MDPL
@@ -88,7 +88,22 @@ LOKA adalah aplikasi web (PWA) yang dirancang mobile-first dan tetap nyaman di P
 | 🔗 | **Bagikan** | Teks ringkas berisi nama, level, waktu WIB, dan sumber, tanpa tafsiran |
 | ⚙️ | **Menu** | Cara pakai, pengaturan kinerja peta (Otomatis, Hemat, Normal, Penuh), Tentang LOKA, sumber data dan lisensi, dan Hapus data saya |
 
-**Alamat:** `/mdpl` adalah fitur MDPL. `/kata-siapa` dan `/pijak` membuka halaman Segera. Alamat yang tidak dikenal mendapat halaman 404 yang sama.
+### Yang sudah berjalan di Kata Siapa
+
+Tanya singkat atau tempel kabar yang kamu terima, lalu cocokkan dengan data resmi. Teksnya dibaca dengan aturan kata sederhana di perangkatmu, **tanpa AI**.
+
+| | Fitur | Keterangan |
+| --- | --- | --- |
+| 💬 | **Cek kabar** | Nama gunung di dalam kabar dikenali, lalu tampil data resminya: level, rekomendasi resmi (kalau ada), dan sumber. Salah ketik kecil ditanyakan ulang dengan "Maksudmu ..." |
+| 📍 | **Gunung terdekat** | Tiga gunung terdekat dengan jarak garis lurus. Peta ikut menarik garis dan cincin jarak dari titikmu |
+| 🚦 | **Menurut level** | Misalnya "level Siaga", "gunung level tertinggi", atau "ringkasan" jumlah gunung per level |
+| ⛰️ | **Menurut elevasi dan provinsi** | Misalnya "gunung api tertinggi" atau "gunung di Jawa Timur" |
+| 🔮 | **Tanpa ramalan** | Pertanyaan soal prakiraan dijawab bahwa LOKA tidak memprediksi, lalu yang tampil hanya status resmi saat ini |
+| 🗺️ | **Peta tetap hidup** | Kata Siapa berupa wadah di bagian bawah, bukan jendela yang menutup peta. Dari tiap hasil ada tombol "Lihat di peta" |
+
+Teks yang kamu ketik tidak dikirim ke server dan tidak disimpan.
+
+**Alamat:** `/mdpl` adalah fitur MDPL. `/kata-siapa` adalah fitur Kata Siapa. `/pijak` membuka halaman Segera. Alamat yang tidak dikenal mendapat halaman 404 yang sama.
 
 ## Cara kerja data
 
@@ -122,7 +137,7 @@ Layer KRB berasal dari layanan peta MAGMA dan dimuat langsung oleh peta. Atribus
 - 🚫 **Tanpa pengujian keamanan terhadap MAGMA.** Hanya endpoint yang tercantum di dokumentasi resmi yang dipanggil. Tes otomatis memakai server MAGMA tiruan, bukan MAGMA asli.
 
 > [!NOTE]
-> Dokumentasi API MAGMA bersifat rahasia, jadi repository ini tidak memuat detail endpoint, nama field, atau contoh respons aslinya.
+> Dokumentasi API MAGMA bersifat rahasia, jadi dokumen di repository ini tidak memuat detail endpoint, nama field, atau contoh respons aslinya.
 
 ## Akurasi dan atribusi informasi
 
@@ -140,7 +155,7 @@ Layer KRB berasal dari layanan peta MAGMA dan dimuat langsung oleh peta. Atribus
 | Peta | Leaflet 1.9.4 dengan peta dasar OpenStreetMap |
 | Font | Plus Jakarta Sans dan League Spartan (SIL OFL 1.1), disajikan dari server sendiri |
 | Offline | Service worker dan web app manifest (PWA) |
-| Tes | `node:test` bawaan Node.js, 741 tes otomatis di v1.0.0 |
+| Tes | `node:test` bawaan Node.js, 872 tes otomatis di v2.0.0 |
 | Penyebaran | Docker, di-host di Fly.io (HTTPS) |
 
 Daftar lengkap komponen beserta versi dan lisensinya ada di [docs/KOMPONEN.md](docs/KOMPONEN.md).
@@ -213,6 +228,7 @@ Repository memuat `Dockerfile`. Image yang sama bisa dijalankan di Fly.io (konfi
 5. Ketuk tombol **lapisan** di kanan untuk menyalakan layer KRB.
 6. Perhatikan **strip bawah**: sumber, waktu data, dan keterangan bahwa LOKA bukan kanal peringatan resmi. Untuk kabar terbaru, selalu cek MAGMA Indonesia.
 7. Ketuk **menu** (pojok kiri atas) untuk cara pakai, pengaturan, sumber data dan lisensi, atau menghapus data di perangkatmu.
+8. Pilih **Kata Siapa** di bar fitur, lalu ketik atau tempel kabar, atau ketuk salah satu contoh perintah.
 
 ## Keamanan dan privasi
 
@@ -222,7 +238,7 @@ Repository memuat `Dockerfile`. Image yang sama bisa dijalankan di Fly.io (konfi
 | ✅ **Validasi dan batas akses** | API hanya menerima GET dan HEAD, ada batas 120 permintaan per menit per alamat, dan jalur berkas internal menjawab 404 |
 | 🛡️ **Header keamanan** | Content Security Policy tanpa `unsafe-inline` dan `unsafe-eval`, HSTS saat lewat HTTPS, tanpa `X-Powered-By`, dan tanpa skrip dari luar |
 | 🧼 **Log bersih** | Hanya kalimat tetap dan kode status, tanpa URL, token, secret, atau App ID. Dijaga tes otomatis |
-| 📵 **Tanpa unggah dan administrasi** | LOKA tidak menerima unggahan berkas, masukan bebas, atau halaman admin |
+| 📵 **Tanpa unggah dan administrasi** | Server LOKA tidak menerima unggahan berkas atau masukan bebas, dan tidak ada halaman admin. Teks di Kata Siapa diproses di browser saja |
 | 🔐 **HTTPS** | Aplikasi online memakai HTTPS dan mengalihkan HTTP ke HTTPS |
 | 📍 **Privasi lokasi** | Lokasi tidak dikirim ke server dan tidak disimpan. Hanya titik manual yang kamu pilih tersimpan di perangkatmu, dan bisa dihapus lewat **Hapus data saya** |
 | 🧪 **Pemindaian dependensi** | `npm audit`: 0 kerentanan pada pemeriksaan terakhir |
@@ -231,7 +247,7 @@ Repository memuat `Dockerfile`. Image yang sama bisa dijalankan di Fly.io (konfi
 
 - **Komponen dan lisensi:** nama, versi, sumber, dan lisensi semua komponen ada di [docs/KOMPONEN.md](docs/KOMPONEN.md). Semua komponen runtime open source dengan lisensi yang jelas.
 - **Peta dasar:** OpenStreetMap, atribusi "© OpenStreetMap contributors" tampil di pojok peta.
-- **Pemakaian asisten AI:** Claude Code dan Claude (chat) membantu menulis draf kode, tes, dokumentasi, dan prompt, serta mereview kode. Semua keputusan, pengecekan, dan commit dilakukan anggota tim, dan tim bertanggung jawab penuh atas seluruh kode yang diserahkan. AI tidak memanggil API MAGMA dan tidak membaca rahasia. Rincian ada di [docs/PEMAKAIAN-AI.md](docs/PEMAKAIAN-AI.md).
+- **Pemakaian asisten AI:** Claude Code dan Claude (chat) membantu menulis draf kode, tes, dokumentasi, dan prompt, serta mereview kode. GPT dipakai untuk menyusun draf surat. Semua keputusan, pengecekan, dan commit dilakukan anggota tim, dan tim bertanggung jawab penuh atas seluruh kode yang diserahkan. AI tidak memanggil API MAGMA dan tidak membaca rahasia. Rincian ada di [docs/PEMAKAIAN-AI.md](docs/PEMAKAIAN-AI.md).
 
 ## Hak kekayaan intelektual
 
