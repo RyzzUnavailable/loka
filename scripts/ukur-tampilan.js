@@ -7,7 +7,7 @@
 //   node scripts/ukur-tampilan.js --rinci                 (semua angka dalam JSON)
 //   node scripts/ukur-tampilan.js --kontras "#414833,#fff" (rasio WCAG dua warna, tanpa Chrome)
 //
-// Aksi: pijak, pijak-kata-siapa, segera-pijak, kata-siapa-menu, kata-siapa, kata-siapa-awal-pc (keadaan awal dengan mouse), kata-siapa-hasil, kata-siapa-pc, kata-siapa-level, kata-siapa-nama, kata-siapa-elevasi, kata-siapa-provinsi, kata-siapa-terdekat, kata-siapa-terdekat-pc (titik manual palsu), kata-siapa-banding, -terendah, -pulau, -jumlah, -waktu, -takdikenal, -contoh, default, krb-nyala, sheet-detail, menu-terbuka, legenda-terbuka, cari-hp-terbuka, panel-pc, panel-tablet,
+// Aksi: pijak, pijak-kata-siapa, segera-pijak, kata-siapa-menu, kata-siapa, kata-siapa-awal-pc (keadaan awal dengan mouse), kata-siapa-hasil, kata-siapa-pc, kata-siapa-level, kata-siapa-nama, kata-siapa-elevasi, kata-siapa-provinsi, kata-siapa-terdekat, kata-siapa-terdekat-pc (titik manual palsu), kata-siapa-banding, -terendah, -pulau, -jumlah, -waktu, -takdikenal, -contoh, -kosong, -tanpatitik (terdekat tanpa titik lokasi), default, krb-nyala, sheet-detail, menu-terbuka, legenda-terbuka, cari-hp-terbuka, panel-pc, panel-tablet,
 // legenda-pc dan legenda-pc-panel (mouse; legenda dibuka saat kartu gunung ciut atau terbuka, mencetak irisannya)
 // (panel-pc dan panel-tablet membuka panel gunung dan mencetak tabel letak kolom cari, judul, jumlah, grup, tile,
 // scrollbar, dan margin tinta judul/jumlah. panel-pc memakai mouse, panel-tablet memakai sentuh.)
@@ -348,6 +348,8 @@ const PERINTAH_R11 = {
   "kata-siapa-waktu": "data diperbarui kapan",
   "kata-siapa-takdikenal": "halo selamat pagi",
   "kata-siapa-contoh": "halo selamat pagi",
+  "kata-siapa-kosong": "",
+  "kata-siapa-tanpatitik": "gunung api terdekat",
 };
 
 async function jalankanAksi(evalJs, aksi) {
@@ -457,6 +459,17 @@ async function jalankanAksi(evalJs, aksi) {
             kartu: kartu ? { w: Math.round(kartu.getBoundingClientRect().width), h: Math.round(kartu.getBoundingClientRect().height), tombol: Math.round(kartu.querySelector('.kabar-kartu__peta').getBoundingClientRect().height), luber: kartu.scrollWidth > kartu.clientWidth } : null,
             kirim: [kirim.getAttribute('data-kosong'), getComputedStyle(kirim.querySelector('svg')).opacity],
           };
+        })(),
+        // R13: jarak vertikal antar blok di panel hasil, dari atas ke bawah: [kelas, font-size, jarak ke blok sebelumnya].
+        r13: (() => {
+          if (gulir.hidden) return null;
+          gulir.scrollTop = 0;
+          const blok = [...gulir.querySelectorAll('.kabar-hasil__judul, .kabar-pesan, .jarak__pesan, .kabar-daftar, .kabar-level, .kabar-banding, .kabar-ringkasan, .kabar-contoh, .kabar-terdekat__aksi')]
+            .filter((e) => e.getBoundingClientRect().height > 0);
+          let bawah = null;
+          const jarak = blok.map((e) => { const a = e.getBoundingClientRect(); const g = bawah === null ? null : Math.round(a.top - bawah); bawah = Math.max(a.bottom, bawah || 0); return [e.className.split(' ')[0], parseFloat(getComputedStyle(e).fontSize), g]; });
+          const judul = gulir.querySelector('.kabar-hasil__judul').getBoundingClientRect(), hapus = gulir.querySelector('.kabar-hapus').getBoundingClientRect(), p = gulir.getBoundingClientRect();
+          return { jarak, judulDariAtas: Math.round(judul.top - p.top), tengah: Math.round((judul.top + judul.bottom - hapus.top - hapus.bottom) / 2 * 10) / 10, hapus: Math.round(hapus.height), h: Math.round(p.height), scrollH: gulir.scrollHeight };
         })(),
         alamat: location.pathname,
         lebarDokumen: document.documentElement.scrollWidth, tinggiDokumen: document.documentElement.scrollHeight, tinggiJendela: innerHeight,
