@@ -534,10 +534,13 @@
       hasilWadah.style.maxHeight = maks + "px";
     }
 
-    // Saran tampil hanya kalau wadah muat dan panel tidak terjepit.
+    // Saran tampil hanya kalau wadah muat dan panel tidak terjepit. Di HP (di bawah 768) saran juga mengalah selama
+    // panel menjawab isi kolom: tampil lagi di keadaan awal atau kalau kolom dikosongkan.
     function aturUkuran() {
-      saranWadah.hidden = false;
+      const menjawab = !hasilWadah.hidden && cek.getAttribute("data-kosong") === "false" && !!jendela && jendela.innerWidth < 768;
+      saranWadah.hidden = menjawab;
       aturPanel();
+      if (menjawab) return;
       const terjepit = !hasilWadah.hidden && hasilWadah.clientHeight < Math.min(hasilWadah.scrollHeight, PANEL_TERJEPIT);
       if (terjepit || akar.scrollHeight > akar.clientHeight + 1) {
         saranWadah.hidden = true;
@@ -852,6 +855,7 @@
     cek.addEventListener("click", jalankan);
     kolom.addEventListener("input", () => {
       tandaiKirim();
+      if (!hasilWadah.hidden && (!saranWadah.hidden || cek.getAttribute("data-kosong") === "true")) aturUkuran();
       if (!terakhir || diketik) return;
       diketik = true;
       kabariPeta(null);
