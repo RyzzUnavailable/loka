@@ -72,8 +72,9 @@ test("U14-3: pita data atas strip memuat tombol Muat ulang; pita melayang tidak 
   assert.match(app, /const tampilPita = baru === "lama" \? null : baru/);
   assert.match(app, /pesan\.push\("Data mungkin tertinggal, diambil "/, "pesan wajib tetap ada");
   const tombol = isi(css, ".info-muat");
-  assert.match(tombol, /height:\s*var\(--jarak-32\)/);
-  assert.match(isi(css, ".info-muat__teks::before"), /inset:\s*calc\(-1 \* var\(--jarak-8\) - 1px\) calc\(-1 \* var\(--jarak-12\) - 1px\)/, "area ketuk 32 + 8 + 8 = 48");
+  assert.match(tombol, /border-radius:\s*0/, "U17: sel footer, tanpa sudut");
+  assert.match(tombol, /border-left:\s*1px solid var\(--garis\)/, "U17: garis pemisah di kiri, warna sama dengan garis pita");
+  assert.doesNotMatch(css, /\.info-muat__teks::before/, "U17: area ketuk 48 dari tinggi sel, tanpa perluasan semu");
   assert.match(isi(css, ".info-baris"), /display:\s*flex/);
   assert.match(isi(css, ".info-baris[hidden]"), /display:\s*none/);
   assert.doesNotMatch(css, /\.info-pesan\s*\{[^}]*font-size/, "ukuran dari kelas t-catatan (12/16)");

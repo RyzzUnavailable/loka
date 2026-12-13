@@ -196,8 +196,8 @@ body {
    tidak menutupinya dan ukuran isi tetap 48 penuh (tanpa dipotong border 1px). */
 .plakat {
   position: absolute;
-  top: var(--jarak-tepi);
-  left: var(--jarak-tepi);
+  top: var(--tepi-atas);
+  left: var(--tepi-kiri);
   z-index: var(--z-popover);
   display: flex;
   align-items: center;
@@ -393,11 +393,11 @@ body {
    Item 48 bersudut 16 (24 - 8). Tinggi dibatasi sampai 16 di atas strip, isinya digulir. */
 .menu-utilitas {
   position: absolute;
-  top: calc(var(--jarak-tepi) + var(--jarak-56));
-  left: var(--jarak-tepi);
+  top: calc(var(--tepi-atas) + var(--jarak-56));
+  left: var(--tepi-kiri);
   z-index: var(--z-popover);
   width: var(--lebar-menu);
-  max-height: calc(100% - var(--jarak-tepi) - var(--jarak-56) - var(--jarak-16));
+  max-height: calc(100% - var(--tepi-atas) - var(--jarak-56) - var(--jarak-16));
   padding: var(--jarak-8);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -534,8 +534,8 @@ body {
    dalamnya mengisi penuh supaya area tekan 272 x 48. */
 .legenda {
   position: absolute;
-  top: calc(var(--jarak-tepi) + var(--jarak-56));
-  left: var(--jarak-tepi);
+  top: calc(var(--tepi-atas) + var(--jarak-56));
+  left: var(--tepi-kiri);
   z-index: var(--z-atas);
   width: var(--lebar-legenda);
   height: var(--jarak-48);
@@ -762,8 +762,8 @@ body {
    pemisah 1px zaitun-200 selebar 24 di tengah. Sudut 16 di sudut luar, 0 di sudut tengah. */
 .kontrol-zoom {
   position: absolute;
-  top: var(--jarak-tepi);
-  right: var(--jarak-tepi);
+  top: var(--tepi-atas);
+  right: var(--tepi-kanan);
   z-index: var(--z-atas);
   display: flex;
   flex-direction: column;
@@ -816,8 +816,8 @@ body {
 /* Tombol Lokasiku: 48 x 48 tepat di bawah kontrol zoom (zoom 96 + jarak 8), di atas tombol KRB. */
 .kontrol-lokasiku {
   position: absolute;
-  top: calc(var(--jarak-tepi) + var(--jarak-48) + var(--jarak-48) + var(--jarak-8));
-  right: var(--jarak-tepi);
+  top: calc(var(--tepi-atas) + var(--jarak-48) + var(--jarak-48) + var(--jarak-8));
+  right: var(--tepi-kanan);
   z-index: var(--z-atas);
   width: var(--jarak-48);
   height: var(--jarak-48);
@@ -860,8 +860,8 @@ body {
    dan garis kuat, jadi status tidak hanya dari warna. Keterangan dan legenda turun 8 di bawah tombol. */
 .kontrol-krb {
   position: absolute;
-  top: calc(var(--jarak-tepi) + var(--jarak-48) + var(--jarak-48) + var(--jarak-8) + var(--jarak-48) + var(--jarak-8));
-  right: var(--jarak-tepi);
+  top: calc(var(--tepi-atas) + var(--jarak-48) + var(--jarak-48) + var(--jarak-8) + var(--jarak-48) + var(--jarak-8));
+  right: var(--tepi-kanan);
   bottom: calc(var(--jarak-tepi) + var(--tinggi-menu-fitur) + var(--jarak-8) + var(--jarak-8));
   z-index: var(--z-atas);
   width: var(--jarak-48);
@@ -961,7 +961,7 @@ body {
   flex-direction: column;
   gap: var(--jarak-8);
   width: 272px;
-  max-width: calc(100vw - var(--jarak-tepi) - var(--jarak-tepi));
+  max-width: calc(100vw - var(--tepi-kiri) - var(--tepi-kanan));
   max-height: max(calc(100% - var(--jarak-48) - var(--jarak-8)), 96px);
   padding: var(--jarak-16);
   overflow-y: auto;
@@ -1122,15 +1122,18 @@ body {
 .klaster__tile--level-4 { background: var(--warna-level-4-latar); color: var(--warna-teks-di-level-4); }
 
 /* Pesan galat dan catatan data dilewati: elemen terpisah tepat di atas strip sumber,
-   supaya tinggi strip tetap. Hilang kalau kosong. */
+   supaya tinggi strip tetap. Hilang kalau kosong.
+   Pita data (U17): dua sel dalam satu baris penuh lebar. Sel kiri pesan, sel kanan tombol Muat ulang yang
+   menempel ke tepi kanan layar dan setinggi pita. Tinggi minimal 48 (+1 garis atas), jadi seluruh sel tombol
+   adalah area ketuk 48; pesan dua baris menambah tinggi pita dan tombol ikut membentang. */
 .info-baris {
   display: flex;
-  align-items: center;
-  gap: var(--jarak-8);
-  padding: 0 var(--jarak-16);
+  align-items: stretch;
+  min-height: calc(var(--jarak-48) + 1px);
+  padding: 0;
   background: var(--permukaan);
   border-top: 1px solid var(--garis);
-  /* Di atas peta dan strip supaya area ketuk tombol (48, meluber 8 di atas dan bawah baris satu baris) tidak tertutup. */
+  /* Di atas peta dan strip supaya sel tombol tidak tertutup. */
   position: relative;
   z-index: var(--z-atas);
 }
@@ -1139,13 +1142,14 @@ body {
   display: none;
 }
 
-/* Teks 12/16 (kelas t-catatan), padding atas dan bawah 8: satu baris = 32 (setinggi tombol), dua baris = 48.
-   Padding kiri baris 16 sama dengan padding kanan (tombol ke tepi). Tombol rata tengah vertikal. */
+/* Teks 12/16 (kelas t-catatan), padding atas dan bawah 8: satu baris 32 rata tengah di sel 48, dua baris = 48.
+   Padding kiri 16 atau safe area kiri (poni di landscape). */
 .info-pesan {
   flex: 1 1 auto;
+  align-self: center;
   min-width: 0;
   margin: 0;
-  padding: var(--jarak-8) 0;
+  padding: var(--jarak-8) var(--jarak-16) var(--jarak-8) var(--isi-kiri);
   color: var(--galat);
 }
 
@@ -1153,47 +1157,41 @@ body {
   display: none;
 }
 
-/* Tombol Muat ulang (U16): sekunder ringan, tanpa latar gelap. Tinggi tampak 32, garis 1px zaitun, sudut 8,
-   padding 12. Hover dan tekan dari pola .dapat-ditekan (lapisan ::before dan ::after, inset -1 supaya
-   menutup sampai garis). Area ketuk 48 lewat ::before pada teks di dalamnya (meluber 8 ke atas dan bawah),
-   jadi tidak bentrok dengan lapisan tekan. Tidak pernah patah; kalau pesan panjang, pesan yang membungkus. */
+/* Tombol Muat ulang (U17): sel kanan penuh tinggi pita. Tanpa margin, sudut, kotak, dan latar gelap; hanya garis
+   pemisah 1px di kiri (warna garis pita). Padding kanan 16 atau safe area kanan, jadi teks tidak masuk poni tetapi
+   sel tetap sampai tepi layar. Hover dan tekan dari pola .dapat-ditekan (lapisan ::before dan ::after, inset 0).
+   Tidak mengecil saat ditekan: sel menempel ke tepi, scale akan membuka celah. */
 .info-muat {
+  display: flex;
   flex: none;
-  height: var(--jarak-32);
+  align-items: center;
   margin: 0;
-  padding: 0 var(--jarak-12);
+  padding: 0 var(--isi-kanan) 0 var(--jarak-16);
   white-space: nowrap;
   background: transparent;
   color: var(--warna-zaitun-900);
-  border: 1px solid var(--warna-garis-kuat);
-  border-radius: var(--radius-8);
+  border: 0;
+  border-left: 1px solid var(--garis);
+  border-radius: 0;
   font-family: var(--font-teks);
   cursor: pointer;
 }
 
-.info-muat::before,
-.info-muat::after {
-  inset: -1px;
+.info-muat.dapat-ditekan:active {
+  transform: none;
 }
 
 .info-muat[hidden] {
   display: none;
 }
 
-.info-muat__teks::before {
-  content: "";
-  position: absolute;
-  /* Relatif ke tombol (teks tidak positioned): kotak padding 30 + 9 + 9 = area ketuk 48. */
-  inset: calc(-1 * var(--jarak-8) - 1px) calc(-1 * var(--jarak-12) - 1px);
-}
-
 .info-muat:focus-visible {
   outline: 2px solid var(--warna-fokus-cincin);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 .info-dilewati {
-  padding: 0 16px;
+  padding: 0 var(--isi-kanan) 0 var(--isi-kiri);
   background: var(--permukaan);
 }
 
@@ -1216,8 +1214,7 @@ body {
 .strip {
   display: flex;
   flex-direction: column;
-  padding: 8px 16px;
-  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  padding: 8px var(--isi-kanan) calc(8px + var(--aman-bawah)) var(--isi-kiri);
   background:
     linear-gradient(var(--warna-garis-halus), var(--warna-garis-halus)) top / 100% 1px no-repeat,
     var(--warna-permukaan-dasar);
@@ -1480,8 +1477,8 @@ body {
    tengah. Tinggi 64 = padding 8 + segmen 48 + 8. Sudut 32, segmen 24 (32 - 8). Tanpa border. */
 .bar-fitur {
   position: absolute;
-  left: var(--jarak-tepi);
-  right: var(--jarak-tepi);
+  left: var(--tepi-kiri);
+  right: var(--tepi-kanan);
   bottom: var(--jarak-tepi);
   z-index: var(--z-bar);
   display: flex;
@@ -1544,8 +1541,8 @@ body {
 /* Sheet Segera (8.9). HP: selebar bar, duduk 8 di atas bar (16 + 64 + 8 = 88 dari bawah),
    semua sudut 24. Bayangan mengikuti tier (15.4). Di 768+ ikut sheet lisensi (blok 768). */
 .sheet-segera {
-  left: var(--jarak-tepi);
-  right: var(--jarak-tepi);
+  left: var(--tepi-kiri);
+  right: var(--tepi-kanan);
   bottom: calc(var(--jarak-tepi) + var(--tinggi-menu-fitur) + var(--jarak-8));
   max-width: var(--lebar-panel);
   border-radius: var(--radius-wadah);
@@ -1640,8 +1637,8 @@ body {
 
 .sheet-gunung__lapis {
   position: absolute;
-  left: var(--jarak-tepi);
-  right: var(--jarak-tepi);
+  left: var(--tepi-kiri);
+  right: var(--tepi-kanan);
   bottom: calc(var(--jarak-tepi) + var(--tinggi-menu-fitur) + var(--jarak-8));
   display: flex;
   flex-direction: column;
@@ -1670,7 +1667,7 @@ body {
 }
 
 .sheet-gunung__lapis--penuh {
-  top: calc(var(--jarak-tepi) + var(--jarak-56) + var(--jarak-56));
+  top: calc(var(--tepi-atas) + var(--jarak-56) + var(--jarak-56));
 }
 
 .sheet-gunung__lapis--penuh .sheet-gunung__kepala {
@@ -2106,9 +2103,9 @@ body {
    zaitun-50 di zaitun-900. Tampil 4 detik (sheet.js). */
 .toast {
   position: absolute;
-  top: calc(var(--jarak-tepi) + var(--jarak-56));
-  left: var(--jarak-tepi);
-  right: var(--jarak-tepi);
+  top: calc(var(--tepi-atas) + var(--jarak-56));
+  left: var(--tepi-kiri);
+  right: var(--tepi-kanan);
   z-index: var(--z-popover);
   display: flex;
   align-items: center;
@@ -2362,8 +2359,8 @@ body {
    app.js mengisi --tinggi-pita supaya sheet tetap duduk di atas pita. */
 .pita-data {
   position: absolute;
-  left: var(--jarak-tepi);
-  right: var(--jarak-tepi);
+  left: var(--tepi-kiri);
+  right: var(--tepi-kanan);
   bottom: calc(var(--jarak-tepi) + var(--tinggi-menu-fitur) + var(--jarak-8));
   z-index: var(--z-bar);
   display: flex;
@@ -2519,7 +2516,7 @@ body {
   }
 
   .sheet-gunung__lapis--penuh {
-    top: calc(var(--jarak-tepi) + var(--jarak-48));
+    top: calc(var(--tepi-atas) + var(--jarak-48));
   }
 
   .sheet-gunung__lapis--penuh .sheet-gunung__wilayah {
@@ -2585,7 +2582,7 @@ body {
    Tombol KRB tetap di kolom yang sama (160 di bawah zoom), hanya kartunya yang pindah sisi. */
 @media (min-width: 640px) and (max-height: 719px) {
   .kontrol-krb {
-    top: var(--jarak-tepi);
+    top: var(--tepi-atas);
   }
 
   .kontrol-krb__tombol {
@@ -2645,7 +2642,7 @@ body {
   .ada-pita .sheet-gunung__lapis {
     right: auto;
     bottom: var(--jarak-8);
-    left: var(--jarak-tepi);
+    left: var(--tepi-kiri);
     width: var(--lebar-panel-landscape);
     max-width: none;
     margin: 0;
@@ -2654,7 +2651,7 @@ body {
   /* Ringkas dibatasi sampai y 72 di atas. Kalau isinya lebih tinggi (layar 360 dengan pesan data tertinggal
      di atas strip) seluruh panel digulir, jadi papan status dan tombol Bagikan tetap terjangkau. */
   .sheet-gunung__lapis--ringkas {
-    max-height: calc(100% - var(--jarak-tepi) - var(--jarak-48) - var(--jarak-8) - var(--jarak-8));
+    max-height: calc(100% - var(--tepi-atas) - var(--jarak-48) - var(--jarak-8) - var(--jarak-8));
     overflow-y: auto;
     overscroll-behavior: contain;
     touch-action: auto;
@@ -2670,12 +2667,12 @@ body {
   }
 
   .sheet-gunung__lapis--penuh {
-    top: calc(var(--jarak-tepi) + var(--jarak-48) + var(--jarak-8));
+    top: calc(var(--tepi-atas) + var(--jarak-48) + var(--jarak-8));
   }
 
   /* Bar fitur 272 x 64 di kolom kanan, 8 di kiri kolom kontrol (zoom, Lokasiku, KRB). Pita data sejajar di atasnya. */
   .bar-fitur {
-    right: calc(var(--jarak-tepi) + var(--jarak-48) + var(--jarak-8));
+    right: calc(var(--tepi-kanan) + var(--jarak-48) + var(--jarak-8));
     left: auto;
     width: 272px;
     max-width: none;
@@ -2683,7 +2680,7 @@ body {
   }
 
   .pita-data {
-    right: calc(var(--jarak-tepi) + var(--jarak-48) + var(--jarak-8));
+    right: calc(var(--tepi-kanan) + var(--jarak-48) + var(--jarak-8));
     left: auto;
     width: 272px;
     max-width: none;
@@ -2699,12 +2696,12 @@ body {
      pindah ke kanan). Atas dibatasi y 72 supaya tidak menimpa plakat. Bar boleh tertutup scrim. */
   .sheet-segera {
     bottom: var(--jarak-8);
-    max-height: calc(100% - var(--jarak-tepi) - var(--jarak-48) - var(--jarak-8) - var(--jarak-8));
+    max-height: calc(100% - var(--tepi-atas) - var(--jarak-48) - var(--jarak-8) - var(--jarak-8));
   }
 
   /* Legenda terbuka: tinggi dibatasi sampai 16 di atas strip, daftar digulir di dalam kartu. */
   .legenda[data-terbuka] {
-    max-height: calc(100% - var(--jarak-tepi) - var(--jarak-56) - var(--jarak-16));
+    max-height: calc(100% - var(--tepi-atas) - var(--jarak-56) - var(--jarak-16));
   }
 
   .legenda[data-terbuka] .legenda__panel {
@@ -2987,8 +2984,8 @@ body {
    .kontrol-lokasiku__tombol (kelas ikut dipasang di HTML). Di 320: x 160 sampai 208, zoom mulai 256. */
 .cari-buka {
   position: absolute;
-  top: var(--jarak-tepi);
-  left: calc(var(--jarak-tepi) + var(--lebar-plakat) + var(--jarak-8));
+  top: var(--tepi-atas);
+  left: calc(var(--tepi-kiri) + var(--lebar-plakat) + var(--jarak-8));
   z-index: var(--z-atas);
 }
 
@@ -3101,7 +3098,7 @@ body {
   }
 
   .area-peta.panel-terbuka {
-    --lebar-panel-terpakai: calc(var(--jarak-tepi) + var(--lebar-panel) + var(--jarak-16));
+    --lebar-panel-terpakai: calc(var(--tepi-kiri) + var(--lebar-panel) + var(--jarak-16));
   }
 
   /* Pencarian layar penuh HP dan tablet tidak ada di PC (kartu PC sudah punya kotak cari). */
@@ -3116,8 +3113,8 @@ body {
      dan isi tidak di-fade (opacity tidak dianimasikan). Hemat dan reduced motion: 0ms. Lapis sama dengan sheet. */
   .panel-gunung {
     position: absolute;
-    top: calc(var(--jarak-tepi) + var(--jarak-48) + var(--jarak-16));
-    left: var(--jarak-tepi);
+    top: calc(var(--tepi-atas) + var(--jarak-48) + var(--jarak-16));
+    left: var(--tepi-kiri);
     z-index: var(--z-sheet);
     display: flex;
     flex-direction: column;
@@ -3135,7 +3132,7 @@ body {
 
   /* Terbuka: tinggi penuh = area peta dikurangi y 88 di atas dan 16 di bawah. */
   .panel-terbuka .panel-gunung {
-    height: calc(100% - var(--jarak-tepi) - var(--jarak-48) - var(--jarak-16) - var(--jarak-16));
+    height: calc(100% - var(--tepi-atas) - var(--jarak-48) - var(--jarak-16) - var(--jarak-16));
   }
 
   /* Kepala 40 (kotak cari + tombol ciutkan), keluarga ukuran PC: kartu ciut 56 = padding 8 + 40 + 8, sedekat mungkin
@@ -3376,15 +3373,15 @@ body {
   /* Chip legenda sejajar plakat, x 184 (24 + plakat 144 + 16), y 24. Terbuka: wadah yang sama mengembang
      ke bawah dari titik ini. */
   .legenda {
-    top: var(--jarak-tepi);
-    left: calc(var(--jarak-tepi) + var(--lebar-plakat) + var(--jarak-16));
+    top: var(--tepi-atas);
+    left: calc(var(--tepi-kiri) + var(--lebar-plakat) + var(--jarak-16));
   }
 
   /* Area peta = dari tepi kanan panel + 16 (x 440) sampai 24 dari tepi kanan layar. Bar fitur,
      pita data, sheet Segera, lisensi, dan gunung berada di tengah area itu (maksimal 400). */
   .sheet-gunung__lapis {
-    left: calc(var(--jarak-tepi) + var(--lebar-panel) + var(--jarak-16));
-    right: var(--jarak-tepi);
+    left: calc(var(--tepi-kiri) + var(--lebar-panel) + var(--jarak-16));
+    right: var(--tepi-kanan);
   }
 
   /* Toast dan petunjuk titik: sama dengan pill fitur. Dasarnya tengah layar penuh, digeser setengah lebar
@@ -3411,8 +3408,8 @@ body {
 
   .sheet,
   .sheet-segera {
-    left: calc(var(--jarak-tepi) + var(--lebar-panel) + var(--jarak-16));
-    right: var(--jarak-tepi);
+    left: calc(var(--tepi-kiri) + var(--lebar-panel) + var(--jarak-16));
+    right: var(--tepi-kanan);
     width: auto;
     max-width: var(--lebar-panel);
     margin: 0 auto;
@@ -3422,14 +3419,14 @@ body {
      tepi kanan menu, di atas kartu panel kiri. Tinggi dibatasi sampai 16 di atas strip (strip ada di
      luar area peta), isinya digulir di dalam. Radius 24, padding 16, jadi radius dalam 8. */
   .sheet-lisensi {
-    top: calc(var(--jarak-tepi) + var(--jarak-56));
+    top: calc(var(--tepi-atas) + var(--jarak-56));
     right: auto;
     bottom: auto;
-    left: calc(var(--jarak-tepi) + var(--lebar-menu) + var(--jarak-16));
+    left: calc(var(--tepi-kiri) + var(--lebar-menu) + var(--jarak-16));
     z-index: var(--z-popover);
     width: var(--lebar-panel);
     max-width: none;
-    max-height: calc(100% - var(--jarak-tepi) - var(--jarak-56) - var(--jarak-16));
+    max-height: calc(100% - var(--tepi-atas) - var(--jarak-56) - var(--jarak-16));
     margin: 0;
     transform-origin: top left;
     animation: popover-muncul var(--gerak-popup) var(--kurva-standar);
@@ -3468,9 +3465,9 @@ body {
 /* Mode pilih titik lokasi: petunjuk di dekat atas peta (di bawah plakat), tombol Batal 48. */
 .petunjuk-titik {
   position: absolute;
-  top: calc(var(--jarak-tepi) + var(--jarak-56));
-  left: var(--jarak-tepi);
-  right: var(--jarak-tepi);
+  top: calc(var(--tepi-atas) + var(--jarak-56));
+  left: var(--tepi-kiri);
+  right: var(--tepi-kanan);
   z-index: var(--z-popover);
   display: flex;
   align-items: center;

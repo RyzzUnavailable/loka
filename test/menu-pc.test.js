@@ -146,10 +146,10 @@ test("CSS PC: jendela lisensi di kanan menu (16 dari tepinya), sisi atas sejajar
   assert.ok(jendela, "aturan .sheet-lisensi ada");
   const top = /top:\s*([^;]+);/.exec(menu)[1];
   assert.equal(/top:\s*([^;]+);/.exec(jendela)[1], top, "sisi atas sama dengan menu");
-  assert.match(jendela, /left:\s*calc\(var\(--jarak-tepi\)\s*\+\s*var\(--lebar-menu\)\s*\+\s*var\(--jarak-16\)\)/);
+  assert.match(jendela, /left:\s*calc\(var\(--tepi-kiri\)\s*\+\s*var\(--lebar-menu\)\s*\+\s*var\(--jarak-16\)\)/);
   assert.match(jendela, /bottom:\s*auto/);
   assert.match(jendela, /z-index:\s*var\(--z-popover\)/, "di atas kartu panel kiri (z-sheet)");
-  assert.match(jendela, /max-height:\s*calc\(100%\s*-\s*var\(--jarak-tepi\)\s*-\s*var\(--jarak-56\)\s*-\s*var\(--jarak-16\)\)/, "sampai 16 di atas strip");
+  assert.match(jendela, /max-height:\s*calc\(100%\s*-\s*var\(--tepi-atas\)\s*-\s*var\(--jarak-56\)\s*-\s*var\(--jarak-16\)\)/, "sampai 16 di atas strip");
   assert.doesNotMatch(jendela, /margin:\s*0 auto/, "tidak di tengah");
   // Aturan hanya hidup di blok media PC yang sudah ada.
   const blokPc = css.slice(css.lastIndexOf("@media (min-width: 1024px) and (hover: hover) and (pointer: fine)"));

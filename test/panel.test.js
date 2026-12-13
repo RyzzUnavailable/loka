@@ -373,10 +373,10 @@ test("CSS: kartu PC hanya di media query PC; di luar itu display none dan bagian
 
 test("CSS: kartu 400, x 24, y 88, ciut 56 (padding 8 + 40 + 8), terbuka 16 di atas strip, radius wadah 16, lapis sheet", () => {
   const p = isiAturan(".panel-gunung");
-  assert.match(p, /top: calc\(var\(--jarak-tepi\) \+ var\(--jarak-48\) \+ var\(--jarak-16\)\)/); // 24 + 48 + 16 = 88
+  assert.match(p, /top: calc\(var\(--tepi-atas\) \+ var\(--jarak-48\) \+ var\(--jarak-16\)\)/); // 24 + 48 + 16 = 88
   assert.match(p, /height: calc\(var\(--tinggi-cari-pc\) \+ var\(--jarak-16\)\)/, "ciut: 40 + 16 = 56");
-  assert.match(isiAturan(".panel-terbuka .panel-gunung"), /height: calc\(100% - var\(--jarak-tepi\) - var\(--jarak-48\) - var\(--jarak-16\) - var\(--jarak-16\)\)/, "terbuka: sampai 16 di atas strip");
-  assert.match(p, /left: var\(--jarak-tepi\)/);
+  assert.match(isiAturan(".panel-terbuka .panel-gunung"), /height: calc\(100% - var\(--tepi-atas\) - var\(--jarak-48\) - var\(--jarak-16\) - var\(--jarak-16\)\)/, "terbuka: sampai 16 di atas strip");
+  assert.match(p, /left: var\(--tepi-kiri\)/);
   assert.match(p, /width: var\(--lebar-panel\)/);
   assert.match(p, /padding: var\(--jarak-8\)/);
   assert.match(p, /border-radius: var\(--radius-wadah\)/);
@@ -463,10 +463,10 @@ test("CSS: jarak dan ukuran aturan panel kelipatan 8 (kecuali garis 1px dan 2px)
 
 test("CSS: tata letak PC menyertai panel (chip x 176 y 24, area peta x 440, tengah area peta)", () => {
   const chip = isiAturan(".legenda");
-  assert.match(chip, /top: var\(--jarak-tepi\)/); // y 24
-  assert.match(chip, /left: calc\(var\(--jarak-tepi\) \+ var\(--lebar-plakat\) \+ var\(--jarak-16\)\)/); // 24 + 144 + 16 = 184
+  assert.match(chip, /top: var\(--tepi-atas\)/); // y 24
+  assert.match(chip, /left: calc\(var\(--tepi-kiri\) \+ var\(--lebar-plakat\) \+ var\(--jarak-16\)\)/); // 24 + 144 + 16 = 184
   // Area peta: kiri 24 + 400 + 16 = 440, kanan 24.
-  const area = /left: calc\(var\(--jarak-tepi\) \+ var\(--lebar-panel\) \+ var\(--jarak-16\)\);\s*right: var\(--jarak-tepi\)/;
+  const area = /left: calc\(var\(--tepi-kiri\) \+ var\(--lebar-panel\) \+ var\(--jarak-16\)\);\s*right: var\(--tepi-kanan\)/;
   for (const s of [".sheet-gunung__lapis", ".sheet, .sheet-segera"]) {
     assert.match(aturanPc.find((a) => a.selektor === s).isi, area, `${s} dipusatkan di area peta`);
   }

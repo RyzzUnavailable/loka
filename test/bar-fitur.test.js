@@ -78,7 +78,7 @@ test("sheet Segera: dialog modal berlabel, tertutup di awal, di dalam <main>", (
 test("bar fitur CSS: 64 tinggi, padding 8, sudut 32, latar gelap, lebar ikut tepi maksimal 400, tanpa border", () => {
   const bar = aturan(".bar-fitur");
   assert.match(bar, /position:\s*absolute/);
-  for (const sisi of ["left", "right", "bottom"]) assert.match(bar, new RegExp(`${sisi}:\\s*var\\(--jarak-tepi\\)`));
+  for (const [sisi, token] of [["left", "--tepi-kiri"], ["right", "--tepi-kanan"], ["bottom", "--jarak-tepi"]]) assert.match(bar, new RegExp(`${sisi}:\\s*var\\(${token}\\)`));
   assert.match(bar, /height:\s*var\(--tinggi-menu-fitur\)/);
   assert.match(bar, /padding:\s*var\(--jarak-8\)/);
   assert.match(bar, /border-radius:\s*var\(--radius-32\)/);
@@ -130,8 +130,8 @@ test("pola tekan gelap (15.4): overlay 0.24 hover dan 0.40 tekan, hover hanya di
 
 test("sheet Segera CSS: selebar bar, 8 di atas bar, sudut 24, bayangan per tier, Hemat 200ms", () => {
   const s = aturan(".sheet-segera");
-  assert.match(s, /left:\s*var\(--jarak-tepi\)/);
-  assert.match(s, /right:\s*var\(--jarak-tepi\)/);
+  assert.match(s, /left:\s*var\(--tepi-kiri\)/);
+  assert.match(s, /right:\s*var\(--tepi-kanan\)/);
   assert.match(s, /bottom:\s*calc\(var\(--jarak-tepi\) \+ var\(--tinggi-menu-fitur\) \+ var\(--jarak-8\)\)/, "16 + 64 + 8");
   assert.match(s, /max-width:\s*var\(--lebar-panel\)/);
   assert.match(s, /border-radius:\s*var\(--radius-wadah\)/);

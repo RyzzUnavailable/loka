@@ -192,13 +192,13 @@ test("CSS: ada aturan prefers-reduced-motion dan tier Hemat yang mematikan gerak
 
 test("CSS: pill fitur memakai satu variabel lebar panel terpakai: 440 saat terbuka, 0 saat ciut", () => {
   assert.match(isi(".area-peta", MULAI_PC), /--lebar-panel-terpakai:\s*0px/, "ciut = 0");
-  assert.match(isi(".area-peta.panel-terbuka", MULAI_PC), /--lebar-panel-terpakai:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-16\) \+ var\(--lebar-panel\)\)|--lebar-panel-terpakai:\s*calc\(var\(--jarak-tepi\) \+ var\(--lebar-panel\) \+ var\(--jarak-16\)\)/);
+  assert.match(isi(".area-peta.panel-terbuka", MULAI_PC), /--lebar-panel-terpakai:\s*calc\(var\(--tepi-kiri\) \+ var\(--jarak-16\) \+ var\(--lebar-panel\)\)|--lebar-panel-terpakai:\s*calc\(var\(--tepi-kiri\) \+ var\(--lebar-panel\) \+ var\(--jarak-16\)\)/);
   const pill = isi(".bar-fitur,\n  .pita-data", MULAI_PC);
   assert.match(pill, /transform:\s*translateX\(calc\(var\(--lebar-panel-terpakai\) \/ 2\)\)/);
   assert.match(pill, /transform var\(--gerak-panel\)/, "pindahnya ikut transisi panel");
   // Dasar bar simetris (tengah layar penuh) di HP, tablet, dan PC.
   const dasar = isi(".bar-fitur");
-  assert.match(dasar, /left:\s*var\(--jarak-tepi\);\s*right:\s*var\(--jarak-tepi\)/);
+  assert.match(dasar, /left:\s*var\(--tepi-kiri\);\s*right:\s*var\(--tepi-kanan\)/);
   assert.match(dasar, /margin:\s*0 auto/);
   // Tidak ada hitungan layout per frame di JS untuk pill.
   assert.doesNotMatch(app, /bar-fitur[^\n]*style\.(left|transform)/);

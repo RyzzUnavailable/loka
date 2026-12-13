@@ -288,8 +288,8 @@ test("cari-hp.js dan sambungannya: tanpa storage, tanpa jaringan, tanpa innerHTM
 test("CSS: tombol pembuka di baris plakat (tepi + 144 + 8), hanya di bawah kondisi PC", () => {
   const b = isiLuar(".cari-buka");
   assert.match(b, /position: absolute/);
-  assert.match(b, /top: var\(--jarak-tepi\)/);
-  assert.match(b, /left: calc\(var\(--jarak-tepi\) \+ var\(--lebar-plakat\) \+ var\(--jarak-8\)\)/);
+  assert.match(b, /top: var\(--tepi-atas\)/);
+  assert.match(b, /left: calc\(var\(--tepi-kiri\) \+ var\(--lebar-plakat\) \+ var\(--jarak-8\)\)/);
   assert.match(isiPc(".cari-buka, .cari-hp"), /display: none/);
   assert.ok(!aturan(luarPc).some((a) => a.selektor === ".cari-buka, .cari-hp"), "display none hanya di blok PC");
 });
@@ -360,7 +360,7 @@ test("CSS: toast dan petunjuk titik memakai variabel lebar panel terpakai (tidak
   // Dasarnya simetris (tengah layar penuh), sama dengan bar fitur.
   for (const s of [".toast", ".petunjuk-titik"]) {
     const dasar = isiLuar(s);
-    assert.match(dasar, /left: var\(--jarak-tepi\); right: var\(--jarak-tepi\)/);
+    assert.match(dasar, /left: var\(--tepi-kiri\); right: var\(--tepi-kanan\)/);
     assert.match(dasar, /margin: 0 auto/);
     assert.match(dasar, /max-width: var\(--lebar-panel\)/);
   }

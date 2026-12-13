@@ -99,7 +99,7 @@ test("L3: legenda dan zoom disembunyikan selama sheet terbuka, batas atas sheet 
   assert.match(lz[1], /opacity:\s*0/);
   assert.match(lz[1], /visibility:\s*hidden/);
   // 16 (tepi) + 48 (plakat) = 64
-  assert.match(aturan(".sheet-gunung__lapis--penuh", b), /top:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-48\)\)/);
+  assert.match(aturan(".sheet-gunung__lapis--penuh", b), /top:\s*calc\(var\(--tepi-atas\) \+ var\(--jarak-48\)\)/);
 });
 
 test("L4: pita disembunyikan selama sheet terbuka, isinya pindah ke baris 3 papan dan tombol Muat ulang ke baris aksi", () => {
@@ -444,26 +444,26 @@ test("U7 landscape: panel gunung di kiri selebar --lebar-panel-landscape, bawah 
   const b = blokMedia(LANDSCAPE);
   const lapis = /\.sheet-gunung__lapis,\s*\.ada-pita \.sheet-gunung__lapis\s*\{([^}]*)\}/.exec(b);
   assert.ok(lapis, "aturan kotak panel");
-  assert.match(lapis[1], /left:\s*var\(--jarak-tepi\)/);
+  assert.match(lapis[1], /left:\s*var\(--tepi-kiri\)/);
   assert.match(lapis[1], /right:\s*auto/);
   assert.match(lapis[1], /bottom:\s*var\(--jarak-8\)/);
   assert.match(lapis[1], /width:\s*var\(--lebar-panel-landscape\)/);
   assert.match(lapis[1], /max-width:\s*none/);
   const ringkas = aturan(".sheet-gunung__lapis--ringkas", b);
-  assert.match(ringkas, /max-height:\s*calc\(100% - var\(--jarak-tepi\) - var\(--jarak-48\) - var\(--jarak-8\) - var\(--jarak-8\)\)/);
+  assert.match(ringkas, /max-height:\s*calc\(100% - var\(--tepi-atas\) - var\(--jarak-48\) - var\(--jarak-8\) - var\(--jarak-8\)\)/);
   assert.match(ringkas, /overflow-y:\s*auto/, "isi yang meluap digulir, bukan keluar layar");
-  assert.match(aturan(".sheet-gunung__lapis--penuh", b), /top:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-48\) \+ var\(--jarak-8\)\)/);
+  assert.match(aturan(".sheet-gunung__lapis--penuh", b), /top:\s*calc\(var\(--tepi-atas\) \+ var\(--jarak-48\) \+ var\(--jarak-8\)\)/);
 });
 
 test("U7 landscape: bar fitur 272 di kolom kanan, strip dua baris, legenda terbuka dibatasi dan digulir", () => {
   const b = blokMedia(LANDSCAPE);
   const bar = aturan(".bar-fitur", b);
-  assert.match(bar, /right:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-48\) \+ var\(--jarak-8\)\)/);
+  assert.match(bar, /right:\s*calc\(var\(--tepi-kanan\) \+ var\(--jarak-48\) \+ var\(--jarak-8\)\)/);
   assert.match(bar, /left:\s*auto/);
   assert.match(bar, /width:\s*272px/);
   assert.match(aturan(".pita-data", b), /width:\s*272px/);
   assert.match(aturan(".strip", b), /flex-wrap:\s*wrap/);
-  assert.match(aturan(".legenda[data-terbuka]", b), /max-height:\s*calc\(100% - var\(--jarak-tepi\) - var\(--jarak-56\) - var\(--jarak-16\)\)/);
+  assert.match(aturan(".legenda[data-terbuka]", b), /max-height:\s*calc\(100% - var\(--tepi-atas\) - var\(--jarak-56\) - var\(--jarak-16\)\)/);
   assert.match(aturan(".legenda[data-terbuka] .legenda__panel", b), /overflow-y:\s*auto/);
 });
 
@@ -471,7 +471,7 @@ test("U7 landscape: sheet Segera turun ke 8 di atas strip dan atasnya dibatasi y
   assert.match(aturan(".menu-terbuka #legenda", blokMedia(LANDSCAPE)), /display:\s*none/, "menu terbuka menyembunyikan chip legenda di landscape");
   const segera = aturan(".sheet-segera", blokMedia(LANDSCAPE));
   assert.match(segera, /bottom:\s*var\(--jarak-8\)/);
-  assert.match(segera, /max-height:\s*calc\(100% - var\(--jarak-tepi\) - var\(--jarak-48\) - var\(--jarak-8\) - var\(--jarak-8\)\)/);
+  assert.match(segera, /max-height:\s*calc\(100% - var\(--tepi-atas\) - var\(--jarak-48\) - var\(--jarak-8\) - var\(--jarak-8\)\)/);
 });
 
 test("U7 landscape: tidak menyembunyikan strip sumber dan tidak mengubah teks wajib", () => {
@@ -495,7 +495,7 @@ test("U7 KRB: kartu dibatasi sampai 8 di atas bar dan digulir di dalamnya, tidak
 test("U7 KRB: layar lebar pendek menaruh kartu di kiri tombol, rata atas dengan zoom", () => {
   const b = blokMedia(KRB_PENDEK);
   assert.ok(b, "blok ada");
-  assert.match(aturan(".kontrol-krb", b), /top:\s*var\(--jarak-tepi\)/);
+  assert.match(aturan(".kontrol-krb", b), /top:\s*var\(--tepi-atas\)/);
   assert.match(aturan(".kontrol-krb__tombol", b), /top:\s*calc\(var\(--jarak-48\) \+ var\(--jarak-48\) \+ var\(--jarak-8\) \+ var\(--jarak-48\) \+ var\(--jarak-8\)\)/);
   const kartu = aturan(".kontrol-krb__info", b);
   assert.match(kartu, /right:\s*calc\(100% \+ var\(--jarak-8\)\)/);

@@ -76,7 +76,7 @@ test("zoom: kontrol bawaan Leaflet mati, diganti dua tombol berlabel bahasa Indo
 
 test("zoom CSS: 48 x 96 di kanan atas, sudut 16 luar dan 0 tengah, pemisah 24, nonaktif zaitun-500", () => {
   const w = aturan(".kontrol-zoom");
-  assert.match(w, /top:\s*var\(--jarak-tepi\);\s*right:\s*var\(--jarak-tepi\)/);
+  assert.match(w, /top:\s*var\(--tepi-atas\);\s*right:\s*var\(--tepi-kanan\)/);
   assert.match(w, /width:\s*var\(--jarak-48\)/);
   assert.match(w, /center \/ var\(--jarak-24\) 1px no-repeat/, "garis pemisah 1px selebar 24 di tengah");
   assert.match(aturan(".kontrol-zoom__tombol:first-child"), /border-radius:\s*var\(--radius-16\) var\(--radius-16\) 0 0/);
@@ -139,7 +139,7 @@ test("legenda: satu wadah berisi chip <button> (aria-expanded, aria-controls) da
 
 test("legenda CSS: chip 248 x 48 (200 di bawah 360), x sama dengan plakat, tile 32 x 32 sudut 8", () => {
   const w = aturan(".legenda");
-  assert.match(w, /top:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-56\)\);\s*left:\s*var\(--jarak-tepi\)/);
+  assert.match(w, /top:\s*calc\(var\(--tepi-atas\) \+ var\(--jarak-56\)\);\s*left:\s*var\(--tepi-kiri\)/);
   assert.match(w, /height:\s*var\(--jarak-48\)/);
   assert.match(w, /border-radius:\s*var\(--radius-16\)/);
   assert.match(w, /box-shadow:\s*var\(--bayang-1\)/);
