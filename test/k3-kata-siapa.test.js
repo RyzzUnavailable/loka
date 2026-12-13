@@ -412,7 +412,7 @@ test("index.html: skrip kata-siapa.js setelah kabar, sheet, menu dan sebelum app
   assert.match(pijak, /--segera/);
 });
 
-test("sw.js: versi 47 dan kata-siapa.js masuk ASET_SHELL", () => {
+test("sw.js: versi 48 dan kata-siapa.js masuk ASET_SHELL", () => {
   assert.equal(SW.VERSI, "47");
   assert.ok(SW.ASET_SHELL.includes("/kata-siapa.js"));
   assert.ok(SW.ASET_SHELL.includes("/perintah.js"));
