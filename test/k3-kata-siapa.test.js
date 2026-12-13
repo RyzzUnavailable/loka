@@ -361,7 +361,7 @@ test("index.html: skrip kata-siapa.js setelah kabar, sheet, menu dan sebelum app
 });
 
 test("sw.js: versi 52 dan kata-siapa.js masuk ASET_SHELL", () => {
-  assert.equal(SW.VERSI, "55");
+  assert.equal(SW.VERSI, "56");
   assert.ok(SW.ASET_SHELL.includes("/kata-siapa.js"));
   assert.ok(SW.ASET_SHELL.includes("/perintah.js"));
   for (const a of SW.ASET_SHELL.filter((x) => x.endsWith(".js") && !x.startsWith("/vendor"))) assert.ok(fs.existsSync(path.join(PUBLIC, a)), a);
