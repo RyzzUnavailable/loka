@@ -23,8 +23,15 @@ test("daftar fitur: tiga fitur berurutan, teks persis seperti yang disepakati (u
   assert.equal(pijak.deskripsi, "Bijak sebelum berpijak.");
 });
 
-test("item utilitas: 'Sumber data dan lisensi', pemisah, lalu 'Hapus data saya'", () => {
-  assert.deepEqual(Menu.ITEM_UTILITAS.map((i) => (i.pemisah ? "pemisah" : [i.id, i.label, i.ikon])), [["lisensi", "Sumber data dan lisensi", "info"], "pemisah", ["hapus-data", "Hapus data saya", "hapus"]]);
+test("item utilitas: Cara pakai, Pengaturan, Tentang LOKA, lisensi, pemisah, lalu 'Hapus data saya'", () => {
+  assert.deepEqual(Menu.ITEM_UTILITAS.map((i) => (i.pemisah ? "pemisah" : [i.id, i.label, i.ikon])), [
+    ["cara-pakai", "Cara pakai", "bantuan"],
+    ["pengaturan", "Pengaturan", "pengaturan"],
+    ["tentang", "Tentang LOKA", "info"],
+    ["lisensi", "Sumber data dan lisensi", "dokumen"],
+    "pemisah",
+    ["hapus-data", "Hapus data saya", "hapus"],
+  ]);
 });
 
 test("buatDaftarUtilitas: <ul> berisi <button> biasa (bukan role menu), ikon SVG, label .t-isi", () => {
@@ -33,9 +40,10 @@ test("buatDaftarUtilitas: <ul> berisi <button> biasa (bukan role menu), ikon SVG
   const { akar, tombol } = Menu.buatDaftarUtilitas(dokumen, Menu.ITEM_UTILITAS, (id) => dipilih.push(id));
 
   assert.equal(akar.tag, "ul");
-  assert.equal(tombol.length, 2);
+  assert.equal(tombol.length, 5);
   assert.equal(akar.cariKelas("menu-utilitas-pemisah").length, 1, "pemisah sebelum Hapus data saya");
-  const [item, hapus] = tombol;
+  const item = tombol[0];
+  const hapus = tombol[tombol.length - 1];
   assert.equal(hapus.cariKelas("menu-utilitas-label")[0].textContent, "Hapus data saya");
   assert.equal(item.tag, "button");
   assert.equal(item.atribut.type, "button");
@@ -45,12 +53,12 @@ test("buatDaftarUtilitas: <ul> berisi <button> biasa (bukan role menu), ikon SVG
   assert.equal(svg.ns, "http://www.w3.org/2000/svg");
   assert.equal(svg.atribut["aria-hidden"], "true");
   assert.equal(svg.atribut.width, "24");
-  assert.equal(item.cariKelas("menu-utilitas-label")[0].textContent, "Sumber data dan lisensi");
+  assert.equal(item.cariKelas("menu-utilitas-label")[0].textContent, "Cara pakai");
   assert.ok(item.cariKelas("t-isi").length === 1);
 
   item.picu("click");
   hapus.picu("click");
-  assert.deepEqual(dipilih, ["lisensi", "hapus-data"]);
+  assert.deepEqual(dipilih, ["cara-pakai", "hapus-data"]);
 });
 
 test("buatDaftarUtilitas: pemisah dan nilai di kanan sudah didukung untuk item berikutnya", () => {
@@ -127,7 +135,8 @@ function siapkan() {
   return { dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, kabar, kendali };
 }
 
-const itemPertama = (menu) => menu.cariKelas("menu-utilitas-item")[0];
+// Item 'Sumber data dan lisensi' (sekarang keempat).
+const itemPertama = (menu) => menu.cariKelas("menu-utilitas-item").find((b) => b.atribut["data-item"] === "lisensi");
 
 test("pasang: hamburger membuka, aria-expanded ikut, fokus ke item pertama, lalu X menutup dan fokus kembali", () => {
   const { tombol, menu, scrimMenu } = siapkan();
@@ -135,7 +144,7 @@ test("pasang: hamburger membuka, aria-expanded ikut, fokus ke item pertama, lalu
   assert.equal(menu.hidden, false);
   assert.equal(scrimMenu.hidden, false);
   assert.equal(tombol.atribut["aria-expanded"], "true");
-  assert.equal(ElemenPalsu.fokus, itemPertama(menu), "fokus pindah ke item pertama");
+  assert.equal(ElemenPalsu.fokus, menu.cariKelas("menu-utilitas-item")[0], "fokus pindah ke item pertama");
 
   tombol.picu("click");
   assert.equal(menu.hidden, true);
@@ -147,7 +156,7 @@ test("pasang: hamburger membuka, aria-expanded ikut, fokus ke item pertama, lalu
 test("pasang: membuka berulang kali tidak menumpuk item", () => {
   const { tombol, menu } = siapkan();
   for (let i = 0; i < 5; i++) tombol.picu("click");
-  assert.equal(menu.cariKelas("menu-utilitas-item").length, 2);
+  assert.equal(menu.cariKelas("menu-utilitas-item").length, 5);
 });
 
 test("pasang: Esc menutup menu dan fokus kembali ke hamburger, tombol lain tidak", () => {
@@ -175,7 +184,7 @@ test("pasang: ketuk scrim menutup menu dan fokus kembali ke hamburger", () => {
 test("pasang: trap fokus berputar antara hamburger dan item selama menu terbuka", () => {
   const { dokumen, tombol, menu } = siapkan();
   tombol.picu("click");
-  const item = menu.cariKelas("menu-utilitas-item")[1]; // item terakhir
+  const item = menu.cariKelas("menu-utilitas-item")[4]; // item terakhir
   let dicegah = 0;
   const tab = (shiftKey) => dokumen.picu("keydown", { key: "Tab", shiftKey, preventDefault: () => dicegah++ });
 

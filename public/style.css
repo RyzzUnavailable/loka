@@ -3509,3 +3509,91 @@ body {
   outline: 2px solid var(--warna-fokus-cincin);
   outline-offset: 2px;
 }
+
+/* Jendela item menu (U11): Cara pakai, Pengaturan, Tentang. Memakai kerangka .sheet bersama lisensi. Jarak kelipatan 8. */
+.jendela-langkah-daftar {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: langkah;
+}
+
+.jendela-langkah {
+  display: flex;
+  flex-direction: column;
+  padding: var(--jarak-8) 0;
+  border-top: 1px solid var(--warna-garis-halus);
+  counter-increment: langkah;
+}
+
+.jendela-langkah:first-child {
+  border-top: 0;
+}
+
+.jendela-langkah__judul::before {
+  content: counter(langkah) ". ";
+}
+
+.jendela-langkah__isi {
+  color: var(--warna-teks-redup);
+  text-wrap: pretty;
+}
+
+.jendela-catatan,
+.tentang-versi {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.tentang-versi[hidden] {
+  display: none;
+}
+
+.pengaturan-grup {
+  display: flex;
+  flex-direction: column;
+}
+
+.pengaturan-kelompok {
+  margin: 0;
+  padding: var(--jarak-8) 0;
+  color: var(--warna-teks-redup);
+}
+
+/* Satu pilihan: radio 24 dan teks, tinggi minimum 48, penjelasan satu baris di bawah nama. */
+.pengaturan-opsi {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--jarak-16);
+  min-height: var(--jarak-48);
+  padding: var(--jarak-8) 0;
+  border-top: 1px solid var(--warna-garis-halus);
+  cursor: pointer;
+}
+
+.pengaturan-opsi__radio {
+  flex: none;
+  width: var(--jarak-24);
+  height: var(--jarak-24);
+  margin: 0;
+  accent-color: var(--warna-zaitun-700);
+  cursor: pointer;
+}
+
+.pengaturan-opsi__radio:focus-visible {
+  outline: 2px solid var(--warna-fokus-cincin);
+  outline-offset: 2px;
+}
+
+.pengaturan-opsi__teks {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pengaturan-opsi__rinci {
+  color: var(--warna-teks-redup);
+  text-wrap: pretty;
+}

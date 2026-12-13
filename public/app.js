@@ -72,6 +72,10 @@
     scrimSheet: document.getElementById("sheet-scrim"),
     // Bar fitur (8.6): ketuk Kata Siapa atau Pijak membuka sheet Segera.
     sheetSegera: document.getElementById("sheet-segera"),
+    // Pengaturan Kinerja peta (tier.js): simpan lalu muat ulang, karena peta membaca tier sekali saat mulai.
+    pengaturanKinerja: window.LokaTier ? { ambil: () => window.LokaTier.pilihan(), ubah: (v) => { window.LokaTier.simpan(v); window.location.reload(); } } : undefined,
+    // Versi aplikasi dari package.json lewat server. Gagal atau offline: baris versi tidak tampil.
+    ambilVersi: () => window.Menu.muatVersi(window.fetch.bind(window)),
     dialogHapus: document.getElementById("dialog-hapus"),
     scrimDialog: document.getElementById("dialog-scrim"),
     segmenFitur: Array.from(document.querySelectorAll(".bar-fitur__segmen")),
@@ -92,6 +96,8 @@
       kendaliJarak.hapus();
       window.Jarak.hapusPenyimpanan(ambilPenyimpanan("localStorage"));
       window.Jarak.hapusPenyimpanan(ambilPenyimpanan("sessionStorage"));
+      // Pilihan Kinerja peta ikut terhapus (kunci loka-tampilan): kembali ke Otomatis untuk gaya, sisanya berlaku saat dimuat ulang.
+      if (window.LokaTier) window.LokaTier.terapkan("otomatis");
       toast.tampilkan(window.Jarak.TEKS.dihapus);
     },
   });

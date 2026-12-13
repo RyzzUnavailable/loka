@@ -22,6 +22,9 @@
   // Ikon 24 (stroke 2, ujung bulat). Satu ikon = daftar path SVG.
   const IKON = {
     info: ["M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z", "M12 11v5", "M12 8h.01"],
+    bantuan: ["M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z", "M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5", "M12 17h.01"],
+    pengaturan: ["M4 7h9", "M17 7h3", "M13 5v4", "M4 17h3", "M11 17h9", "M7 15v4"],
+    dokumen: ["M7 3h7l4 4v14H7z", "M14 3v4h4", "M10 12h5", "M10 16h5"],
     hapus: ["M4 7h16", "M10 11v6", "M14 11v6", "M6 7l1 13h10l1-13", "M9 7V4h6v3"],
     // X simetris di sekitar (12, 12): satu bentuk untuk semua tombol tutup (sama dengan ikon tutup di sheet.js).
     tutup: ["M6 6l12 12M18 6L6 18"],
@@ -33,10 +36,51 @@
   //   { id, label, ikon, nilai }       dengan nilai sekarang di kanan (misalnya "Otomatis")
   //   { pemisah: true }                garis pemisah (sebelum "Hapus data saya")
   const ITEM_UTILITAS = [
-    { id: "lisensi", label: "Sumber data dan lisensi", ikon: "info" },
+    { id: "cara-pakai", label: "Cara pakai", ikon: "bantuan" },
+    { id: "pengaturan", label: "Pengaturan", ikon: "pengaturan" },
+    { id: "tentang", label: "Tentang LOKA", ikon: "info" },
+    { id: "lisensi", label: "Sumber data dan lisensi", ikon: "dokumen" },
     { pemisah: true },
     { id: "hapus-data", label: "Hapus data saya", ikon: "hapus", bahaya: true },
   ];
+
+  // Isi jendela "Cara pakai". Hanya fitur yang ada di aplikasi: penanda dan klaster, legenda level, pencarian, detail dengan
+  // jarak dan rekomendasi resmi, titik manual, layer KRB. Tidak menafsirkan status dan tidak memberi saran keselamatan.
+  const CARA_PAKAI = {
+    judul: "Cara pakai",
+    langkah: [
+      { judul: "Baca peta", isi: "Satu penanda adalah satu gunung api. Penanda dengan angka berisi beberapa gunung yang berdekatan. Ketuk atau perbesar peta untuk melihatnya satu per satu." },
+      { judul: "Baca level", isi: "Warna dan angka romawi di penanda sama dengan level dari MAGMA Indonesia. Ketuk kotak Level di kiri atas untuk melihat nama level dan jumlah gunung tiap level." },
+      { judul: "Cari gunung", isi: "Ketik nama gunung di kotak cari, lalu pilih dari daftar. Di HP, ketuk ikon kaca pembesar di samping LOKA." },
+      { judul: "Buka detail dan jarak", isi: "Ketuk gunung untuk melihat detail dan rekomendasi resmi. Ketuk Lihat jarak untuk jarak dari lokasimu. Kalau izin lokasi ditolak, pilih titik di peta. Titik itu hanya tersimpan di perangkatmu." },
+      { judul: "Nyalakan layer KRB", isi: "Tombol berikon lapisan di sisi kanan menyalakan peta Kawasan Rawan Bencana gunung api. Arti warnanya mengikuti legenda resmi." },
+    ],
+    penutup: ["Bukan kanal peringatan resmi PVMBG.", "Untuk keputusan keselamatan, rujuk MAGMA Indonesia, PVMBG."],
+  };
+
+  // Pilihan "Kinerja peta" (tier.js, kunci "loka-tampilan"). Satu kalimat penjelasan per pilihan.
+  const PENGATURAN = {
+    judul: "Pengaturan",
+    kelompok: "Kinerja peta",
+    opsi: [
+      { nilai: "otomatis", nama: "Otomatis", rinci: "LOKA memilih sesuai perangkat dan jaringanmu." },
+      { nilai: "hemat", nama: "Hemat", rinci: "Tanpa animasi dan efek peta, paling ringan." },
+      { nilai: "normal", nama: "Normal", rinci: "Seimbang antara tampilan dan kinerja." },
+      { nilai: "penuh", nama: "Penuh", rinci: "Semua animasi dan bayangan." },
+    ],
+    catatan: "Halaman dimuat ulang saat pilihan diganti. Pilihan tersimpan di perangkat ini dan terhapus lewat Hapus data saya.",
+    selesai: "Selesai",
+  };
+
+  // Isi jendela "Tentang LOKA". Versi dari package.json lewat /api/versi (app.js), tidak ditulis di sini.
+  const TENTANG = {
+    judul: "Tentang LOKA",
+    deskripsi: "Info bahaya geologi untuk masyarakat, memakai data MAGMA Indonesia.",
+    tim: "Dibuat oleh tim Velography untuk MAGMA API Hackathon 2026.",
+    sumber: "Sumber data: MAGMA Indonesia, PVMBG.",
+    penafian: "Bukan kanal peringatan resmi PVMBG.",
+    lisensi: "Sumber data dan lisensi",
+  };
 
   // Isi sheet "Sumber data dan lisensi". Nama, versi, dan lisensi diambil dari docs/KOMPONEN.md.
   const DAFTAR_LISENSI = [
@@ -117,32 +161,120 @@
     return b;
   }
 
-  // Isi sheet lisensi. Mengembalikan { akar, fokusan }: fokusan = elemen yang bisa difokus,
-  // berurutan, untuk trap fokus. Daftar diberi tabindex 0 supaya bisa digulir dengan papan ketik.
-  function buatIsiLisensi(dokumen, daftar, tutup) {
+  // Kerangka semua jendela item menu: kepala (judul + tombol X) dan badan yang bisa digulir. Aturan kepala bersama di CSS
+  // (.sheet-kepala). idJudul dipakai aria-labelledby wadah. Mengembalikan { akar, badan, tombolTutup, idJudul }.
+  function buatKerangka(dokumen, idJudul, judulTeks, tutup) {
     const akar = el(dokumen, "div", "sheet-isi");
-
     const kepala = el(dokumen, "div", "sheet-kepala");
-    const judul = el(dokumen, "h2", "sheet-judul t-judul", "Sumber data dan lisensi");
-    judul.setAttribute("id", "lisensi-judul");
+    const judul = el(dokumen, "h2", "sheet-judul t-judul", judulTeks);
+    judul.setAttribute("id", idJudul);
     kepala.appendChild(judul);
     const tombolTutup = buatTombolTutup(dokumen, tutup);
     kepala.appendChild(tombolTutup);
     akar.appendChild(kepala);
-
     const badan = el(dokumen, "div", "sheet-daftar");
     badan.setAttribute("tabindex", "0");
-    badan.appendChild(el(dokumen, "p", "lisensi-penafian t-isi", "Bukan kanal peringatan resmi PVMBG"));
+    akar.appendChild(badan);
+    return { akar, badan, tombolTutup, idJudul };
+  }
+
+  // Isi sheet lisensi. Mengembalikan { akar, fokusan }: fokusan = elemen yang bisa difokus,
+  // berurutan, untuk trap fokus. Daftar diberi tabindex 0 supaya bisa digulir dengan papan ketik.
+  function buatIsiLisensi(dokumen, daftar, tutup) {
+    const k = buatKerangka(dokumen, "lisensi-judul", "Sumber data dan lisensi", tutup);
+    k.badan.appendChild(el(dokumen, "p", "lisensi-penafian t-isi", "Bukan kanal peringatan resmi PVMBG"));
     const ul = el(dokumen, "ul", "lisensi-daftar");
-    for (const k of daftar) {
+    for (const item of daftar) {
       const li = el(dokumen, "li", "lisensi-item");
-      li.appendChild(el(dokumen, "span", "lisensi-nama t-isi", k.nama));
-      li.appendChild(el(dokumen, "span", "lisensi-rinci t-kecil", k.rinci));
+      li.appendChild(el(dokumen, "span", "lisensi-nama t-isi", item.nama));
+      li.appendChild(el(dokumen, "span", "lisensi-rinci t-kecil", item.rinci));
       ul.appendChild(li);
     }
-    badan.appendChild(ul);
-    akar.appendChild(badan);
-    return { akar, fokusan: [tombolTutup, badan] };
+    k.badan.appendChild(ul);
+    return { akar: k.akar, fokusan: [k.tombolTutup, k.badan], idJudul: k.idJudul };
+  }
+
+  // Isi "Cara pakai": daftar bernomor, lalu dua kalimat tetap.
+  function buatIsiCaraPakai(dokumen, tutup) {
+    const k = buatKerangka(dokumen, "cara-pakai-judul", CARA_PAKAI.judul, tutup);
+    const ol = el(dokumen, "ol", "jendela-langkah-daftar");
+    for (const l of CARA_PAKAI.langkah) {
+      const li = el(dokumen, "li", "jendela-langkah");
+      li.appendChild(el(dokumen, "span", "jendela-langkah__judul t-isi-tebal", l.judul));
+      li.appendChild(el(dokumen, "span", "jendela-langkah__isi t-isi", l.isi));
+      ol.appendChild(li);
+    }
+    k.badan.appendChild(ol);
+    CARA_PAKAI.penutup.forEach((teks, i) => k.badan.appendChild(el(dokumen, "p", "jendela-catatan t-isi" + (i === 0 ? "-tebal" : ""), teks)));
+    return { akar: k.akar, fokusan: [k.tombolTutup, k.badan], idJudul: k.idJudul };
+  }
+
+  // Isi "Pengaturan": satu kelompok radio "Kinerja peta". nilai = pilihan sekarang, ubah(nilai) dipanggil saat diganti.
+  // Tombol Selesai di akhir menjadi tab terakhir, jadi trap fokus tetap berputar dengan benar.
+  function buatIsiPengaturan(dokumen, tutup, { nilai = "otomatis", ubah } = {}) {
+    const k = buatKerangka(dokumen, "pengaturan-judul", PENGATURAN.judul, tutup);
+    const grup = el(dokumen, "div", "pengaturan-grup");
+    grup.setAttribute("role", "radiogroup");
+    grup.setAttribute("aria-labelledby", "pengaturan-kelompok");
+    const judulGrup = el(dokumen, "h3", "pengaturan-kelompok t-label", PENGATURAN.kelompok);
+    judulGrup.setAttribute("id", "pengaturan-kelompok");
+    grup.appendChild(judulGrup);
+    const radio = [];
+    for (const o of PENGATURAN.opsi) {
+      const label = el(dokumen, "label", "pengaturan-opsi");
+      const input = el(dokumen, "input", "pengaturan-opsi__radio");
+      input.setAttribute("type", "radio");
+      input.setAttribute("name", "kinerja-peta");
+      input.setAttribute("value", o.nilai);
+      input.checked = o.nilai === nilai;
+      input.addEventListener("change", () => {
+        if (ubah) ubah(o.nilai);
+      });
+      const teks = el(dokumen, "span", "pengaturan-opsi__teks");
+      teks.appendChild(el(dokumen, "span", "pengaturan-opsi__nama t-isi-tebal", o.nama));
+      teks.appendChild(el(dokumen, "span", "pengaturan-opsi__rinci t-kecil", o.rinci));
+      label.appendChild(input);
+      label.appendChild(teks);
+      grup.appendChild(label);
+      radio.push(input);
+    }
+    k.badan.appendChild(grup);
+    k.badan.appendChild(el(dokumen, "p", "jendela-catatan t-kecil", PENGATURAN.catatan));
+    const selesai = el(dokumen, "button", "tombol-sekunder dapat-ditekan t-isi-tebal", PENGATURAN.selesai);
+    selesai.setAttribute("type", "button");
+    selesai.addEventListener("click", tutup);
+    k.badan.appendChild(selesai);
+    return { akar: k.akar, fokusan: [k.tombolTutup, ...radio, selesai], idJudul: k.idJudul, radio };
+  }
+
+  // Isi "Tentang LOKA". ambilVersi: fungsi yang mengembalikan janji berisi teks versi (atau gagal). bukaLisensi: tautan ke
+  // jendela lisensi. Baris versi baru tampil setelah versi diterima.
+  function buatIsiTentang(dokumen, tutup, { ambilVersi, bukaLisensi } = {}) {
+    const k = buatKerangka(dokumen, "tentang-judul", TENTANG.judul, tutup);
+    k.badan.appendChild(el(dokumen, "p", "jendela-catatan t-isi", TENTANG.deskripsi));
+    k.badan.appendChild(el(dokumen, "p", "jendela-catatan t-isi", TENTANG.tim));
+    const versi = el(dokumen, "p", "tentang-versi t-isi", "");
+    versi.hidden = true;
+    k.badan.appendChild(versi);
+    k.badan.appendChild(el(dokumen, "p", "jendela-catatan t-isi", TENTANG.sumber));
+    k.badan.appendChild(el(dokumen, "p", "jendela-catatan t-isi-tebal", TENTANG.penafian));
+    const tautan = el(dokumen, "button", "tombol-sekunder dapat-ditekan t-isi-tebal", TENTANG.lisensi);
+    tautan.setAttribute("type", "button");
+    tautan.addEventListener("click", () => {
+      if (bukaLisensi) bukaLisensi();
+    });
+    k.badan.appendChild(tautan);
+    if (ambilVersi) {
+      Promise.resolve()
+        .then(ambilVersi)
+        .then((v) => {
+          if (!v) return;
+          versi.textContent = "Versi " + v;
+          versi.hidden = false;
+        })
+        .catch(() => {});
+    }
+    return { akar: k.akar, fokusan: [k.tombolTutup, k.badan, tautan], idJudul: k.idJudul };
   }
 
   // Isi sheet Segera (8.9) untuk satu fitur dari DAFTAR_FITUR. Tinggi 240:
@@ -196,6 +328,14 @@
     return { akar, fokusan: [tBatal, tHapus] };
   }
 
+  // Versi aplikasi dari server (package.json). Mengembalikan teks versi, atau null kalau gagal (misalnya offline).
+  function muatVersi(ambil) {
+    return ambil("/api/versi", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => (j && j.versi ? String(j.versi) : null))
+      .catch(() => null);
+  }
+
   // Trap fokus: Tab dan Shift+Tab berputar di dalam daftar elemen.
   function jebakFokus(dokumen, e, daftar) {
     if (e.key !== "Tab" || daftar.length === 0) return;
@@ -243,7 +383,7 @@
   // saatUbah(terbuka) dikabari tiap menu membuka atau menutup.
   // saatBukaSheet() dikabari sebelum sheet lisensi atau Segera dibuka (menutup sheet gunung).
   // saatHapusData() dipanggil saat "Hapus data saya" dipilih (menu sudah tertutup).
-  function pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, sheetSegera, dialogHapus, scrimDialog, segmenFitur = [], daftar = ITEM_UTILITAS, diPc = () => false, saatUbah, saatBukaSheet, saatHapusData }) {
+  function pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, sheetSegera, dialogHapus, scrimDialog, segmenFitur = [], pengaturanKinerja, ambilVersi, daftar = ITEM_UTILITAS, diPc = () => false, saatUbah, saatBukaSheet, saatHapusData }) {
     let fokusMenu = [];
     let tombolItem = []; // tombol item menu yang sedang tampil, untuk penanda aktif
     // Sheet yang sedang terbuka: { wadah, fokusan, asal, melekat }. asal = tombol yang membukanya,
@@ -303,13 +443,24 @@
 
     // Di PC dengan menu terbuka: jendela menempel di samping menu, item "lisensi" ditandai, dan X
     // atau Esc mengembalikan fokus ke item itu. Selain itu: sheet biasa, fokus kembali ke hamburger.
-    function bukaSheetLisensi() {
+    // Satu jalan untuk semua jendela item menu (cara pakai, pengaturan, tentang, lisensi).
+    const JENDELA = {
+      "cara-pakai": (tutup) => buatIsiCaraPakai(dokumen, tutup),
+      pengaturan: (tutup) => buatIsiPengaturan(dokumen, tutup, { nilai: pengaturanKinerja ? pengaturanKinerja.ambil() : "otomatis", ubah: pengaturanKinerja ? pengaturanKinerja.ubah : undefined }),
+      tentang: (tutup) => buatIsiTentang(dokumen, tutup, { ambilVersi, bukaLisensi: () => bukaJendela("lisensi") }),
+      lisensi: (tutup) => buatIsiLisensi(dokumen, DAFTAR_LISENSI, tutup),
+    };
+
+    function bukaJendela(id) {
       const melekat = diPc() && menuTerbuka();
-      const item = melekat ? tombolItem.find((b) => b.getAttribute("data-item") === "lisensi") : null;
-      const isi = buatIsiLisensi(dokumen, DAFTAR_LISENSI, () => tutupSheet(true));
+      const item = melekat ? tombolItem.find((b) => b.getAttribute("data-item") === id) : null;
+      const isi = JENDELA[id](() => tutupSheet(true));
       bukaSheet(sheet, isi, item || tombol, !!item);
+      if (isi.idJudul) sheet.setAttribute("aria-labelledby", isi.idJudul);
       if (item) for (const b of tombolItem) aturAktif(b, b === item);
     }
+
+    const bukaSheetLisensi = () => bukaJendela("lisensi");
 
     function bukaSheetSegera(id, asal) {
       const fitur = DAFTAR_FITUR.find((f) => f.id === id);
@@ -321,9 +472,9 @@
     function pilih(id) {
       // Di PC jendela lisensi membuka tanpa menutup menu (bukaSheetLisensi memutuskan sendiri).
       if (id === "hapus-data") return bukaDialogHapus();
-      if (id === "lisensi" && diPc()) return bukaSheetLisensi();
+      if (JENDELA[id] && diPc()) return bukaJendela(id);
       tutupMenu(false);
-      if (id === "lisensi") bukaSheetLisensi();
+      if (JENDELA[id]) bukaJendela(id);
       else tombol.focus();
     }
 
@@ -409,8 +560,8 @@
       }
     });
 
-    return { bukaMenu, tutupMenu, menuTerbuka, bukaSheetLisensi, bukaSheetSegera, tutupSheet, sheetTerbuka, bukaDialogHapus, tutupDialog, dialogTerbuka: () => dialogAktif !== null };
+    return { bukaMenu, tutupMenu, menuTerbuka, bukaJendela, bukaSheetLisensi, bukaSheetSegera, tutupSheet, sheetTerbuka, bukaDialogHapus, tutupDialog, dialogTerbuka: () => dialogAktif !== null };
   }
 
-  return { DAFTAR_FITUR, ITEM_UTILITAS, DAFTAR_LISENSI, TEKS_HAPUS, buatDaftarUtilitas, buatIsiLisensi, buatIsiSegera, buatIsiHapus, pasang };
+  return { DAFTAR_FITUR, ITEM_UTILITAS, DAFTAR_LISENSI, TEKS_HAPUS, CARA_PAKAI, PENGATURAN, TENTANG, buatDaftarUtilitas, buatIsiLisensi, buatIsiCaraPakai, buatIsiPengaturan, buatIsiTentang, buatIsiSegera, buatIsiHapus, muatVersi, pasang };
 });

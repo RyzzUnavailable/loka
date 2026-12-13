@@ -86,6 +86,12 @@ function buatApp({
     res.json(bacaKonfigurasi());
   });
 
+  // Versi aplikasi untuk jendela "Tentang LOKA": satu sumber, package.json. Tidak memanggil MAGMA.
+  app.get("/api/versi", (req, res) => {
+    res.set("Cache-Control", "no-store");
+    res.json({ versi: String(require("../package.json").version) });
+  });
+
   app.get("/api/status-gunung", sajikan(cacheStatus));
   app.get("/api/gunung", sajikan(cacheGunung));
   app.get("/api/laporan-gunung", sajikan(cacheLaporan));
