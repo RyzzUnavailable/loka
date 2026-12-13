@@ -3,3 +3,4 @@ Dockerfile text eol=lf
 .dockerignore text eol=lf
 fly.toml text eol=lf
 *.sh text eol=lf
+fly.prelive.toml text eol=lf
