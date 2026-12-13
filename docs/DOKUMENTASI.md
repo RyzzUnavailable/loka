@@ -4,7 +4,7 @@
 
 **Lega karena tahu, bukan karena dijamin aman.**
 
-![Versi](https://img.shields.io/badge/versi-2.0.0-6B7A4A?style=flat-square&labelColor=1D2114)
+![Versi](https://img.shields.io/badge/versi-2.0.1-6B7A4A?style=flat-square&labelColor=1D2114)
 ![Tim](https://img.shields.io/badge/tim-Velography-6B7A4A?style=flat-square&labelColor=1D2114)
 ![Lomba](https://img.shields.io/badge/MAGMA_API_Hackathon-2026-6B7A4A?style=flat-square&labelColor=1D2114)
 
@@ -34,7 +34,7 @@ Video demonstrasi: [TAUTAN DIISI SEBELUM KIRIM]
 | Nama | LOKA, webapp (PWA) info bahaya geologi untuk masyarakat |
 | Tim | Velography: Muhammad Rizky Handoko (Ryzz, ketua) dan Lionel Azarya Londongbassi |
 | Aplikasi online | https://loka.lat |
-| Versi yang dikumpulkan | v2.0.0 |
+| Versi yang dikumpulkan | v2.0.1 |
 | Sumber data | MAGMA Indonesia, PVMBG |
 | Status | Bukan kanal peringatan resmi PVMBG |
 

@@ -1,7 +1,7 @@
 # Daftar komponen dan lisensi
 
 Semua komponen runtime berikut open source dengan lisensi yang jelas.
-Versi diambil dari `package-lock.json` (LOKA v2.0.0). Semua paket npm bersumber dari registry npm, `https://www.npmjs.com/package/<nama>`. Kata Siapa tidak menambah komponen baru dan tidak memakai AI di dalam aplikasi.
+Versi diambil dari `package-lock.json` (LOKA v2.0.1). Semua paket npm bersumber dari registry npm, `https://www.npmjs.com/package/<nama>`. Kata Siapa tidak menambah komponen baru dan tidak memakai AI di dalam aplikasi.
 
 ## Dependensi langsung
 
