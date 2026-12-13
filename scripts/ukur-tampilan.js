@@ -23,6 +23,7 @@ const net = require("node:net");
 const os = require("node:os");
 const path = require("node:path");
 const M = require("./lib/ukur-murni");
+const T = require("./lib/ukur-teks");
 
 const ROOT = path.join(__dirname, "..");
 const MAKS_BARIS = 40;
@@ -307,6 +308,171 @@ async function ukurSatu(chrome, port, vp, aksi, inset) {
   }
 }
 
+// ---- Aksi "tooltip": margin tinta teks di dalam kotaknya ----
+// Tiap target: [nama, selektor kotak, selektor teks (kosong = kotak itu sendiri), tahap].
+const TARGET_TEKS = [
+  ["plakat", ".plakat", ".merek", "awal"],
+  ["legenda-label", ".legenda__chip", ".legenda__label", "awal"],
+  ["legenda-chip-romawi-dan-angka", ".legenda__tile", ".legenda__romawi, .legenda__jumlah-tile", "awal"],
+  ["muat-ulang", "#info-muat", ".info-muat__teks", "awal"],
+  ["bar-fitur-mdpl", '.bar-fitur__segmen[data-fitur="mdpl"]', ".t-label", "awal"],
+  ["bar-fitur-kata-siapa", '.bar-fitur__segmen[data-fitur="kata-siapa"]', ".t-label, .t-catatan", "awal"],
+  ["bar-fitur-pijak", '.bar-fitur__segmen[data-fitur="pijak"]', ".t-label, .t-catatan", "awal"],
+  ["judul-gunung-api", ".panel-gunung__kepala", ".panel-gunung__judul, .panel-gunung__jumlah", "daftar"],
+  ["baris-gunung", ".panel-baris", ".panel-baris__nama, .panel-baris__wilayah", "daftar"],
+  ["baris-gunung-tile", ".panel-tile", "", "daftar"],
+  ["tooltip-marker", ".label-nama", "", "detail"],
+  ["sheet-chip-level", ".papan-status__tile", "", "detail"],
+];
+
+const UKUR_TEKS_DI_HALAMAN = (tahap, daftar) => `(async () => {
+  await document.fonts.ready;
+  const daftar = ${JSON.stringify(daftar)}.filter((d) => d[3] === ${JSON.stringify(tahap)});
+  const nyata = (el) => {
+    if (!el || el.hidden || el.closest("[hidden]")) return null;
+    const cs = getComputedStyle(el);
+    if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) return null;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 ? r : null;
+  };
+  const kanvas = document.createElement("canvas").getContext("2d");
+  const hasil = [];
+  daftar.forEach(([nama, kotakSel, teksSel], i) => {
+    const kotakEl = [...document.querySelectorAll(kotakSel)].find((e) => nyata(e));
+    if (!kotakEl) { hasil.push({ nama, hilang: true }); return; }
+    const kr = kotakEl.getBoundingClientRect();
+    const ckotak = getComputedStyle(kotakEl);
+    const teksEls = teksSel ? [...kotakEl.querySelectorAll(teksSel)].filter((e) => nyata(e)) : [kotakEl];
+    const bagian = [];
+    teksEls.forEach((te, j) => {
+      const w = document.createTreeWalker(te, NodeFilter.SHOW_TEXT);
+      let node = null;
+      while ((node = w.nextNode())) if (node.nodeValue.trim()) break;
+      if (!node) return;
+      const rg = document.createRange();
+      rg.selectNodeContents(node);
+      const rr = rg.getClientRects()[0];
+      if (!rr) return;
+      const cs = getComputedStyle(te);
+      let teks = node.nodeValue.trim();
+      if (cs.textTransform === "uppercase") teks = teks.toUpperCase();
+      const acuan = (teks.match(/[A-Z0-9]/g) || ["H"]).join("");
+      kanvas.font = cs.fontStyle + " " + cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+      kanvas.letterSpacing = cs.letterSpacing === "normal" ? "0px" : cs.letterSpacing;
+      const m = kanvas.measureText(acuan);
+      const asc = Math.round(m.fontBoundingBoxAscent), desc = Math.round(m.fontBoundingBoxDescent);
+      te.setAttribute("data-ukur-teks", nama + "-" + j);
+      bagian.push({
+        teks, acuan, teksAtas: rr.top, teksTinggi: rr.height, ascent: asc, descent: desc,
+        kapitalAtas: m.actualBoundingBoxAscent, kapitalBawah: m.actualBoundingBoxDescent,
+        ukuranFont: parseFloat(cs.fontSize), lineHeight: cs.lineHeight, keluarga: cs.fontFamily, bobot: cs.fontWeight,
+        penanda: nama + "-" + j,
+      });
+    });
+    hasil.push({
+      nama, kotakAtas: kr.top, kotakBawah: kr.bottom, kotakTinggi: kr.height, kotakLebar: kr.width,
+      padding: ckotak.paddingTop + " " + ckotak.paddingRight + " " + ckotak.paddingBottom + " " + ckotak.paddingLeft,
+      bagian,
+    });
+  });
+  return hasil;
+})()`;
+
+// Font sebenarnya yang dipakai untuk satu elemen (CDP CSS.getPlatformFontsForNode).
+async function fontDipakai(kirim, penanda) {
+  try {
+    const { root } = await kirim("DOM.getDocument", { depth: 0 });
+    const { nodeId } = await kirim("DOM.querySelector", { nodeId: root.nodeId, selector: '[data-ukur-teks="' + penanda + '"]' });
+    if (!nodeId) return "?";
+    const { fonts } = await kirim("CSS.getPlatformFontsForNode", { nodeId });
+    return fonts.map((f) => f.familyName + (f.isCustomFont ? " (font bawaan aplikasi)" : " (font sistem)")).join(", ") || "?";
+  } catch (e) { return "gagal: " + e.message; }
+}
+
+async function ukurTeksSatu(chrome, port, vp, dsf) {
+  const { targetId } = await chrome.kirim("Target.createTarget", { url: "about:blank" });
+  const { sessionId } = await chrome.kirim("Target.attachToTarget", { targetId, flatten: true });
+  const kirim = (m, p) => chrome.kirim(m, p, sessionId);
+  const evalJs = async (ekspresi) => {
+    const r = await kirim("Runtime.evaluate", { expression: ekspresi, returnByValue: true, awaitPromise: true });
+    if (r.exceptionDetails) throw new Error("galat di halaman: " + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+    return r.result.value;
+  };
+  const klik = (sel) => evalJs("(() => { const e = [...document.querySelectorAll(" + JSON.stringify(sel) + ")].find((x) => !x.hidden && !x.closest('[hidden]') && x.getBoundingClientRect().width > 0); if (!e) return false; e.click(); return true; })()");
+  try {
+    await kirim("Page.enable");
+    await kirim("DOM.enable");
+    await kirim("CSS.enable");
+    await kirim("Emulation.setDeviceMetricsOverride", { width: vp.w, height: vp.h, deviceScaleFactor: dsf, mobile: vp.w < 700 });
+    await kirim("Page.navigate", { url: "http://127.0.0.1:" + port + "/" });
+    let siap = false;
+    for (let i = 0; i < 100 && !siap; i++) {
+      await tidur(150);
+      try { siap = await evalJs("document.readyState === 'complete' && !!document.getElementById('legenda') && !document.getElementById('legenda').hidden"); } catch { /* belum siap */ }
+    }
+    await tidur(500);
+    const semua = [];
+    const catatan = [];
+    if (!siap) catatan.push("data gunung belum tampil dalam 15 detik");
+    const ambil = async (tahap) => {
+      const baris = await evalJs(UKUR_TEKS_DI_HALAMAN(tahap, TARGET_TEKS));
+      for (const b of baris) {
+        if (b.hilang) { semua.push({ nama: b.nama, hilang: true }); continue; }
+        const hitung = b.bagian.map((p) => ({ teksAtas: p.teksAtas, ascent: p.ascent, kapitalAtas: p.kapitalAtas, kapitalBawah: p.kapitalBawah }));
+        const m = T.gabungTinta(b.kotakAtas, b.kotakBawah, hitung);
+        const pertama = b.bagian[0];
+        b.font = pertama ? await fontDipakai(kirim, pertama.penanda) : "?";
+        b.margin = m;
+        semua.push(b);
+      }
+    };
+    await ambil("awal");
+    if (await klik("#cari-hp-buka")) await tidur(800);
+    await ambil("daftar");
+    const bukaBaris = (await klik("#cari-hp-daftar [role=option]")) || (await klik(".panel-baris"));
+    if (bukaBaris) await tidur(1000); else catatan.push("tidak ada baris gunung untuk dibuka");
+    await ambil("detail");
+    return { semua, catatan };
+  } finally {
+    try { await chrome.kirim("Target.closeTarget", { targetId }); } catch { /* abaikan */ }
+  }
+}
+
+const DSF_TEKS = [1, 2, 1.25];
+const VIEWPORT_TEKS = [{ w: 390, h: 844 }, { w: 1044, h: 542 }];
+
+async function jalankanUkurTeks(chrome, port, rinci) {
+  let kode = 0;
+  const f = (n) => (Math.round(n * 100) / 100).toFixed(2);
+  const fontLapor = new Map();
+  const tabel = [];
+  for (const vp of VIEWPORT_TEKS) {
+    for (const dsf of DSF_TEKS) {
+      const label = vp.w + "x" + vp.h + " dsf" + dsf;
+      let r;
+      try { r = await ukurTeksSatu(chrome, port, vp, dsf); } catch (e) { console.log(label + ": GAGAL UKUR, " + e.message); kode = 2; continue; }
+      let terburuk = 0;
+      for (const c of r.catatan) console.log(label + " catatan: " + c);
+      for (const b of r.semua) {
+        if (b.hilang) { if (rinci) console.log(label + " " + b.nama + ": tidak tampil"); continue; }
+        if (!b.margin) continue;
+        terburuk = Math.max(terburuk, b.margin.selisih);
+        const salah = !T.seimbang(b.margin);
+        if (salah) kode = kode || 1;
+        const fontCatat = b.font + " | " + (b.bagian[0] ? b.bagian[0].keluarga : "");
+        fontLapor.set(b.nama, fontCatat);
+        if (rinci || salah) {
+          console.log(label + " " + b.nama + ": kotak " + f(b.kotakLebar) + "x" + f(b.kotakTinggi) + " padding " + b.padding + " lh " + (b.bagian[0] && b.bagian[0].lineHeight) + " atas " + f(b.margin.atas) + " bawah " + f(b.margin.bawah) + " selisih " + f(b.margin.selisih) + (salah ? " <<<" : "") + " teks \"" + (b.bagian[0] && b.bagian[0].teks) + "\"");
+        }
+        tabel.push({ label, nama: b.nama, atas: b.margin.atas, bawah: b.margin.bawah, selisih: b.margin.selisih });
+      }
+      console.log(label + ": selisih terburuk " + f(terburuk) + " px " + (terburuk <= T.BATAS_SELISIH_PX ? "OK" : "MASALAH"));
+    }
+  }
+  for (const [nama, ft] of fontLapor) console.log("font " + nama + ": " + ft);
+  return kode;
+}
+
 // ---- Utama ----
 async function utama() {
   let opsi;
@@ -326,6 +492,11 @@ async function utama() {
   try {
     server = await nyalakanServer();
     chrome = await nyalakanChrome();
+    if (opsi.aksi === "tooltip") {
+      kode = await jalankanUkurTeks(chrome, server.port, opsi.rinci);
+      opsi.viewports = [];
+      opsi.rinci = false;
+    }
     for (const vp of opsi.viewports) {
       const label = vp.w + "x" + vp.h + " " + opsi.aksi;
       let r;

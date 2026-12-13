@@ -110,6 +110,9 @@
 
   /* Tipografi */
   --font-teks: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Koreksi tengah optis teks (em, positif = teks naik). Dipakai lewat padding-bottom = 2 x token pada kotak flex
+     yang teksnya turun 2 px dari tengah (ukur: node scripts/ukur-tampilan.js --aksi tooltip). Hanya didefinisikan di sini. */
+  --koreksi-teks-vertikal: 0.0417em;
   --bobot-biasa: 400;  --bobot-tebal: 600;  --bobot-pekat: 800;
 }
 @media (min-width: 768px) {
