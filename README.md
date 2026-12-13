@@ -16,7 +16,7 @@ Info bahaya geologi untuk masyarakat, memakai data **MAGMA Indonesia (PVMBG)**.
 
 **Tim Velography** | MAGMA API Hackathon 2026 | Geological Disaster Resilience
 
-[Aplikasi online](#tautan) | [Video demo](#tautan) | [Dokumentasi](#daftar-isi) | [Cara pakai](#cara-pakai-singkat)
+[Aplikasi online](#tautan) | [Video demo](#tautan) | [Dokumentasi](docs/DOKUMENTASI.md) | [Cara pakai](#cara-pakai-singkat)
 
 </div>
 
@@ -37,6 +37,7 @@ Info bahaya geologi untuk masyarakat, memakai data **MAGMA Indonesia (PVMBG)**.
 | | |
 | --- | --- |
 | 🌐 **Aplikasi online** | https://loka.lat/ (HTTPS) |
+| 📘 **Dokumentasi tertulis** | [docs/DOKUMENTASI.md](docs/DOKUMENTASI.md) |
 | 💻 **Kode sumber** | https://github.com/RyzzUnavailable/loka |
 | 🎬 **Video demo** | 🚧 Menyusul |
 | 👥 **Tim** | Muhammad Rizky Handoko (ketua) dan Lionel Azarya Londongbassi, D3 Survei dan Pemetaan, Politeknik Sinar Mas Berau Coal |
