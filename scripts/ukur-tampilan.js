@@ -7,7 +7,7 @@
 //   node scripts/ukur-tampilan.js --rinci                 (semua angka dalam JSON)
 //   node scripts/ukur-tampilan.js --kontras "#414833,#fff" (rasio WCAG dua warna, tanpa Chrome)
 //
-// Aksi: kata-siapa, kata-siapa-awal-pc (keadaan awal dengan mouse), kata-siapa-hasil, kata-siapa-pc, kata-siapa-level, kata-siapa-nama, kata-siapa-elevasi, kata-siapa-provinsi, kata-siapa-terdekat, kata-siapa-terdekat-pc (titik manual palsu), default, krb-nyala, sheet-detail, menu-terbuka, legenda-terbuka, cari-hp-terbuka, panel-pc, panel-tablet,
+// Aksi: segera-pijak, kata-siapa-menu, kata-siapa, kata-siapa-awal-pc (keadaan awal dengan mouse), kata-siapa-hasil, kata-siapa-pc, kata-siapa-level, kata-siapa-nama, kata-siapa-elevasi, kata-siapa-provinsi, kata-siapa-terdekat, kata-siapa-terdekat-pc (titik manual palsu), default, krb-nyala, sheet-detail, menu-terbuka, legenda-terbuka, cari-hp-terbuka, panel-pc, panel-tablet,
 // legenda-pc dan legenda-pc-panel (mouse; legenda dibuka saat kartu gunung ciut atau terbuka, mencetak irisannya)
 // (panel-pc dan panel-tablet membuka panel gunung dan mencetak tabel letak kolom cari, judul, jumlah, grup, tile,
 // scrollbar, dan margin tinta judul/jumlah. panel-pc memakai mouse, panel-tablet memakai sentuh.)
@@ -95,6 +95,8 @@ const UKUR_DI_HALAMAN = `(() => {
         ketuk.push({ el: nama(k), w: Math.round(kt.w * 100) / 100, h: Math.round(kt.h * 100) / 100 });
       }
       const ox = getComputedStyle(k).overflowX;
+      // Tab judul Kata Siapa punya lengkung kaki 8 di luar kotaknya (::before/::after, R9): bukan teks yang meluber.
+      if (k.id === "kata-siapa-judul") continue;
       if (k.scrollWidth > k.clientWidth + 1 && k.clientWidth > 1 && !k.querySelector("[inert]") && ox !== "auto" && ox !== "scroll" && !k.classList.contains("sheet-isi") && getComputedStyle(k).textOverflow !== "ellipsis" && k.textContent.trim() && !k.closest("svg")) {
         luber.push({ el: nama(k), scroll: k.scrollWidth, klien: k.clientWidth });
       }
@@ -344,6 +346,15 @@ async function jalankanAksi(evalJs, aksi) {
     if (!(await klik("#krb-tombol"))) return "layer KRB tidak tersedia (alamat WMS belum ada di konfigurasi), aksi dilewati";
     await tidur(900);
   } else if (aksi === "menu-terbuka") {
+    if (!(await klik("#tombol-menu"))) return "tombol menu tidak ada, aksi dilewati";
+    await tidur(600);
+  } else if (aksi === "segera-pijak") {
+    if (!(await klik('.bar-fitur__segmen[data-fitur="pijak"]'))) return "segmen Pijak tidak ada, aksi dilewati";
+    await tidur(700);
+  } else if (aksi === "kata-siapa-menu") {
+    // R9: menu dibuka saat Kata Siapa terbuka. Keduanya harus tetap ada.
+    if (!(await klik('.bar-fitur__segmen[data-fitur="kata-siapa"]'))) return "segmen Kata Siapa tidak ada, aksi dilewati";
+    await tidur(700);
     if (!(await klik("#tombol-menu"))) return "tombol menu tidak ada, aksi dilewati";
     await tidur(600);
   } else if (aksi === "legenda-terbuka") {
