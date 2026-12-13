@@ -166,3 +166,10 @@ test("U16-E: jendela legenda KRB memakai kerangka jendela menu dan memuat teks w
   assert.match(menuJs, /function bukaIsi\(buatIsi, asal\)[\s\S]*?bukaSheet\(sheet, isi, asal, false\)/, "modal, scrim, fokus kembali ke asal; sheet gunung ditutup lewat saatBukaSheet");
   assert.equal(typeof Menu.buatIsiLegendaKrb, "function");
 });
+
+test("R19: header tidak disembunyikan saat kolom tanya fokus atau keyboard terbuka", () => {
+  const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "public", "style.css"), "utf8");
+  assert.doesNotMatch(css, /ada-keyboard[^{]*\.plakat/);
+  assert.match(css, /:not\(:has\(\.kabar-kolom:focus\)\) \.plakat \{\s*visibility: hidden/);
+  assert.match(css, /\.plakat \{\s*transform: translateY\(var\(--geser-atas, 0px\)\)/);
+});

@@ -144,6 +144,8 @@
       const tumpang = window.KataSiapa.tumpangKeyboard(areaPeta.getBoundingClientRect().bottom, window.visualViewport);
       areaPeta.style.setProperty("--tumpang-keyboard", tumpang + "px");
       areaPeta.classList.toggle("ada-keyboard", tumpang > 0);
+      const vv = window.visualViewport;
+      areaPeta.style.setProperty("--geser-atas", ((vv.scale || 1) > 1.01 ? 0 : Math.max(0, Math.round(vv.offsetTop))) + "px");
     };
     window.visualViewport.addEventListener("resize", aturKeyboard);
     window.visualViewport.addEventListener("scroll", aturKeyboard);
