@@ -7,7 +7,7 @@
 //   node scripts/ukur-tampilan.js --rinci                 (semua angka dalam JSON)
 //   node scripts/ukur-tampilan.js --kontras "#414833,#fff" (rasio WCAG dua warna, tanpa Chrome)
 //
-// Aksi: segera-pijak, kata-siapa-menu, kata-siapa, kata-siapa-awal-pc (keadaan awal dengan mouse), kata-siapa-hasil, kata-siapa-pc, kata-siapa-level, kata-siapa-nama, kata-siapa-elevasi, kata-siapa-provinsi, kata-siapa-terdekat, kata-siapa-terdekat-pc (titik manual palsu), kata-siapa-banding, -terendah, -pulau, -jumlah, -waktu, -takdikenal, -contoh, default, krb-nyala, sheet-detail, menu-terbuka, legenda-terbuka, cari-hp-terbuka, panel-pc, panel-tablet,
+// Aksi: pijak, pijak-kata-siapa, segera-pijak, kata-siapa-menu, kata-siapa, kata-siapa-awal-pc (keadaan awal dengan mouse), kata-siapa-hasil, kata-siapa-pc, kata-siapa-level, kata-siapa-nama, kata-siapa-elevasi, kata-siapa-provinsi, kata-siapa-terdekat, kata-siapa-terdekat-pc (titik manual palsu), kata-siapa-banding, -terendah, -pulau, -jumlah, -waktu, -takdikenal, -contoh, default, krb-nyala, sheet-detail, menu-terbuka, legenda-terbuka, cari-hp-terbuka, panel-pc, panel-tablet,
 // legenda-pc dan legenda-pc-panel (mouse; legenda dibuka saat kartu gunung ciut atau terbuka, mencetak irisannya)
 // (panel-pc dan panel-tablet membuka panel gunung dan mencetak tabel letak kolom cari, judul, jumlah, grup, tile,
 // scrollbar, dan margin tinta judul/jumlah. panel-pc memakai mouse, panel-tablet memakai sentuh.)
@@ -447,6 +447,17 @@ async function jalankanAksi(evalJs, aksi) {
           return hasil;
         })(),
         saran: (() => { const w = sheet.querySelector('.kabar-saran'); if (getComputedStyle(w).display === 'none') return 'disembunyikan'; const s = sheet.getBoundingClientRect(); const t = [...w.children].map((b) => b.getBoundingClientRect()); return { baris: new Set(t.map((b) => Math.round(b.top))).size, meluberMendatar: w.scrollWidth > w.clientWidth, terpotong: t.filter((b) => b.left < s.left || b.right > s.right + 0.5 || b.bottom > s.bottom + 0.5).length }; })(),
+        // R12: penanda yang tersisa di peta, gaya tombol hapus, ukuran kartu ringkasan, keadaan Kirim.
+        r12: (() => {
+          const hapus = sheet.querySelector('.kabar-hapus'), kirim = sheet.querySelector('.kabar-kirim');
+          return {
+            penanda: document.querySelectorAll('.leaflet-marker-icon.marker-gunung, .leaflet-marker-icon.klaster').length,
+            penandaSemua: document.querySelectorAll('.leaflet-marker-icon').length,
+            hapus: hapus ? [getComputedStyle(hapus).color, getComputedStyle(hapus).borderTopColor, Math.round(hapus.getBoundingClientRect().height)] : null,
+            kartu: kartu ? { w: Math.round(kartu.getBoundingClientRect().width), h: Math.round(kartu.getBoundingClientRect().height), tombol: Math.round(kartu.querySelector('.kabar-kartu__peta').getBoundingClientRect().height), luber: kartu.scrollWidth > kartu.clientWidth } : null,
+            kirim: [kirim.getAttribute('data-kosong'), getComputedStyle(kirim.querySelector('svg')).opacity],
+          };
+        })(),
         alamat: location.pathname,
         lebarDokumen: document.documentElement.scrollWidth, tinggiDokumen: document.documentElement.scrollHeight, tinggiJendela: innerHeight,
         sheetMenimpaStrip: (() => { const a = sheet.getBoundingClientRect(), b = q('.strip').getBoundingClientRect(); return a.bottom > b.top; })(),
@@ -454,6 +465,18 @@ async function jalankanAksi(evalJs, aksi) {
         tertutupSheet: ['.plakat', '#cari-hp-buka'].map((s) => { const b = q(s).getBoundingClientRect(); return sheet.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)); }),
         sheetMenimpaPlakat: (() => { const a = sheet.getBoundingClientRect(), b = q('.plakat').getBoundingClientRect(); return a.top < b.bottom; })(),
       };
+    })()`));
+  } else if (aksi === "pijak" || aksi === "pijak-kata-siapa") {
+    // R12 A: letak judul dan subteks tombol Pijak (bar fitur, atau pil di kapsul Kata Siapa).
+    if (aksi === "pijak-kata-siapa") {
+      if (!(await klik('.bar-fitur__segmen[data-fitur="kata-siapa"]'))) return "segmen Kata Siapa tidak ada, aksi dilewati";
+      await tidur(900);
+    }
+    return "PIJAK " + JSON.stringify(await evalJs(`(() => {
+      const b = document.querySelector(${JSON.stringify(aksi === "pijak" ? '.bar-fitur__segmen[data-fitur="pijak"]' : ".kabar-pil--pijak")});
+      const k = b.getBoundingClientRect();
+      const teks = [...b.children].map((e) => { const r = e.getBoundingClientRect(), g = getComputedStyle(e); return { atas: r.top - k.top, bawah: k.bottom - r.bottom, t: r.height, ukuran: g.fontSize, baris: g.lineHeight, bobot: g.fontWeight }; });
+      return { tombol: [k.width, k.height], radius: getComputedStyle(b).borderTopLeftRadius, teks, jarakBaris: teks[1].atas - (teks[0].atas + teks[0].t), luber: b.scrollWidth > b.clientWidth };
     })()`));
   } else if (aksi === "sheet-detail") {
     await klik("#cari-hp-buka");
