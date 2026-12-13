@@ -15,6 +15,7 @@ const bersih = CSS.replace(/\/\*[\s\S]*?\*\//g, "");
 // Tabel 4.3 (basis 360): [ukuran, line-height, bobot, letter-spacing]
 const TABEL_43 = {
   "t-tampilan": [32, 40, 800, "-0.02em"],
+  "t-halaman": [32, 40, 800, "-0.02em"], // U9: judul detail, tetap 32/40 di semua lebar (tidak ada di tabel 4.4)
   "t-judul": [24, 32, 800, "-0.015em"],
   "t-subjudul": [18, 24, 800, "-0.005em"],
   "t-isi": [16, 24, 400, "0"],
@@ -176,12 +177,11 @@ test("tipografi: elemen memakai kelas .t-* dan style.css tidak lagi mengatur uku
   // Judul sheet: ringkas 24/32 (8.8), penuh 32/40 (4.3). Tile papan status: angka besar 24/32.
   const sheet = bacaPublik("sheet.js");
   assert.match(sheet, /buatJudul\(dokumen, g, "t-judul"\)/);
-  assert.match(sheet, /buatJudul\(dokumen, g, "t-tampilan"\)/);
-  // Detail di panel PC (21.2): judul t-judul 24/32 (t-tampilan terlalu besar untuk kartu 400), subjudul t-kecil.
-  assert.match(sheet, /buatJudul\(dokumen, g, "t-judul", ID_JUDUL_PANEL\)/);
-  assert.doesNotMatch(sheet, /buatJudul\(dokumen, g, "t-tampilan", ID_JUDUL_PANEL\)/);
-  assert.match(sheet, /buatWilayah\(dokumen, g, kelasTeks = "t-catatan"\)/);
-  assert.match(sheet, /buatWilayah\(dokumen, g, diPanel \? "t-kecil" : "t-catatan"\)/);
+  // Detail penuh (U9): judul t-halaman 32/40 di HP dan di panel PC (id judul beda), subjudul t-kecil di keduanya.
+  assert.match(sheet, /buatJudul\(dokumen, g, "t-halaman", diPanel \? ID_JUDUL_PANEL : ID_JUDUL\)/);
+  assert.doesNotMatch(sheet, /buatJudul\(dokumen, g, "t-tampilan"/);
+  assert.match(sheet, /buatWilayah\(dokumen, g, kelasTeks = "t-catatan", opsi\)/);
+  assert.match(sheet, /buatWilayah\(dokumen, g, "t-kecil", \{ tanpaKetinggian: true \}\)/);
   assert.match(sheet, /"papan-status__tile papan-status__tile--" \+ g\.level \+ " t-angka-besar"/);
 });
 

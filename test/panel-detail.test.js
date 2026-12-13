@@ -149,12 +149,14 @@ test("kembali: Detail PC tidak punya tombol tutup kedua; tanpa Detail kembali ti
   assert.deepEqual(p.kembaliDipanggil, ["A1"]);
 });
 
-test("Detail PC: judul memakai t-judul (bukan t-tampilan), subjudul t-kecil", () => {
+test("Detail PC: judul memakai t-halaman 32/40 (bukan t-judul atau t-tampilan), subjudul t-kecil tanpa ketinggian", () => {
   const p = buatPanelDetail();
   p.panel.tampilkanDetail(DATA[0]);
   const judul = p.wadahDetail.cariTag("h2")[0];
-  assert.ok(judul.className.split(" ").includes("t-judul"));
+  assert.ok(judul.className.split(" ").includes("t-halaman"));
+  assert.ok(!judul.className.split(" ").includes("t-judul"));
   assert.ok(!judul.className.split(" ").includes("t-tampilan"));
+  assert.equal(p.wadahDetail.cariKelas("sheet-gunung__ketinggian").length, 0, "ketinggian hanya di baris DATA");
   const wilayah = p.wadahDetail.cariKelas("sheet-gunung__wilayah")[0];
   assert.ok(wilayah.className.split(" ").includes("t-kecil"));
 });

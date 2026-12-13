@@ -107,7 +107,7 @@ test("berhasil: angka jarak dan catatan, tanpa tombol", () => {
   geolokasi.berhasil();
   const km = Jarak.hitungJarakKm(PENGGUNA.latitude, PENGGUNA.longitude, GUNUNG.lat, GUNUNG.lon);
   assert.equal(b.dl.cariKelas("jarak__angka")[0].textContent, Jarak.teksJarak(km));
-  assert.match(b.teks(), /^\d+(,\d)? km|^\d+ m/);
+  assert.match(b.dl.cariKelas("jarak__angka")[0].textContent, /^\d+(,\d)? km|^\d+ m/);
   assert.equal(b.dl.cariKelas("jarak__catatan")[0].textContent, "Jarak garis lurus dari titik lokasimu ke titik gunung. Bukan tingkat bahaya.");
   assert.deepEqual(b.dl.cariTag("button").map((x) => x.textContent), ["Pilih titik manual"], "hanya Pilih titik manual, tanpa Lihat jarak");
   assert.equal(b.status.atribut.role, "status");

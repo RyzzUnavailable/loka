@@ -4,6 +4,7 @@
    Basis 360. Lebar 390 sama dengan 360. */
 
 .t-tampilan,
+.t-halaman,
 .t-judul,
 .t-subjudul,
 .t-isi,
@@ -22,6 +23,15 @@
 
 /* 32/40, 800 */
 .t-tampilan {
+  font-size: 2rem;
+  line-height: 2.5rem;
+  font-weight: var(--bobot-pekat);
+  letter-spacing: -0.02em;
+}
+
+/* 32/40, 800, tetap di semua lebar. Judul halaman detail gunung (HP 320 sampai PC): tidak ikut
+   turun ke 28/32 di 320 dan tidak ikut naik ke 40/48 di 768+ seperti .t-tampilan. */
+.t-halaman {
   font-size: 2rem;
   line-height: 2.5rem;
   font-weight: var(--bobot-pekat);

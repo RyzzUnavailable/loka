@@ -24,6 +24,7 @@
   // Swipe ke bawah minimal 48px (satu target sentuh) dan lebih tegak daripada mendatar.
   const AMBANG_GESER = 48;
   const LAMA_TOAST_MS = 4000; // 8.15: tampil 4 detik
+  const BATAS_TUMPUK = 20; // nilai baris DATA lebih panjang dari ini ditumpuk di bawah label (Waktu data dan Sumber 22 tiga baris di 320)
   const BATAS_LAMA_MS = 6 * 60 * 60 * 1000; // 8.19: data lama kalau lebih dari 6 jam
 
   // Ikon 24, stroke 2, ujung bulat (sama dengan ikon plakat dan zoom).
@@ -195,9 +196,11 @@
   }
 
   // Baris wilayah. Ketinggian dibungkus supaya "· 1.639 mdpl" tidak terpecah saat baris turun.
-  function buatWilayah(dokumen, g, kelasTeks = "t-catatan") {
+  // opsi.tanpaKetinggian: detail penuh (sudah punya baris Ketinggian di DATA) hanya menulis wilayah.
+  function buatWilayah(dokumen, g, kelasTeks = "t-catatan", opsi) {
     const p = el(dokumen, "p", "sheet-gunung__wilayah " + kelasTeks, teksWilayah(g));
-    if (g.elevasi !== null && g.elevasi !== undefined) {
+    const tanpa = Boolean(opsi && opsi.tanpaKetinggian);
+    if (!tanpa && g.elevasi !== null && g.elevasi !== undefined) {
       p.appendChild(el(dokumen, "span", "sheet-gunung__ketinggian", " · " + Gunung.teksElevasi(g.elevasi)));
     }
     return p;
@@ -318,9 +321,12 @@
     return { akar, judul, memuat: true };
   }
 
-  // Satu baris data (8.12) di dalam <dl>: label kiri, nilai kanan.
+  // Satu baris data (8.12) di dalam <dl>: label kiri (kolom lebar tetap), nilai kanan, rata atas.
+  // Nilai lebih panjang dari BATAS_TUMPUK karakter akan lebih dari 2 baris di 320: baris itu
+  // menumpuk label di atas nilai (nilai selebar penuh, rata kiri).
   function barisData(dokumen, dl, label, nilai) {
-    const baris = el(dokumen, "div", "baris-data__baris");
+    const tumpuk = String(nilai).length > BATAS_TUMPUK;
+    const baris = el(dokumen, "div", "baris-data__baris" + (tumpuk ? " baris-data__baris--tumpuk" : ""));
     baris.appendChild(el(dokumen, "dt", "baris-data__label t-kecil", label));
     baris.appendChild(el(dokumen, "dd", "baris-data__nilai t-isi-tebal", nilai));
     dl.appendChild(baris);
@@ -339,7 +345,6 @@
     const akar = el(dokumen, "div", "sheet-gunung__isi sheet-gunung__isi--penuh");
 
     const kepala = el(dokumen, "div", "sheet-gunung__kepala");
-    let judul;
     if (diPanel) {
       const kembali = el(dokumen, "button", "panel-kembali dapat-ditekan");
       kembali.setAttribute("type", "button");
@@ -350,14 +355,14 @@
       kembali.appendChild(el(dokumen, "span", "t-isi-tebal", "Daftar"));
       kembali.addEventListener("click", aksi.kembali);
       kepala.appendChild(kembali);
-      judul = buatJudul(dokumen, g, "t-judul", ID_JUDUL_PANEL);
     } else {
       const ciutkan = tombolIkon(dokumen, "ciutkan", "Ciutkan detail");
       ciutkan.addEventListener("click", aksi.ciutkan);
       kepala.appendChild(ciutkan);
-      judul = buatJudul(dokumen, g, "t-tampilan");
-      kepala.appendChild(judul);
     }
+    // Judul halaman 32/40 (t-halaman) di HP dan PC. Di HP judul turun ke bawah baris tombol: di antara
+    // dua tombol 48 hanya tersisa 136 sampai 184, kata terpanjang ("Sangeangapi") 199 di 32.
+    const judul = buatJudul(dokumen, g, "t-halaman", diPanel ? ID_JUDUL_PANEL : ID_JUDUL);
     if (diPanel) {
       const bagikanIkon = tombolIkon(dokumen, "bagikan", "Bagikan status " + g.nama, true);
       bagikanIkon.setAttribute("data-tip", "Bagikan");
@@ -369,8 +374,8 @@
       kepala.appendChild(tutup);
     }
     akar.appendChild(kepala);
-    if (diPanel) akar.appendChild(judul);
-    akar.appendChild(buatWilayah(dokumen, g, diPanel ? "t-kecil" : "t-catatan"));
+    akar.appendChild(judul);
+    akar.appendChild(buatWilayah(dokumen, g, "t-kecil", { tanpaKetinggian: true }));
     akar.appendChild(buatPapanStatus(dokumen, g, konteks.waktuWib));
 
     const gulir = el(dokumen, "div", "sheet-gunung__gulir");
@@ -767,6 +772,7 @@
     PENAFIAN,
     LANGKAH,
     AMBANG_GESER,
+    BATAS_TUMPUK,
     LAMA_TOAST_MS,
     teksWilayah,
     teksSubjudul,

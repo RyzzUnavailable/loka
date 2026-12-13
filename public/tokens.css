@@ -83,6 +83,7 @@
 
   /* Ukuran panel */
   --lebar-plakat: 144px;  /* plakat atas: hamburger 48 + pembatas 4 + LOKA, tinta simetris */
+  --lebar-label-data: 112px;  /* kolom label baris DATA, tetap supaya semua baris sejajar */
   --lebar-panel: 400px;  --lebar-panel-2-kolom: 800px;  --lebar-panel-landscape: 320px;
 
   /* Tipografi */

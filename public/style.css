@@ -1544,6 +1544,11 @@ body {
 
 .sheet-gunung__lapis--penuh .sheet-gunung__kepala {
   align-items: center;
+  justify-content: space-between;
+  touch-action: none;
+}
+
+.sheet-gunung__lapis--penuh .sheet-gunung__judul {
   touch-action: none;
 }
 
@@ -1652,6 +1657,29 @@ body {
 
 .sheet-gunung__ketinggian {
   white-space: nowrap;
+}
+
+/* Detail penuh (HP dan panel PC): judul di bawah baris tombol, paling banyak dua baris (nama
+   utuh tetap ada di teks heading). Subjudul hanya wilayah, paling banyak dua baris; nilai penuh
+   ada di bagian DATA. Jarak 8 di antara baris tombol, judul, dan subjudul. */
+.sheet-gunung__isi--penuh > .sheet-gunung__judul {
+  flex: none;
+  margin-top: var(--jarak-8);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  text-wrap: pretty;
+}
+
+.sheet-gunung__isi--penuh > .sheet-gunung__wilayah {
+  margin-top: var(--jarak-8);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 /* Papan status (8.14): 64 tinggi, padding 8, sudut 8 (24 - 16), latar zaitun-100 (bukan
@@ -1804,10 +1832,10 @@ body {
 }
 
 .baris-data__baris {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--jarak-16);
+  display: grid;
+  grid-template-columns: var(--lebar-label-data) minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--jarak-16);
   min-height: var(--jarak-48);
   padding: var(--jarak-8) 0;
   border-bottom: 1px solid var(--warna-garis-halus);
@@ -1817,8 +1845,8 @@ body {
   border-bottom: 0;
 }
 
+/* Label rata atas dalam kolom lebar tetap (--lebar-label-data), jadi semua baris sejajar. */
 .baris-data__label {
-  flex: none;
   color: var(--warna-teks-redup);
 }
 
@@ -1827,19 +1855,35 @@ body {
   margin: 0;
   color: var(--warna-teks-utama);
   text-align: right;
+  text-wrap: balance;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
-/* Baris "Jarak dari lokasimu": hanya angka dan catatan, netral (tanpa warna level). Tombol 48. */
-.jarak__nilai {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+/* Nilai panjang (lebih dari 2 baris di 320): label di atas, nilai selebar penuh rata kiri. */
+.baris-data__baris--tumpuk {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.baris-data__baris--tumpuk .baris-data__nilai {
+  text-align: left;
+  text-wrap: pretty;
+}
+
+/* Baris "Jarak dari lokasimu": komponen baris DATA yang sama (label kiri, angka dan asal kanan), netral
+   (tanpa warna level). Di bawahnya, selebar penuh dan rata kiri: catatan, pesan, tombol 48. */
+.jarak__bawah {
+  grid-column: 1 / -1;
+  margin: 0;
+  text-align: left;
 }
 
 .jarak__status {
   margin: 0;
+}
+
+.jarak__status:empty {
+  display: none;
 }
 
 .jarak__status:focus-visible {
@@ -1868,11 +1912,15 @@ body {
   color: var(--warna-teks-redup);
 }
 
+/* Dua tombol sama lebar dalam satu baris, satu tombol selebar penuh. */
 .jarak__aksi {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--jarak-8);
+}
+
+.jarak__aksi--satu {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .jarak__aksi:not(:empty) {
@@ -1880,9 +1928,11 @@ body {
 }
 
 .jarak__tombol {
-  flex: none;
-  padding: 0 var(--jarak-16);
+  min-width: 0;
+  padding: 0 var(--jarak-8);
+  text-wrap: balance;
 }
+
 
 /* Label nama di atas marker terpilih (8.10): tinggi 32 (8 + 16 + 8), sudut 8, padding x 8,
    zaitun-50 di zaitun-900, ujung segitiga 8x8 tepat di atas puncak (puncak terpilih di y 8 kotak
@@ -2226,6 +2276,12 @@ body {
   .sheet-gunung__lapis,
   .ada-pita .sheet-gunung__lapis {
     bottom: var(--jarak-tepi);
+  }
+
+  /* Judul 32/40 di bawah baris tombol (U9) menambah tinggi. Wilayah sudah ada di DATA, jadi subjudul
+     disembunyikan dari sini (di 607 ke bawah sudah begitu) supaya baris aksi tetap terlihat di 320x640. */
+  .sheet-gunung__lapis--penuh .sheet-gunung__wilayah {
+    display: none;
   }
 }
 
@@ -3286,4 +3342,12 @@ body {
   flex: none;
   padding: 0 var(--jarak-16);
   white-space: nowrap;
+}
+
+/* Tombol bagian Jarak (U9): pasangan dengan teks panjang ("Coba lagi" dan "Pilih titik di peta") jadi satu kolom di HP,
+   karena "Pilih titik di peta" tidak muat satu baris di tombol setengah lebar. Dua tombol 48, bukan satu tombol dua baris. */
+@media (max-width: 767.98px) {
+  .jarak__aksi--panjang {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

@@ -106,7 +106,7 @@ test("penuh: judul 32/40, papan status, DATA dalam <dl> 5 baris, Bagikan sekunde
   const dokumen = buatDokumenPalsu();
   const { akar, judul } = Sheet.buatIsiPenuh(dokumen, gunungUji({ level: 2 }), { waktuWib: WAKTU }, aksiKosong);
 
-  assert.ok(punyaKelas(judul, "t-tampilan"));
+  assert.ok(punyaKelas(judul, "t-halaman"));
   assert.equal(judul.getAttribute("id"), "sheet-judul");
   assert.equal(judul.getAttribute("tabindex"), "-1");
   assert.equal(tombolAksi(akar, "ciutkan").getAttribute("aria-label"), "Ciutkan detail");

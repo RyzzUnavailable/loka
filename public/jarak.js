@@ -31,6 +31,8 @@
   // atau lewat setTimeout dengan jeda cadangan ini (ms) kalau browser tidak punya requestIdleCallback.
   const TUNDA_OTOMATIS_BATAS_MS = 2000;
   const TUNDA_OTOMATIS_CADANGAN_MS = 1500;
+  // Teks tombol lebih panjang dari ini tidak muat satu baris di tombol setengah lebar HP.
+  const BATAS_TEKS_TOMBOL = 12;
 
   const TEKS = {
     label: "Jarak dari lokasimu",
@@ -318,19 +320,23 @@
       kabari();
     }
 
-    // Tambah satu baris "Jarak dari lokasimu" ke <dl> bagian DATA (pola sama dengan baris lain).
-    // g: gunung dengan lat dan lon.
+    // Tambah satu baris "Jarak dari lokasimu" ke <dl> bagian DATA. Komponen baris yang sama dengan baris
+    // lain: label di kiri, nilai (angka jarak dan asal titik) di kanan. Di bawah baris, selebar penuh dan
+    // rata kiri: catatan, pesan, lalu tombol. g: gunung dengan lat dan lon.
     function pasangBaris(dokumen, dl, g) {
-      const barisEl = el(dokumen, "div", "baris-data__baris");
+      const barisEl = el(dokumen, "div", "baris-data__baris baris-data__baris--jarak");
       barisEl.appendChild(el(dokumen, "dt", "baris-data__label t-kecil", TEKS.label));
       const nilai = el(dokumen, "dd", "baris-data__nilai jarak__nilai");
+      nilai.setAttribute("aria-live", "polite");
+      const bawah = el(dokumen, "dd", "jarak__bawah");
       const status = el(dokumen, "div", "jarak__status");
       status.setAttribute("role", "status");
       status.setAttribute("tabindex", "-1");
       const tempatTombol = el(dokumen, "div", "jarak__aksi");
-      nilai.appendChild(status);
-      nilai.appendChild(tempatTombol);
+      bawah.appendChild(status);
+      bawah.appendChild(tempatTombol);
       barisEl.appendChild(nilai);
+      barisEl.appendChild(bawah);
       dl.appendChild(barisEl);
 
       function tombol(teks) {
@@ -363,7 +369,17 @@
         return b;
       }
 
+      // Satu tombol selebar penuh, dua tombol sama lebar dalam satu baris (grid 2 kolom). Pasangan dengan
+      // teks panjang ("Pilih titik di peta") jadi dua baris di dalam tombol 48 di HP, jadi di HP ditumpuk
+      // satu kolom (CSS, di bawah 768).
+      function aturAksi() {
+        const tombolAda = Array.from(tempatTombol.children);
+        const panjang = tombolAda.length === 2 && tombolAda.some((t) => t.textContent.length > BATAS_TEKS_TOMBOL);
+        tempatTombol.className = "jarak__aksi" + (tombolAda.length === 1 ? " jarak__aksi--satu" : "") + (panjang ? " jarak__aksi--panjang" : "");
+      }
+
       function gambar() {
+        kosongkan(nilai);
         kosongkan(status);
         kosongkan(tempatTombol);
         status.setAttribute("data-keadaan", keadaan);
@@ -372,8 +388,8 @@
         } else if (keadaan === "berhasil") {
           const teks = posisi ? teksJarak(hitungJarakKm(posisi.lat, posisi.lon, g.lat, g.lon)) : "";
           if (teks) {
-            status.appendChild(el(dokumen, "p", "jarak__angka t-isi-tebal", teks));
-            status.appendChild(el(dokumen, "p", "jarak__asal t-kecil", posisi.asal === "manual" ? TEKS.asalManual : TEKS.asalGps));
+            nilai.appendChild(el(dokumen, "p", "jarak__angka t-isi-tebal", teks));
+            nilai.appendChild(el(dokumen, "p", "jarak__asal t-kecil", posisi.asal === "manual" ? TEKS.asalManual : TEKS.asalGps));
             status.appendChild(el(dokumen, "p", "jarak__catatan t-kecil", TEKS.catatan));
             if (posisi.asal === "gps") {
               status.appendChild(el(dokumen, "p", "jarak__tips t-kecil", TEKS.tips));
@@ -395,6 +411,7 @@
         } else {
           tempatTombol.appendChild(tombol(TEKS.tombol));
         }
+        aturAksi();
       }
 
       baris.add({ elemen: barisEl, gambar });
