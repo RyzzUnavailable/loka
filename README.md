@@ -8,7 +8,7 @@ Info bahaya geologi untuk masyarakat, memakai data **MAGMA Indonesia (PVMBG)**.
 
 <br>
 
-![Versi](https://img.shields.io/badge/versi-2.0.1-6B7A4A?style=flat-square&labelColor=1D2114)
+![Versi](https://img.shields.io/badge/versi-3.0.0-6B7A4A?style=flat-square&labelColor=1D2114)
 ![Node.js](https://img.shields.io/badge/Node.js-26%2B-6B7A4A?style=flat-square&logo=nodedotjs&logoColor=white&labelColor=1D2114)
 ![Express](https://img.shields.io/badge/Express-5-6B7A4A?style=flat-square&logo=express&logoColor=white&labelColor=1D2114)
 ![Leaflet](https://img.shields.io/badge/Leaflet-1.9.4-6B7A4A?style=flat-square&logo=leaflet&logoColor=white&labelColor=1D2114)
@@ -116,11 +116,8 @@ Di mana kita berpijak, kita harus bijak. Taruh satu titik (misalnya calon kos, k
 | 🌋 | **3 gunung terdekat** | Jarak lurus, level persis seperti MAGMA, waktu data WIB, dan garis di peta |
 | 📋 | **Rekomendasi resmi** | Kutipan utuh dengan nomor dan tanggal laporan. Cincin digambar hanya kalau angka jaraknya (ke segala arah) tertulis di kutipan |
 | 🗺️ | **Layer KRB** | Bisa dinyalakan dari panel. LOKA tidak menyatakan titik ada di dalam atau di luar kawasan |
-| 🏥 | **Fasilitas terdekat** | Kesehatan dan Keselamatan (maksimal 2 per kelompok) dari OpenStreetMap, jarak lurus. Hanya setelah tombol ditekan dan disetujui; yang dikirim hanya titik yang dibulatkan ke 3 desimal |
 
-Data fasilitas berasal dari relawan peta (© OpenStreetMap contributors, ODbL), belum tentu lengkap atau terbaru, dan bukan data PVMBG.
-
-Segera: tsunami dan retakan.
+Rencana berikutnya: fasilitas terdekat, tsunami, retakan (belum tersedia, lihat v3.1.0).
 
 ### Batasan yang diketahui
 
@@ -133,10 +130,10 @@ Segera: tsunami dan retakan.
 
 | Versi | Rencana | Catatan |
 | --- | --- | --- |
-| v3.0.0 | Pijak (minimal) | Satu titik, 3 gunung terdekat, rekomendasi resmi, dan layer KRB |
-| v3.1.0 | Tsunami, retakan, dan peta medan (tombol Terrain dan DEM) | Ubin terbuka berlisensi jelas, tanpa layanan yang butuh kunci rahasia. Atribusi dan lisensi dicatat di [docs/KOMPONEN.md](docs/KOMPONEN.md) |
+| v3.0.0 | Pijak | Jarak ke 3 gunung terdekat, level resmi, rekomendasi resmi, garis jarak, dan layer KRB |
+| v3.1.0 | Fasilitas terdekat, tsunami, retakan, cek titik di dalam KRB, bandingkan titik, peta medan, security checkup, Cloudflare | Belum tersedia. Sumber data dan lisensinya dicatat di [docs/KOMPONEN.md](docs/KOMPONEN.md) |
 | Berikutnya | Kontak BPBD per wilayah administrasi di sekitar gunung | Perlu sumber kontak yang terverifikasi |
-| Berikutnya | Fasilitas kesehatan, titik kumpul, dan jalur evakuasi | MAGMA tidak menyediakan data ini. Sumber yang dijajaki: Satu Data Bencana BNPB, OpenStreetMap, portal data daerah. Diberi label bukan data PVMBG dan hanya ditampilkan bila sumbernya jelas dan terbaru |
+| Berikutnya | Jalur evakuasi | MAGMA tidak menyediakan data ini. Sumber yang dijajaki: Satu Data Bencana BNPB, portal data daerah. Diberi label bukan data PVMBG dan hanya ditampilkan bila sumbernya jelas dan terbaru |
 | Berikutnya | Bagikan dengan gambar | Sekarang teks ringkas |
 
 Status gunung tetap ditampilkan apa adanya dari MAGMA Indonesia, PVMBG, tanpa tafsiran dan tanpa prediksi.
@@ -191,7 +188,7 @@ Layer KRB berasal dari layanan peta MAGMA dan dimuat langsung oleh peta. Atribus
 | Peta | Leaflet 1.9.4 dengan peta dasar OpenStreetMap |
 | Font | Plus Jakarta Sans dan League Spartan (SIL OFL 1.1), disajikan dari server sendiri |
 | Offline | Service worker dan web app manifest (PWA) |
-| Tes | `node:test` bawaan Node.js, 905 tes otomatis di v2.0.1 |
+| Tes | `node:test` bawaan Node.js, 929 tes otomatis di v3.0.0 |
 | Penyebaran | Docker, di-host di Fly.io (HTTPS) |
 
 Daftar lengkap komponen beserta versi dan lisensinya ada di [docs/KOMPONEN.md](docs/KOMPONEN.md).
