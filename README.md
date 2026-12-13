@@ -39,14 +39,14 @@ Info bahaya geologi untuk masyarakat, memakai data **MAGMA Indonesia (PVMBG)**.
 | 🌐 **Aplikasi online** | https://loka.lat/ (HTTPS) |
 | 📘 **Dokumentasi tertulis** | [docs/DOKUMENTASI.md](docs/DOKUMENTASI.md) |
 | 💻 **Kode sumber** | https://github.com/RyzzUnavailable/loka |
-| 🎬 **Video demo** | 🚧 Menyusul |
+| 🎬 **Video demo** | [Folder Google Drive](https://drive.google.com/drive/folders/1nZ8f-ekEUQg-eWMfXcAxIOg5oBdkOY2D?usp=drive_link) |
 | 👥 **Tim** | Muhammad Rizky Handoko (ketua) dan Lionel Azarya Londongbassi, D3 Survei dan Pemetaan, Politeknik Sinar Mas Berau Coal |
 
 ## Daftar isi
 
 - [Masalah yang ingin diselesaikan](#masalah-yang-ingin-diselesaikan)
 - [Fitur utama](#fitur-utama)
-- [Rencana pengembangan](#rencana-pengembangan)
+- [Riwayat versi dan rencana](#riwayat-versi-dan-rencana)
 - [Cara kerja data](#cara-kerja-data)
 - [Pemanfaatan API MAGMA](#pemanfaatan-api-magma)
 - [Akurasi dan atribusi informasi](#akurasi-dan-atribusi-informasi)
@@ -117,7 +117,7 @@ Di mana kita berpijak, kita harus bijak. Taruh satu titik (misalnya calon kos, k
 | 📋 | **Rekomendasi resmi** | Kutipan utuh dengan nomor dan tanggal laporan. Cincin digambar hanya kalau angka jaraknya (ke segala arah) tertulis di kutipan |
 | 🗺️ | **Layer KRB** | Bisa dinyalakan dari panel. LOKA tidak menyatakan titik ada di dalam atau di luar kawasan |
 
-Rencana berikutnya: fasilitas terdekat, tsunami, retakan (belum tersedia, lihat v3.1.0).
+Rencana berikutnya ada di [Riwayat versi dan rencana](#riwayat-versi-dan-rencana). Fitur fasilitas terdekat belum aktif (dimatikan lewat penanda fitur).
 
 ### Batasan yang diketahui
 
@@ -126,15 +126,40 @@ Rencana berikutnya: fasilitas terdekat, tsunami, retakan (belum tersedia, lihat 
 
 **Alamat:** `/mdpl` adalah fitur MDPL. `/kata-siapa` adalah fitur Kata Siapa. `/pijak` adalah fitur Pijak. Alamat yang tidak dikenal mendapat halaman 404 yang sama.
 
-## Rencana pengembangan
+## Riwayat versi dan rencana
 
-| Versi | Rencana | Catatan |
-| --- | --- | --- |
-| v3.0.0 | Pijak | Jarak ke 3 gunung terdekat, level resmi, rekomendasi resmi, garis jarak, dan layer KRB |
-| v3.1.0 | Fasilitas terdekat, tsunami, retakan, cek titik di dalam KRB, bandingkan titik, peta medan, security checkup, Cloudflare | Belum tersedia. Sumber data dan lisensinya dicatat di [docs/KOMPONEN.md](docs/KOMPONEN.md) |
-| Berikutnya | Kontak BPBD per wilayah administrasi di sekitar gunung | Perlu sumber kontak yang terverifikasi |
-| Berikutnya | Jalur evakuasi | MAGMA tidak menyediakan data ini. Sumber yang dijajaki: Satu Data Bencana BNPB, portal data daerah. Diberi label bukan data PVMBG dan hanya ditampilkan bila sumbernya jelas dan terbaru |
-| Berikutnya | Bagikan dengan gambar | Sekarang teks ringkas |
+Tiap fitur besar dikerjakan di satu cabang (branch) dari `main` yang bersih, lalu dirilis sebagai satu versi bertag.
+
+| Versi | Isi | Cabang | Status |
+| --- | --- | --- | --- |
+| **LOKA v0.1.0: Fondasi** | Server Express, login MAGMA, cache status gunung | `main` | Rilis |
+| **LOKA v1.0.0: MDPL** | Pendakian dan ketinggian (MDPL) | `feat/mdpl` | Rilis, tayang |
+| **LOKA v2.0.0: Kata Siapa** | Tanya jawab data gunung | `feat/kata-siapa` | Rilis, tayang |
+| **LOKA v2.0.1: Perbaikan Mobile** | Perbaikan tampilan HP | `fix/mobile-ui` | Rilis |
+| **LOKA v3.0.0: Pijak** | Jarak ke 3 gunung terdekat, level resmi, rekomendasi resmi, garis jarak, dan layer KRB | `feat/pijak` | Rilis, tayang |
+| **LOKA v3.1.0: Arsip Data** | Unduh semua data API sebagai cadangan offline, /api/arsip, dan label "Data arsip" | `feat/arsip` | Rencana |
+| **LOKA v3.2.0: Mobile dan Grid** | Panel bisa digulir, tampilan HP lebih kecil, grid 4px, sudut membulat 4/8/12/16 dan pil | `feat/mobile-grid` | Rencana |
+| **LOKA v3.3.0: Saran dan Mode Pengembang** | Kotak saran dan panel pengembang (ketuk versi 7 kali) | `feat/saran-dev` | Rencana |
+| **LOKA v3.4.0: Peta Dasar** | Ganti peta dasar | `feat/basemap` | Rencana |
+| **LOKA v3.5.0: Mode Gelap** | Tema gelap | `feat/dark-mode` | Rencana |
+| **LOKA v3.6.0: Data MAGMA Lain** | Gempa dan tsunami, gerakan tanah, VEN, VONA | `feat/data-lain` | Rencana |
+| **LOKA v3.7.0: Kamera Gunung** | Gambar CCTV dan IRCAM resmi MAGMA | `feat/kamera` | Rencana |
+| **LOKA v3.8.0: Pijak Lanjutan** | Cek titik di dalam KRB lewat my-location | `feat/pijak-krb` | Rencana |
+| **LOKA v3.9.0: Jalur Pendakian** | Jalur pendakian (data statis) | `feat/jalur` | Rencana |
+| **LOKA v3.10.0: Notifikasi Lokal** | Notifikasi di perangkat | `feat/notifikasi` | Rencana |
+| **LOKA v4.0.0: Setelah Penilaian** | Tampilan 3D/DEM, pemeriksaan keamanan, dan Cloudflare | `feat/v4` | Rencana |
+
+Ide lain yang belum dijadwalkan: kontak BPBD per wilayah, jalur evakuasi (MAGMA tidak menyediakan data ini, sumber yang dijajaki: Satu Data Bencana BNPB, dan diberi label bukan data PVMBG), serta bagikan dengan gambar.
+
+### Aturan rilis
+
+1. Satu fitur utama = satu cabang dari `main` yang bersih.
+2. Rilis hanya jika tes, audit kontras, dan cek tampilan (HP, tablet, desktop) lolos.
+3. Uji dulu di server pra-tayang, lalu rilis sekali ke loka.lat dengan versi sebelumnya siap dipulihkan.
+4. Commit dan tag bertanda tangan (lencana Verified), digabung lewat permintaan tarik (pull request).
+5. Perubahan dicatat di tabel ini lewat cabang `docs/*` dan permintaan tarik.
+
+Skema tag: x.1.0 untuk fitur besar, x.x.1 untuk perbaikan kecil.
 
 Status gunung tetap ditampilkan apa adanya dari MAGMA Indonesia, PVMBG, tanpa tafsiran dan tanpa prediksi.
 
@@ -170,7 +195,7 @@ Layer KRB berasal dari layanan peta MAGMA dan dimuat langsung oleh peta. Atribus
 - 🚫 **Tanpa pengujian keamanan terhadap MAGMA.** Hanya endpoint yang tercantum di dokumentasi resmi yang dipanggil. Tes otomatis memakai server MAGMA tiruan, bukan MAGMA asli.
 
 > [!NOTE]
-> Dokumentasi API MAGMA bersifat rahasia, jadi dokumen di repository ini tidak memuat detail endpoint, nama field, atau contoh respons aslinya.
+> Kredensial MAGMA (app id, secret, dan token) bersifat rahasia dan tidak pernah disimpan di repository ini. Dokumentasi endpoint dapat dibaca lewat koleksi Postman resmi dari panitia, tetapi dokumen di sini tidak memuat contoh respons aslinya.
 
 ## Akurasi dan atribusi informasi
 
