@@ -85,7 +85,7 @@ test("U14-3: pita data atas strip memuat tombol Muat ulang; pita melayang tidak 
 test("U14-4: menu fitur HP: kapsul 56, segmen 40, sudut 28 dan 20, lebar tiga perempat layar, latar diredupkan lewat ::before (teks tetap)", () => {
   const b = isi(hp, ".bar-fitur");
   assert.match(b, /height:\s*var\(--tinggi-menu-fitur\)/);
-  assert.match(b, /max-width:\s*clamp\(272px, 75vw, 320px\)/);
+  assert.match(b, /max-width:\s*clamp\(288px, 75vw, 320px\)/);
   assert.match(b, /border-radius:\s*var\(--radius-28\)/);
   assert.match(isi(hp, ".bar-fitur__segmen"), /height:\s*var\(--jarak-40\)/);
   assert.match(isi(hp, ".bar-fitur__segmen"), /border-radius:\s*var\(--radius-20\)/);

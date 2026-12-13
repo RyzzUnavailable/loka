@@ -2465,13 +2465,13 @@ body {
   }
 
   /* Menu fitur di HP (U14, R19): kapsul 56 (padding 8, segmen 40), sudut 28 (kapsul) dan 20 (segmen = 28 - 8), lebar tiga
-     perempat layar (paling sempit 272 supaya "Kata Siapa" muat, paling lebar 320) di tengah. Diam: LATAR kapsul diredupkan (opacity 0,88 pada lapisan ::before), teksnya tetap penuh. Opasitas 0,64
+     perempat layar (paling sempit 288 supaya "Kata Siapa" tidak menempel, paling lebar 320) di tengah. Diam: LATAR kapsul diredupkan (opacity 0,88 pada lapisan ::before), teksnya tetap penuh. Opasitas 0,64
      pada seluruh kapsul hanya memberi kontras sekitar 2,9:1 untuk "Segera" di atas peta terang; dengan latar 0,88
      kontras terburuk (peta putih) sekitar 4,6:1. Disentuh, di-hover, atau fokus: latar penuh, lalu kembali redup
      3 detik setelah interaksi terakhir (app.js memasang data-aktif). Yang dianimasikan hanya opacity. */
   .bar-fitur {
     height: var(--tinggi-menu-fitur);
-    max-width: clamp(272px, 75vw, 320px);
+    max-width: clamp(288px, 75vw, 320px);
     background: transparent;
     border-radius: var(--radius-28);
   }
