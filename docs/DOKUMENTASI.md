@@ -75,7 +75,7 @@ Pertanyaan soal prakiraan dijawab bahwa LOKA tidak memprediksi.
 
 ### Pijak ("Bijak sebelum berpijak.")
 
-Satu titik lokasi, lalu data resmi di sekitarnya apa adanya. LOKA tidak menilai lokasi. Semuanya dihitung di perangkat: tanpa endpoint baru, tanpa layanan pihak ketiga baru, tanpa AI.
+Satu titik lokasi, lalu data resmi di sekitarnya apa adanya. LOKA tidak menilai lokasi. Jarak dihitung di perangkat, tanpa endpoint baru di server LOKA dan tanpa AI. Satu layanan luar dipakai hanya atas persetujuan: Overpass API (OpenStreetMap) untuk fasilitas terdekat.
 
 ```mermaid
 flowchart LR
@@ -92,6 +92,22 @@ flowchart LR
 | Cincin | Hanya angka yang menempel pada kata "radius" di rekomendasi. Angka sektoral, berarah, atau dari tepi sungai tidak digambar | `public/pijak.js` (`jarakResmi`) |
 | Garis dan cincin di peta | Penggambar yang sama dengan Kata Siapa | `public/peta-kabar.js`, `public/app.js` |
 | Titik | Titik manual memakai kunci `loka-titik-manual` yang sudah ada; titik GPS tidak disimpan | `public/jarak.js` |
+| Fasilitas terdekat | Tombol, dialog persetujuan (berlaku selama halaman terbuka), lalu satu permintaan POST ke Overpass dengan titik dibulatkan ke 3 desimal, pencarian 15 km, batas waktu 15 detik. Gagal: tombol Coba lagi memakai server cadangan. Hasil tidak disimpan | `public/fasilitas.js` |
+
+```mermaid
+sequenceDiagram
+    participant P as Pengguna
+    participant L as LOKA di perangkat
+    participant O as Server Overpass (luar LOKA)
+    P->>L: Lihat fasilitas terdekat
+    L->>P: Dialog: titik dibulatkan akan dikirim
+    P->>L: Lanjutkan
+    L->>O: Titik dibulatkan (3 desimal)
+    O-->>L: Data OpenStreetMap (tak tepercaya)
+    L->>P: Terdekat per kelompok, jarak lurus dari titik persis
+```
+
+Nama dari OpenStreetMap dibersihkan (karakter kontrol dibuang, maksimal 80 karakter) dan hanya ditulis lewat `textContent`. CSP `connect-src` memuat dua host Overpass secara persis. Service worker tidak menyimpan balasan lintas-asal.
 
 **Cara pakai:** ketuk **Pijak**, ketuk peta (atau "Pakai lokasiku"), baca daftar, buka "Rekomendasi resmi", dan nyalakan layer KRB bila perlu. Tutup dengan X atau Esc.
 
@@ -360,14 +376,15 @@ Tabel lengkap, disalin dari [PEMAKAIAN-AI.md](PEMAKAIAN-AI.md):
 | 2026-12-13 | Claude Code (Sonnet 5.5) | R18: tautan GitHub berlabel dan logo kampus rata kanan di kaki menu, SW 58 (`public/`, `test/`, `docs/`) | Menulis draf perubahan, menjalankan tes dan audit kontras, memotret di Chrome headless dalam mode arsip, membuat commit, memindai pola rahasia di berkas yang dilacak git. AI tidak membuka `.env`, tanpa MAGMA | Menentukan isi dan batasan, mengecek hasil |
 | 2026-12-13 | Claude Code (Sonnet 5.5) | R19: perbaikan tampilan HP v2.0.1: saran Kata Siapa saat jawaban tampil, bar fitur lebih kecil, header saat keyboard terbuka, SW 59 (`public/`, `test/`, `docs/`, `README.md`) | Mereproduksi bug keyboard di Chrome headless (mode arsip), menulis draf perbaikan, tes, dan dokumentasi, memotret sebelum dan sesudah, menjalankan tes dan audit kontras, membuat commit. AI tidak membuka `.env`, tanpa MAGMA | Melaporkan bug, menentukan perbaikan dan batasan, mengecek hasil |
 | 2026-12-13 | Claude Code (Sonnet 5.5) | P1: fitur Pijak versi minimal: satu titik, 3 gunung terdekat, rekomendasi resmi, cincin, layer KRB, SW 60 (`public/`, `scripts/`, `test/`, `docs/`, `README.md`) | Menulis draf kode, tes, dan dokumentasi, memotret di Chrome headless (mode arsip, alamat KRB tiruan), menjalankan tes dan audit kontras, membuat commit. AI tidak membuka `.env`, tanpa MAGMA | Menentukan konsep, aturan kata, dan batasan; memeriksa hasil |
+| 2026-12-14 | Claude Code (Sonnet 5.5) | P2: fasilitas terdekat di Pijak (Overpass/OpenStreetMap sebagai sumber data, bukan AI), dialog persetujuan, Privasi dan Syarat, perapian tata letak Pijak, tes, SW 61 (`public/`, `src/`, `test/`, `docs/`, `README.md`) | Menulis draf kode, tes, dan dokumentasi; memotret di Chrome headless dengan data sample dan Overpass tiruan; satu panggilan nyata ke Overpass tanpa menyimpan isi (balasan bukan JSON); membuat commit. AI tidak membuka `.env`, tanpa MAGMA | Menentukan fitur, aturan privasi, aturan kata, dan batasan; memeriksa hasil |
 
 ## 9. Batasan dan rencana pengembangan
 
 - Di layar sangat pendek (misalnya 360x640), panel Kata Siapa dapat menutupi tombol lapisan peta. Menutup panel mengembalikannya.
 - Di layar 320x568, menu perlu digulir sedikit selama pita "Data mungkin tertinggal" tampil.
 - Pijak versi minimal: cincin hanya untuk angka jarak yang ditulis sebagai "radius" di rekomendasi. Angka lain hanya terbaca di kutipan.
-- Di HP kecil, daftar gunung di panel Pijak perlu digulir.
-- Jendela Cara Pakai di aplikasi belum memuat langkah Pijak; petunjuknya ada di panel Pijak.
+- Di layar sangat pendek (tinggi di bawah 600, atau landscape) panel Pijak hanya memuat 2 gunung tanpa digulir.
+- Fasilitas terdekat bergantung pada server Overpass publik dan kelengkapan data OpenStreetMap. Bentuk respons server utama belum terverifikasi dengan panggilan nyata.
 - Data mengikuti MAGMA dan bisa tertunda.
 - Gambar peta dasar memakai server ubin OpenStreetMap yang ditujukan untuk pemakaian ringan.
 

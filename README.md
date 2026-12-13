@@ -116,8 +116,11 @@ Di mana kita berpijak, kita harus bijak. Taruh satu titik (misalnya calon kos, k
 | 🌋 | **3 gunung terdekat** | Jarak lurus, level persis seperti MAGMA, waktu data WIB, dan garis di peta |
 | 📋 | **Rekomendasi resmi** | Kutipan utuh dengan nomor dan tanggal laporan. Cincin digambar hanya kalau angka jaraknya (ke segala arah) tertulis di kutipan |
 | 🗺️ | **Layer KRB** | Bisa dinyalakan dari panel. LOKA tidak menyatakan titik ada di dalam atau di luar kawasan |
+| 🏥 | **Fasilitas terdekat** | Kesehatan dan Keselamatan (maksimal 2 per kelompok) dari OpenStreetMap, jarak lurus. Hanya setelah tombol ditekan dan disetujui; yang dikirim hanya titik yang dibulatkan ke 3 desimal |
 
-Segera: tsunami, retakan, dan fasilitas umum terdekat.
+Data fasilitas berasal dari relawan peta (© OpenStreetMap contributors, ODbL), belum tentu lengkap atau terbaru, dan bukan data PVMBG.
+
+Segera: tsunami dan retakan.
 
 ### Batasan yang diketahui
 
@@ -131,7 +134,7 @@ Segera: tsunami, retakan, dan fasilitas umum terdekat.
 | Versi | Rencana | Catatan |
 | --- | --- | --- |
 | v3.0.0 | Pijak (minimal) | Satu titik, 3 gunung terdekat, rekomendasi resmi, dan layer KRB |
-| v3.1.0 | Tsunami, retakan, fasilitas umum, dan peta medan (tombol Terrain dan DEM) | Ubin terbuka berlisensi jelas, tanpa layanan yang butuh kunci rahasia. Atribusi dan lisensi dicatat di [docs/KOMPONEN.md](docs/KOMPONEN.md) |
+| v3.1.0 | Tsunami, retakan, dan peta medan (tombol Terrain dan DEM) | Ubin terbuka berlisensi jelas, tanpa layanan yang butuh kunci rahasia. Atribusi dan lisensi dicatat di [docs/KOMPONEN.md](docs/KOMPONEN.md) |
 | Berikutnya | Kontak BPBD per wilayah administrasi di sekitar gunung | Perlu sumber kontak yang terverifikasi |
 | Berikutnya | Fasilitas kesehatan, titik kumpul, dan jalur evakuasi | MAGMA tidak menyediakan data ini. Sumber yang dijajaki: Satu Data Bencana BNPB, OpenStreetMap, portal data daerah. Diberi label bukan data PVMBG dan hanya ditampilkan bila sumbernya jelas dan terbaru |
 | Berikutnya | Bagikan dengan gambar | Sekarang teks ringkas |
