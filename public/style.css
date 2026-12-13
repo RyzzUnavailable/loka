@@ -1086,18 +1086,62 @@ body {
 
 /* Pesan galat dan catatan data dilewati: elemen terpisah tepat di atas strip sumber,
    supaya tinggi strip tetap. Hilang kalau kosong. */
-.info-pesan {
-  margin: 0;
-  padding: 8px 16px;
+.info-baris {
+  display: flex;
+  align-items: center;
+  gap: var(--jarak-8);
+  padding: 0 var(--jarak-8) 0 0;
   background: var(--permukaan);
   border-top: 1px solid var(--garis);
-  font-size: 14px;
-  line-height: 24px;
+}
+
+.info-baris[hidden] {
+  display: none;
+}
+
+/* Teks 12/16 (kelas t-catatan), padding atas dan bawah 8: satu baris = 32 (setinggi tombol), dua baris = 48. */
+.info-pesan {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: var(--jarak-8) 0 var(--jarak-8) var(--jarak-16);
   color: var(--galat);
 }
 
 .info-pesan:empty {
   display: none;
+}
+
+/* Tombol Muat ulang di kanan baris: tinggi tampak 32 (sama dengan baris satu baris), area ketuk 48 lewat ::before
+   yang meluber 8 ke atas dan bawah. Tidak pernah patah; kalau teks panjang, teks yang membungkus. */
+.info-muat {
+  position: relative;
+  flex: none;
+  height: var(--jarak-32);
+  margin: 0;
+  padding: 0 var(--jarak-8);
+  white-space: nowrap;
+  background: var(--warna-zaitun-700);
+  color: var(--warna-teks-terbalik);
+  border: 0;
+  border-radius: var(--radius-8);
+  font-family: var(--font-teks);
+  cursor: pointer;
+}
+
+.info-muat[hidden] {
+  display: none;
+}
+
+.info-muat::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--jarak-8)) 0;
+}
+
+.info-muat:focus-visible {
+  outline: 2px solid var(--warna-fokus-cincin);
+  outline-offset: 2px;
 }
 
 .info-dilewati {
@@ -2087,6 +2131,67 @@ body {
   .menu-terbuka #legenda {
     display: none;
   }
+
+  /* Jendela dari menu (Cara pakai, Pengaturan, Tentang, Sumber data dan lisensi) di HP (U14): melayang di TENGAH
+     area peta dengan latar redup (scrim), bukan bottom sheet. Lebar maksimal 480, 16 dari tepi, tinggi maksimal
+     100dvh - 32 (dan tidak melewati area peta). Dipusatkan dengan inset + margin auto + height fit-content,
+     bukan transform, jadi animasi sheet-naik (opacity dan geser 16) tetap bekerja. Kepala tetap terlihat, hanya
+     .sheet-daftar yang bergulir. Tablet dan PC memakai aturan di bawah. */
+  .sheet.sheet-lisensi {
+    inset: var(--jarak-16);
+    width: auto;
+    height: fit-content;
+    max-width: 480px;
+    max-height: min(calc(100dvh - var(--jarak-32)), calc(100% - var(--jarak-32)));
+    margin: auto;
+    z-index: calc(var(--z-dialog) + 1);
+    border-radius: var(--radius-wadah);
+  }
+
+  /* Menu fitur di HP (U14): kapsul 56 (padding 8, segmen 40), sudut 28 (kapsul) dan 20 (segmen = 28 - 8), lebar maksimal 320
+     di tengah. Diam: LATAR kapsul diredupkan (opacity 0,88 pada lapisan ::before), teksnya tetap penuh. Opasitas 0,64
+     pada seluruh kapsul hanya memberi kontras sekitar 2,9:1 untuk "Segera" di atas peta terang; dengan latar 0,88
+     kontras terburuk (peta putih) sekitar 4,6:1. Disentuh, di-hover, atau fokus: latar penuh, lalu kembali redup
+     3 detik setelah interaksi terakhir (app.js memasang data-aktif). Yang dianimasikan hanya opacity. */
+  .bar-fitur {
+    height: var(--jarak-56);
+    max-width: 320px;
+    background: transparent;
+    border-radius: var(--radius-28);
+  }
+
+  .bar-fitur::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--warna-permukaan-gelap);
+    border-radius: inherit;
+    opacity: var(--bar-alpha-diam);
+    pointer-events: none;
+    transition: opacity var(--gerak-popup) var(--kurva-standar);
+  }
+
+  .bar-fitur[data-aktif]::before,
+  .bar-fitur:focus-within::before {
+    opacity: 1;
+  }
+
+  .bar-fitur__segmen {
+    height: var(--jarak-40);
+    border-radius: var(--radius-20);
+  }
+
+  /* Latar redup jendela ini menutupi juga plakat dan kontrol (jendela modal di tengah layar). */
+  .area-peta:has(.sheet-lisensi:not([hidden])) #sheet-scrim {
+    z-index: var(--z-dialog);
+  }
+}
+
+@media (max-width: 767.98px) and (hover: hover) {
+  .bar-fitur:hover::before {
+    opacity: 1;
+  }
 }
 
 /* Tablet dan PC */
@@ -2579,8 +2684,17 @@ body {
   border-radius: var(--radius-8);
 }
 
+/* Layar cari HP (U14): padding wadah 8, jadi isi langsung = 16 - 8 = 8, satu keluarga dengan kartu PC. */
 .cari-hp .panel-cari {
-  border-radius: 0;
+  border-radius: var(--radius-8);
+}
+
+.cari-hp .panel-gunung__kepala {
+  padding: 0 var(--jarak-8);
+}
+
+.cari-hp .panel-baris {
+  border-radius: var(--radius-8);
 }
 
 .panel-cari::after {
@@ -2814,7 +2928,7 @@ body {
   gap: var(--jarak-16);
   max-height: calc(100vh - var(--jarak-32));
   max-height: calc(100dvh - var(--jarak-32));
-  padding: var(--jarak-16);
+  padding: var(--jarak-8);
   background: var(--warna-permukaan-dasar);
   color: var(--warna-teks-utama);
   border-radius: var(--radius-wadah);
@@ -2876,7 +2990,7 @@ body {
   background: transparent;
   color: var(--warna-zaitun-900);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius-8);
   cursor: pointer;
 }
 
@@ -3467,8 +3581,10 @@ body {
   flex-direction: column;
   gap: var(--jarak-16);
   max-width: 320px;
+  max-height: calc(100% - var(--jarak-32));
   margin: 0 auto;
   padding: var(--jarak-16);
+  overflow-y: auto;
   background: var(--warna-permukaan-dasar);
   color: var(--warna-teks-utama);
   border-radius: var(--radius-wadah);

@@ -62,7 +62,7 @@ function padding(selector) {
 // Satu keluarga wadah melayang: semua memakai token --radius-wadah (16). Padding wadah dibaca dari CSS.
 const WADAH = {
   "kartu PC": { selector: ".panel-gunung", padding: 8 },
-  "layar cari HP": { selector: ".cari-hp", padding: 16 },
+  "layar cari HP": { selector: ".cari-hp", padding: 8 },
   "sheet gunung": { selector: ".sheet-gunung__lapis", padding: 16 },
   "sheet lisensi (bottom sheet HP, kartu PC)": { selector: ".sheet", padding: 16 },
   "sheet Segera": { selector: ".sheet-segera", padding: 16 },
@@ -109,7 +109,7 @@ test("kolom cari: radius = wadah - padding wadah", () => {
   const kartu = radius(".panel-gunung") - padding(".panel-gunung");
   const layarCari = radius(".cari-hp") - padding(".cari-hp");
   assert.equal(kartu, 8, "kartu PC: 16 - 8");
-  assert.equal(layarCari, 0, "layar cari HP: 16 - 16");
+  assert.equal(layarCari, 8, "layar cari HP (U14): 16 - 8, satu keluarga dengan kartu PC");
   assert.equal(radius(".panel-cari"), kartu);
   assert.equal(radius(".cari-hp .panel-cari"), layarCari);
 
@@ -127,9 +127,14 @@ test("isi wadah tidak melebihi radius wadah - padding", () => {
   assert.equal(radius(".lokasi-tips__isi .tombol-sekunder"), popup);
 
   // Sheet dan lapis gunung (padding 16) dan kartu PC (padding 8 + isi 8): isi langsung = 0.
-  for (const s of [".tombol-tegas", ".tombol-sekunder", ".sheet-gunung__ikon", ".papan-status", ".cari-hp__tutup", ".panel-baris"]) {
+  for (const s of [".tombol-tegas", ".tombol-sekunder", ".sheet-gunung__ikon", ".papan-status"]) {
     assert.equal(radius(s), 0, s);
   }
+
+  // Layar cari HP (padding 8): tombol tutup 8, baris daftar 8 (isinya, tile 32 di baris padding 8, tetap 0).
+  assert.equal(radius(".cari-hp__tutup"), 8);
+  assert.equal(radius(".cari-hp .panel-baris"), 8);
+  assert.equal(radius(".panel-tile"), 0);
 
   // Tombol tutup sheet duduk 8 dari tepi wadah (kepala ditarik 8 ke dalam padding 16): 16 - 8 = 8.
   assert.equal(radius(".sheet-tutup"), 8);

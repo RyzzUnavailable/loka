@@ -168,7 +168,7 @@
         </div>
         <div class="panel-gunung__kepala">
           <h2 id="cari-hp-judul" class="panel-gunung__judul t-subjudul">Gunung api</h2>
-          <span id="cari-hp-jumlah" class="panel-gunung__jumlah t-angka"></span>
+          <span id="cari-hp-jumlah" class="panel-gunung__jumlah t-subjudul"></span>
         </div>
         <div class="panel-gulir">
           <div id="cari-hp-daftar" class="panel-daftar" role="listbox" aria-label="Daftar gunung api"></div>
@@ -186,7 +186,11 @@
       <p id="toast" class="toast t-kecil" role="status" aria-live="polite" hidden></p>
     </main>
 
-    <p id="info-pesan" class="info-pesan" role="status"></p>
+    <!-- Pita data di atas strip (U14): pesan di kiri, tombol Muat ulang di kanan, satu baris. Disembunyikan app.js kalau tidak ada pesan. -->
+    <div id="info-baris" class="info-baris" hidden>
+      <p id="info-pesan" class="info-pesan t-catatan" role="status"></p>
+      <button id="info-muat" class="info-muat t-catatan-tebal dapat-ditekan dapat-ditekan--gelap" type="button" aria-label="Muat ulang data" hidden>Muat ulang</button>
+    </div>
     <div id="info-dilewati" class="info-dilewati"></div>
     <noscript><p class="info-pesan">LOKA memerlukan JavaScript untuk menampilkan peta.</p></noscript>
 

@@ -69,7 +69,7 @@ test("U13-2: pesan data lama (#info-pesan) tidak pernah disembunyikan atau dipot
   }
 });
 
-test("U13: versi service worker 29", () => {
+test("U13: versi service worker 30 (U14)", () => {
   const sw = require("../public/sw.js");
-  assert.equal(sw.VERSI, "29");
+  assert.equal(sw.VERSI, "30");
 });

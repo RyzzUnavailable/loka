@@ -62,8 +62,11 @@
   --jarak-tepi: var(--jarak-16);  /* 24px di >= 768 */
 
   /* Radius */
-  --radius-8: 8px;  --radius-16: 16px;  --radius-24: 24px;  --radius-32: 32px;  --radius-pil: 999px;
+  --radius-8: 8px;  --radius-16: 16px;  --radius-20: 20px;  --radius-28: 28px;  --radius-24: 24px;  --radius-32: 32px;  --radius-pil: 999px;
   --radius-wadah: var(--radius-16);  /* satu radius untuk semua wadah melayang; isi = wadah - padding */
+
+  /* Menu fitur HP diam: alpha latar kapsul (#414833 = zaitun-700). 0,88 menjaga teks di atas 4,5:1 (U14). */
+  --bar-alpha-diam: 0.88;
 
   /* Bayangan */
   --bayang-1: 0 2px 8px rgb(29 33 20 / 0.12);

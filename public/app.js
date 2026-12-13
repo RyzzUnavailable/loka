@@ -11,6 +11,8 @@
 
   const elWaktu = document.getElementById("info-waktu");
   const elPesan = document.getElementById("info-pesan");
+  const elBarisPesan = document.getElementById("info-baris");
+  const elMuatPesan = document.getElementById("info-muat");
   const elDilewati = document.getElementById("info-dilewati");
   const elLegenda = document.getElementById("legenda");
   const elChipLegenda = document.getElementById("legenda-chip");
@@ -127,9 +129,13 @@
   const ZOOM_MIN_AWAL = 4; // batas bawah hanya untuk penyesuaian tampilan awal, supaya zoom awal sama seperti sebelum U6
   const ZOOM_MAKS = 19;
 
-  function tampilkanPesan(teks) {
+  // Pesan di pita data (atas strip). denganMuat: tampilkan tombol "Muat ulang" di baris yang sama (U14).
+  function tampilkanPesan(teks, denganMuat) {
     elPesan.textContent = teks;
+    elBarisPesan.hidden = !teks;
+    elMuatPesan.hidden = !(teks && denganMuat);
   }
+  elMuatPesan.addEventListener("click", () => muat());
 
   // ---- Service worker (19.7) ----
   // Tidak didaftarkan di localhost, 127.0.0.1, dan [::1] kecuali URL memuat ?sw=aktif, supaya
@@ -361,6 +367,16 @@
   let payloadDariCache = false; // true kalau /api/gunung terakhir dijawab service worker dari cache
   const pita = window.Sheet.buatPita(document, () => muat());
   const elBar = document.querySelector(".bar-fitur");
+  // Menu fitur HP (U14): redup saat diam. Disentuh membuatnya penuh, lalu redup lagi 3 detik setelah sentuhan terakhir.
+  // Hover dan fokus diurus CSS (:hover, :focus-within).
+  const JEDA_BAR_REDUP_MS = 3000;
+  let timerBarRedup = null;
+  function aktifkanBar() {
+    elBar.setAttribute("data-aktif", "true");
+    clearTimeout(timerBarRedup);
+    timerBarRedup = setTimeout(() => elBar.removeAttribute("data-aktif"), JEDA_BAR_REDUP_MS);
+  }
+  elBar.addEventListener("pointerdown", aktifkanBar);
   elBar.parentNode.insertBefore(pita.akar, elBar);
 
   // Konteks yang dibaca sheet: waktu data dan kondisi pita.
@@ -395,8 +411,11 @@
           dariCache: payloadDariCache,
         })
       : null;
-    pita.tampilkan(baru, waktuWib);
-    document.body.classList.toggle("ada-pita", baru !== null);
+    // Data lama saja (tanpa offline) tidak lagi punya pita melayang: pesan "Data mungkin tertinggal" dan tombol
+    // Muat ulang sudah ada di pita data atas strip (U14). Kondisi "lama" tetap dikirim ke sheet (baris papan status).
+    const tampilPita = baru === "lama" ? null : baru;
+    pita.tampilkan(tampilPita, waktuWib);
+    document.body.classList.toggle("ada-pita", tampilPita !== null);
     if (baru === kondisiPitaSekarang) return;
     kondisiPitaSekarang = baru;
     if (terpilih && kendaliSheet.terbuka() && kendaliSheet.gunungAktif()) {
@@ -868,10 +887,10 @@
     if (!payload) {
       if (keadaan === "kosong") {
         elWaktu.textContent = "tidak tersedia";
-        tampilkanPesan("Server LOKA belum berhasil mengambil data dari MAGMA. Peta tetap bisa dipakai, data dicoba lagi otomatis.");
+        tampilkanPesan("Server LOKA belum berhasil mengambil data dari MAGMA. Peta tetap bisa dipakai, data dicoba lagi otomatis.", true);
       } else if (keadaan === "gagal") {
         elWaktu.textContent = "tidak tersedia";
-        tampilkanPesan("Tidak bisa menghubungi server LOKA. Dicoba lagi otomatis.");
+        tampilkanPesan("Tidak bisa menghubungi server LOKA. Dicoba lagi otomatis.", true);
       } else {
         elWaktu.textContent = "memuat waktu data";
         tampilkanPesan("");
@@ -899,7 +918,7 @@
     if (usia && usia.tertinggal) {
       pesan.push("Data mungkin tertinggal, diambil " + Gunung.teksUmur(usia.menit) + ".");
     }
-    tampilkanPesan(pesan.join(" "));
+    tampilkanPesan(pesan.join(" "), true);
   }
 
   // Isi Detail yang sedang terbuka dibangun ulang dengan laporan terbaru.

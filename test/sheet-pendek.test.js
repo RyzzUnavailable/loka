@@ -300,7 +300,7 @@ test("app.js: pita dipasang di atas bar, kondisi dari navigator.onLine dan data 
   assert.match(app, /window\.Sheet\.buatPita\(document, \(\) => muat\(\)\)/);
   assert.match(app, /elBar\.parentNode\.insertBefore\(pita\.akar, elBar\)/);
   assert.match(app, /online: navigator\.onLine/);
-  assert.match(app, /document\.body\.classList\.toggle\("ada-pita", baru !== null\)/);
+  assert.match(app, /document\.body\.classList\.toggle\("ada-pita", tampilPita !== null\)/);
   assert.match(app, /window\.addEventListener\("offline", perbaruiPita\)/);
   assert.match(app, /const konteksSheet = \(\) => \(\{ waktuWib, pita: kondisiPitaSekarang, laporan: konteksLaporan\(\), jarak: kendaliJarak \}\)/);
   assert.match(app, /kendaliSheet\.buka\(t\.gunung, konteksSheet\(\), asalMarker\(t\)\)/);
