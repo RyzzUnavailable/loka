@@ -12,7 +12,7 @@ test("daftar fitur: tiga fitur berurutan, teks persis seperti yang disepakati (u
     Menu.DAFTAR_FITUR.map((f) => [f.id, f.nama, f.aktif]),
     [
       ["mdpl", "MDPL", true],
-      ["kata-siapa", "Kata Siapa", false],
+      ["kata-siapa", "Kata Siapa", true],
       ["pijak", "Pijak", false],
     ]
   );
@@ -318,9 +318,9 @@ test("bar: ketuk MDPL saat aktif tidak membuka apa pun dan tidak memindah fokus"
   assert.equal(ElemenPalsu.fokus, segmen[0]);
 });
 
-test("bar: ketuk Kata Siapa dan Pijak membuka sheet Segera yang benar, MDPL tetap aktif", () => {
+test("bar: ketuk Pijak membuka sheet Segera yang benar, MDPL tetap aktif", () => {
   const { segmen, sheetSegera, scrimSheet, kendali } = siapkanBar();
-  for (const [i, fitur] of [[1, KATA_SIAPA], [2, PIJAK]]) {
+  for (const [i, fitur] of [[2, PIJAK]]) {
     segmen[i].picu("click");
     assert.equal(sheetSegera.hidden, false);
     assert.equal(scrimSheet.hidden, false);
@@ -343,7 +343,7 @@ test("sheet Segera: tombol Kembali, X, Esc, dan scrim menutup, fokus kembali ke 
     scrim: () => scrimSheet.picu("click"),
   };
   for (const [cara, tutup] of Object.entries(tutupLewat)) {
-    for (const i of [1, 2]) {
+    for (const i of [2]) {
       segmen[i].picu("click");
       ElemenPalsu.fokus = sheetSegera.cariKelas("tombol-tegas")[0];
       tutup();
@@ -357,7 +357,7 @@ test("sheet Segera: tombol Kembali, X, Esc, dan scrim menutup, fokus kembali ke 
 
 test("sheet Segera: trap fokus berputar antara X dan Kembali", () => {
   const { dokumen, segmen, sheetSegera } = siapkanBar();
-  segmen[1].picu("click");
+  segmen[2].picu("click");
   const tutup = sheetSegera.cariKelas("sheet-tutup")[0];
   const kembali = sheetSegera.cariKelas("tombol-tegas")[0];
   const tab = (shiftKey) => dokumen.picu("keydown", { key: "Tab", shiftKey, preventDefault() {} });
@@ -387,7 +387,7 @@ test("sheet Segera dan menu utilitas tidak pernah terbuka bersamaan", () => {
   // Lisensi lalu Segera: hanya satu sheet, fokus lisensi tetap kembali ke hamburger.
   menu.cariKelas("menu-utilitas-item")[0].picu("click");
   assert.equal(sheet.hidden, false);
-  segmen[1].picu("click");
+  segmen[2].picu("click");
   assert.equal(sheet.hidden, true);
   assert.equal(sheetSegera.hidden, false);
 });
