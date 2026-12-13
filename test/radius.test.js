@@ -61,7 +61,7 @@ function padding(selector) {
 
 // Satu keluarga wadah melayang: semua memakai token --radius-wadah (16). Padding wadah dibaca dari CSS.
 const WADAH = {
-  "kartu PC": { selector: ".panel-gunung", padding: 8 },
+  "kartu PC": { selector: ".panel-gunung", padding: 16 },
   "layar cari HP": { selector: ".cari-hp", padding: 16 },
   "sheet gunung": { selector: ".sheet-gunung__lapis", padding: 16 },
   "sheet lisensi (bottom sheet HP, kartu PC)": { selector: ".sheet", padding: 16 },
@@ -108,15 +108,15 @@ test("legenda terbuka dan kartu KRB: radius 16, padding 8 dan 16", () => {
 test("kolom cari: radius = wadah - padding wadah", () => {
   const kartu = radius(".panel-gunung") - padding(".panel-gunung");
   const layarCari = radius(".cari-hp") - padding(".cari-hp");
-  assert.equal(kartu, 8, "kartu PC: 16 - 8");
+  assert.equal(kartu, 0, "kartu PC (U22): 16 - 16 = 0 menurut rumus, sama dengan layar cari HP");
   assert.equal(layarCari, 0, "layar cari HP (U18): 16 - 16 = 0 menurut rumus");
-  assert.equal(radius(".panel-cari"), kartu);
+  assert.equal(radius(".panel-cari"), 8, "pengecualian sengaja: kolom cari tetap rounded 8 di kartu PC dan layar cari HP");
   assert.equal(radius(".cari-hp .panel-cari"), 8, "pengecualian sengaja: tetap 8 (jarak 16), satu keluarga dengan kartu PC");
 
   // Tombol hapus dan tombol buka ikut sudut kolom cari (padding 0), jadi tidak boleh punya nilai sendiri.
   assert.match(blok(".panel-cari__hapus").join(""), /border-radius:\s*inherit/);
   assert.match(blok(".panel-cari__buka").join(""), /border-radius:\s*inherit/);
-  assert.equal(radius(".panel-ciut"), kartu, "tombol ciutkan sejajar kolom cari");
+  assert.equal(radius(".panel-ciut"), radius(".panel-cari"), "tombol ciutkan sejajar kolom cari");
 });
 
 test("isi wadah tidak melebihi radius wadah - padding", () => {
@@ -146,5 +146,5 @@ test("isi wadah tidak melebihi radius wadah - padding", () => {
   assert.equal(radius(".petunjuk-titik__batal"), radius(".petunjuk-titik") - 8);
 
   // Baris atas Detail PC sejajar kolom cari (tepi padding kartu 8): radius = 16 - 8 = 8.
-  assert.equal(radius(".panel-kembali"), radius(".panel-gunung") - padding(".panel-gunung"));
+  assert.equal(radius(".panel-kembali"), radius(".panel-cari"), "sejajar kolom cari (rounded 8, pengecualian sengaja)");
 });

@@ -371,18 +371,18 @@ test("CSS: kartu PC hanya di media query PC; di luar itu display none dan bagian
   }
 });
 
-test("CSS: kartu 400, x 24, y 88, ciut 56 (padding 8 + 40 + 8), terbuka 16 di atas strip, radius wadah 16, lapis sheet", () => {
+test("CSS: kartu 400, x 24, y 88, ciut 72 (padding 16 + 40 + 16), terbuka 16 di atas strip, radius wadah 16, lapis sheet", () => {
   const p = isiAturan(".panel-gunung");
   assert.match(p, /top: calc\(var\(--tepi-atas\) \+ var\(--jarak-48\) \+ var\(--jarak-16\)\)/); // 24 + 48 + 16 = 88
-  assert.match(p, /height: calc\(var\(--tinggi-cari-pc\) \+ var\(--jarak-16\)\)/, "ciut: 40 + 16 = 56");
+  assert.match(p, /height: calc\(var\(--tinggi-cari-pc\) \+ var\(--jarak-32\)\)/, "ciut: 40 + 32 = 72");
   assert.match(isiAturan(".panel-terbuka .panel-gunung"), /height: calc\(100% - var\(--tepi-atas\) - var\(--jarak-48\) - var\(--jarak-16\) - var\(--jarak-16\)\)/, "terbuka: sampai 16 di atas strip");
   assert.match(p, /left: var\(--tepi-kiri\)/);
   assert.match(p, /width: var\(--lebar-panel\)/);
-  assert.match(p, /padding: var\(--jarak-8\)/);
+  assert.match(p, /padding: var\(--jarak-16\)/);
   assert.match(p, /border-radius: var\(--radius-wadah\)/);
   assert.match(p, /z-index: var\(--z-sheet\)/);
   assert.match(p, /background: var\(--warna-permukaan-dasar\)/);
-  assert.match(p, /gap: var\(--jarak-8\)/);
+  assert.match(p, /gap: var\(--jarak-16\)/);
   const tokens = fs.readFileSync(path.join(PUBLIC, "tokens.css"), "utf8");
   assert.match(tokens, /--lebar-panel: 400px/);
   assert.match(tokens, /--jarak-tepi: var\(--jarak-16\)/);

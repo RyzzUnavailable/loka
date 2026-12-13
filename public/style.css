@@ -2882,8 +2882,53 @@ body {
   outline-offset: -2px;
 }
 
+/* Scrollbar tipis berwarna (U22), standar scrollbar-width dan scrollbar-color (tanpa ::-webkit-scrollbar). Berlaku untuk
+   semua area gulir vertikal, termasuk kartu yang menggulir dirinya. Area gulir di dalam kartu memesan jalur scrollbar
+   (scrollbar-gutter), jadi tepi kanan isi tidak bergeser saat scrollbar muncul. Kartu yang menggulir dirinya tidak
+   memesan jalur: padding kartu simetris. */
+.panel-gulir,
+.sheet-daftar,
+.sheet-gunung__gulir,
+.sheet-gunung__atas,
+.legenda__panel,
+.menu-utilitas,
+.kontrol-krb__info,
+.dialog-hapus,
+.sheet-gunung__lapis--penuh,
+.sheet-gunung__lapis--ringkas {
+  scrollbar-width: thin;
+  scrollbar-color: var(--warna-scrollbar) var(--warna-scrollbar-jalur);
+}
+
+.panel-gulir,
+.sheet-daftar,
+.sheet-gunung__gulir {
+  scrollbar-gutter: stable;
+}
+
+/* Pudar 24 di tepi area gulir (U22): atribut data-gulir dipasang gulir.js ("tanpa", "atas", "bawah", "tengah").
+   Atas tampil hanya kalau sudah tergulir, bawah hanya kalau masih ada isi di bawah, tanpa keduanya kalau tidak bisa
+   digulir. Statis, tanpa animasi. --awal-pudar = tinggi judul yang menempel di atas (judul grup 32): pudar mulai di
+   bawahnya, jadi judul tidak ikut memudar. Kartu yang menggulir dirinya (menu utilitas, info KRB, dialog hapus,
+   lapis sheet gunung) tidak dipasangi: mask akan memudarkan garis tepi dan bayangannya. */
+[data-gulir="atas"] {
+  -webkit-mask-image: linear-gradient(to bottom, oklch(0% 0 0) var(--awal-pudar, 0px), transparent var(--awal-pudar, 0px), oklch(0% 0 0) calc(var(--awal-pudar, 0px) + var(--tinggi-pudar)));
+  mask-image: linear-gradient(to bottom, oklch(0% 0 0) var(--awal-pudar, 0px), transparent var(--awal-pudar, 0px), oklch(0% 0 0) calc(var(--awal-pudar, 0px) + var(--tinggi-pudar)));
+}
+
+[data-gulir="bawah"] {
+  -webkit-mask-image: linear-gradient(to bottom, oklch(0% 0 0) calc(100% - var(--tinggi-pudar)), transparent);
+  mask-image: linear-gradient(to bottom, oklch(0% 0 0) calc(100% - var(--tinggi-pudar)), transparent);
+}
+
+[data-gulir="tengah"] {
+  -webkit-mask-image: linear-gradient(to bottom, oklch(0% 0 0) var(--awal-pudar, 0px), transparent var(--awal-pudar, 0px), oklch(0% 0 0) calc(var(--awal-pudar, 0px) + var(--tinggi-pudar)), oklch(0% 0 0) calc(100% - var(--tinggi-pudar)), transparent);
+  mask-image: linear-gradient(to bottom, oklch(0% 0 0) var(--awal-pudar, 0px), transparent var(--awal-pudar, 0px), oklch(0% 0 0) calc(var(--awal-pudar, 0px) + var(--tinggi-pudar)), oklch(0% 0 0) calc(100% - var(--tinggi-pudar)), transparent);
+}
+
 /* Area gulir: daftar atau state kosong. */
 .panel-gulir {
+  --awal-pudar: var(--jarak-32);  /* judul grup yang menempel 32 */
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -3081,12 +3126,13 @@ body {
   }
 }
 
-/* Baris atas 48: kolom Cari mengisi, tombol tutup 48 di kanan. */
+/* Baris atas 48: kolom Cari mengisi, tombol tutup 48 di kanan. Jarak kolom ke tombol 16, sama dengan jarak kolom ke
+   tepi kiri kartu dan tombol ke tepi kanan kartu. */
 .cari-hp__baris {
   display: flex;
   flex: none;
   align-items: center;
-  gap: var(--jarak-8);
+  gap: var(--jarak-16);
 }
 
 .cari-hp__tutup {
@@ -3155,10 +3201,10 @@ body {
     z-index: var(--z-sheet);
     display: flex;
     flex-direction: column;
-    gap: var(--jarak-8);
+    gap: var(--jarak-16);
     width: var(--lebar-panel);
-    height: calc(var(--tinggi-cari-pc) + var(--jarak-16));
-    padding: var(--jarak-8);
+    height: calc(var(--tinggi-cari-pc) + var(--jarak-32));
+    padding: var(--jarak-16);
     overflow: hidden;
     background: var(--warna-permukaan-dasar);
     color: var(--warna-teks-utama);
@@ -3167,13 +3213,15 @@ body {
     transition: height var(--gerak-panel) var(--kurva-standar);
   }
 
-  /* Terbuka: tinggi penuh = area peta dikurangi y 88 di atas dan 16 di bawah. */
+  /* Terbuka: tinggi penuh = area peta dikurangi y 88 di atas dan 16 di bawah. Padding kartu 16 seperti layar cari HP
+     (U22): kolom cari, judul, grup, dan tile baris sama-sama 16 dari tepi kiri kartu; jumlah dan tombol ciutkan 16 dari
+     tepi kanan. Kolom cari rounded 8 (pengecualian sengaja dari rumus radius luar 16 - padding 16 = 0, sama dengan HP). */
   .panel-terbuka .panel-gunung {
     height: calc(100% - var(--tepi-atas) - var(--jarak-48) - var(--jarak-16) - var(--jarak-16));
   }
 
-  /* Kepala 40 (kotak cari + tombol ciutkan), keluarga ukuran PC: kartu ciut 56 = padding 8 + 40 + 8, sedekat mungkin
-     dengan baris atas (plakat dan legenda 48). Tidak bergerak saat kartu mengembang atau menciut. */
+  /* Kepala 40 (kotak cari + tombol ciutkan), keluarga ukuran PC: kartu ciut 72 = padding 16 + 40 + 16. Tidak bergerak
+     saat kartu mengembang atau menciut. Jarak kolom ke tombol ciutkan 8 (tombol ciutkan bukan tombol X layar cari). */
   .panel-kepala {
     display: flex;
     flex: none;
@@ -3207,9 +3255,24 @@ body {
     flex-direction: column;
     gap: var(--jarak-16);
     min-height: 0;
-    padding: var(--jarak-8);
+    padding: 0;
     visibility: hidden;
     transition: visibility var(--gerak-panel) step-end;
+  }
+
+  /* Judul "Gunung api" dan jumlah: baris setinggi kolom cari PC (40), teks rata tengah. Kelas tipografi sama dengan HP. */
+  .panel-gunung .panel-gunung__kepala {
+    height: var(--tinggi-cari-pc);
+  }
+
+  /* Area gulir ditarik 8 ke kiri, kanan, dan bawah (sama dengan layar cari HP): tile dan judul grup tetap 16 dari tepi
+     kartu (padding baris 8 + margin 8), sorot baris 8 dari tepi kartu dengan radius 8. */
+  .panel-gunung .panel-gulir {
+    margin: 0 calc(var(--jarak-8) * -1) calc(var(--jarak-8) * -1);
+  }
+
+  .panel-gunung .panel-baris {
+    border-radius: var(--radius-8);
   }
 
   .panel-terbuka .panel-isi {
@@ -3313,6 +3376,9 @@ body {
     margin-inline: calc(-1 * var(--jarak-8));
     padding-inline: var(--jarak-8);
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--warna-scrollbar) var(--warna-scrollbar-jalur);
+    scrollbar-gutter: stable;
     overscroll-behavior: contain;
   }
 

@@ -7,7 +7,9 @@
 //   node scripts/ukur-tampilan.js --rinci                 (semua angka dalam JSON)
 //   node scripts/ukur-tampilan.js --kontras "#414833,#fff" (rasio WCAG dua warna, tanpa Chrome)
 //
-// Aksi: default, krb-nyala, sheet-detail, menu-terbuka, legenda-terbuka, cari-hp-terbuka
+// Aksi: default, krb-nyala, sheet-detail, menu-terbuka, legenda-terbuka, cari-hp-terbuka, panel-pc, panel-tablet
+// (panel-pc dan panel-tablet membuka panel gunung dan mencetak tabel letak kolom cari, judul, jumlah, grup, tile,
+// scrollbar, dan margin tinta judul/jumlah. panel-pc memakai mouse, panel-tablet memakai sentuh.)
 // (cari-hp-terbuka juga mencetak jarak di dalam layar cari HP dan memeriksa jarak 16 ke tepi kartu).
 // Kode keluar 1 kalau ada pelanggaran, 2 kalau alat gagal jalan.
 //
@@ -207,11 +209,11 @@ function cariChrome() {
   return ada;
 }
 
-async function nyalakanChrome() {
+async function nyalakanChrome(sembunyiScrollbar = true) {
   const profil = fs.mkdtempSync(path.join(os.tmpdir(), "loka-ukur-"));
   const anak = spawn(cariChrome(), [
     "--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + profil,
-    "--no-first-run", "--no-default-browser-check", "--disable-gpu", "--hide-scrollbars", "about:blank",
+    "--no-first-run", "--no-default-browser-check", "--disable-gpu", ...(sembunyiScrollbar ? ["--hide-scrollbars"] : []), "about:blank",
   ], { stdio: "ignore" });
   const berkasPort = path.join(profil, "DevToolsActivePort");
   const mulai = Date.now();
@@ -264,6 +266,12 @@ async function jalankanAksi(evalJs, aksi) {
   } else if (aksi === "cari-hp-terbuka") {
     if (!(await klik("#cari-hp-buka"))) return "tombol cari HP tidak ada, aksi dilewati";
     await tidur(800);
+  } else if (aksi === "panel-pc") {
+    if (!(await klik("#panel-cari-buka"))) return "tombol buka panel gunung tidak ada (bukan tampilan PC?), aksi dilewati";
+    await tidur(900);
+  } else if (aksi === "panel-tablet") {
+    if (!(await klik("#cari-hp-buka"))) return "tombol cari HP tidak ada, aksi dilewati";
+    await tidur(800);
   } else if (aksi === "sheet-detail") {
     await klik("#cari-hp-buka");
     await tidur(500);
@@ -286,7 +294,10 @@ async function ukurSatu(chrome, port, vp, aksi, inset) {
   };
   try {
     await kirim("Page.enable");
-    await kirim("Emulation.setDeviceMetricsOverride", { width: vp.w, height: vp.h, deviceScaleFactor: 1, mobile: true });
+    // panel-pc: mouse (hover dan pointer halus), bukan emulasi ponsel. panel-tablet: sentuh (pointer kasar).
+    const pakaiMouse = aksi === "panel-pc";
+    await kirim("Emulation.setDeviceMetricsOverride", { width: vp.w, height: vp.h, deviceScaleFactor: 1, mobile: !pakaiMouse });
+    if (aksi === "panel-tablet") await kirim("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
     if (inset.atas || inset.kanan || inset.bawah || inset.kiri) {
       await kirim("Emulation.setSafeAreaInsetsOverride", { insets: { top: inset.atas, right: inset.kanan, bottom: inset.bawah, left: inset.kiri } });
     }
@@ -308,10 +319,96 @@ async function ukurSatu(chrome, port, vp, aksi, inset) {
     if (lewat) catatan.push(lewat);
     const ukur = await evalJs(UKUR_DI_HALAMAN);
     ukur.inset = inset;
+    if (aksi === "panel-pc" || aksi === "panel-tablet") {
+      ukur.panel = await ukurPanel(kirim, evalJs);
+      if (!ukur.panel) catatan.push("kartu panel gunung tidak tampil, tabel panel dilewati");
+    }
     return { ukur, catatan };
   } finally {
     try { await chrome.kirim("Target.closeTarget", { targetId }); } catch { /* abaikan */ }
   }
+}
+
+// ---- Aksi "panel-pc" dan "panel-tablet": letak isi kartu panel gunung (PC) atau layar cari (HP, tablet) ----
+const UKUR_PANEL_DI_HALAMAN = `(() => {
+  const nyata = (el) => {
+    if (!el || el.hidden || el.closest("[hidden]")) return null;
+    const cs = getComputedStyle(el);
+    if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) return null;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 ? r : null;
+  };
+  const kartu = [...document.querySelectorAll(".panel-gunung, .cari-hp")].find((e) => nyata(e));
+  if (!kartu) return null;
+  const kotak = (sel) => {
+    const e = [...kartu.querySelectorAll(sel)].find((x) => nyata(x));
+    if (!e) return null;
+    const r = e.getBoundingClientRect();
+    const cs = getComputedStyle(e);
+    return { x: r.left, y: r.top, w: r.width, h: r.height, tx: r.left + (parseFloat(cs.paddingLeft) || 0), fs: cs.fontSize, bobot: cs.fontWeight, kelas: String(e.className).split(" ").filter((k) => k.startsWith("t-")).join(" ") };
+  };
+  const kr = kartu.getBoundingClientRect();
+  const gulir = [...kartu.querySelectorAll(".panel-gulir")].find((x) => nyata(x));
+  const luarKartu = kartu.classList.contains("cari-hp") ? "layar-cari" : "kartu-pc";
+  return {
+    jenis: luarKartu,
+    innerW: innerWidth, innerH: innerHeight,
+    pointer: matchMedia("(pointer: fine)").matches ? "halus" : "kasar",
+    kartu: { x: kr.left, y: kr.top, w: kr.width, h: kr.height },
+    kolom: kotak(".panel-cari"),
+    ciut: kotak(".panel-ciut, .cari-hp__tutup"),
+    judul: kotak(".panel-gunung__judul"),
+    jumlah: kotak(".panel-gunung__jumlah"),
+    grup: kotak(".panel-kelompok__judul"),
+    tile: kotak(".panel-tile"),
+    nama: kotak(".panel-baris__nama"),
+    baris: kotak(".panel-baris"),
+    gulir: kotak(".panel-gulir"),
+    lebarScrollbar: gulir ? gulir.offsetWidth - gulir.clientWidth : null,
+    gulirBisa: gulir ? gulir.scrollHeight > gulir.clientHeight + 1 : null,
+  };
+})()`;
+
+const TARGET_PANEL = [
+  ["judul", ".panel-gunung__kepala", ".panel-gunung__judul", "panel"],
+  ["jumlah", ".panel-gunung__kepala", ".panel-gunung__jumlah", "panel"],
+];
+
+async function ukurPanel(kirim, evalJs) {
+  const p = await evalJs(UKUR_PANEL_DI_HALAMAN);
+  if (!p) return null;
+  const margin = {};
+  const baris = await evalJs(UKUR_TEKS_DI_HALAMAN("panel", TARGET_PANEL));
+  for (const b of baris) {
+    if (b.hilang || !b.bagian.length) continue;
+    const hitung = b.bagian.map((q) => ({ teksAtas: q.teksAtas, ascent: q.ascent, kapitalAtas: q.kapitalAtas, kapitalBawah: q.kapitalBawah }));
+    margin[b.nama] = T.gabungTinta(b.kotakAtas, b.kotakBawah, hitung);
+  }
+  p.margin = margin;
+  return p;
+}
+
+// Satu tabel ringkas (tepi kiri/kanan, ukuran, margin tinta) untuk laporan sebelum dan sesudah.
+function tabelPanel(p) {
+  const r = (n) => (n === null || n === undefined ? "-" : String(Math.round(n * 100) / 100));
+  const kiri = (b) => (b ? r(b.x) : "-");
+  const kanan = (b) => (b ? r(b.x + b.w) : "-");
+  const baris = [];
+  baris.push("panel (" + p.jenis + ", pointer " + p.pointer + ", layar " + p.innerW + "x" + p.innerH + "): kartu x" + r(p.kartu.x) + " y" + r(p.kartu.y) + " " + r(p.kartu.w) + "x" + r(p.kartu.h));
+  const itemKiri = [["kolom cari", p.kolom], ["judul Gunung api", p.judul], ["grup LEVEL (teks)", p.grup && { x: p.grup.tx }], ["tile baris 1", p.tile]];
+  baris.push("  tepi kiri : " + itemKiri.map(([n, b]) => n + " " + kiri(b)).join(", "));
+  baris.push("  tepi kanan: jumlah " + kanan(p.jumlah) + ", tombol ciutkan/X " + kanan(p.ciut));
+  baris.push("  kolom cari " + (p.kolom ? r(p.kolom.w) + "x" + r(p.kolom.h) : "-") + ", ciutkan " + (p.ciut ? r(p.ciut.w) + "x" + r(p.ciut.h) : "-") +
+    (p.kolom && p.ciut ? ", jarak kolom ke tombol " + r(p.ciut.x - (p.kolom.x + p.kolom.w)) : ""));
+  baris.push("  judul y " + (p.judul ? r(p.judul.y) + " tinggi " + r(p.judul.h) + " font " + p.judul.fs + "/" + p.judul.bobot + " [" + p.judul.kelas + "]" : "-") +
+    "; jumlah " + (p.jumlah ? "y " + r(p.jumlah.y) + " tinggi " + r(p.jumlah.h) + " font " + p.jumlah.fs + "/" + p.jumlah.bobot + " [" + p.jumlah.kelas + "]" : "-"));
+  if (p.kolom && p.judul) baris.push("  jarak kolom cari ke judul " + r(p.judul.y - (p.kolom.y + p.kolom.h)) + "; judul ke area gulir " + (p.gulir ? r(p.gulir.y - (p.judul.y + p.judul.h)) : "-"));
+  baris.push("  tile baris 1 " + (p.tile ? "x" + r(p.tile.x) + " " + r(p.tile.w) + "x" + r(p.tile.h) : "-") + ", baris 1 " + (p.baris ? "x" + r(p.baris.x) + " lebar " + r(p.baris.w) : "-") + ", teks nama x " + (p.nama ? r(p.nama.x) : "-"));
+  baris.push("  area gulir " + (p.gulir ? "x" + r(p.gulir.x) + " lebar " + r(p.gulir.w) + " tinggi " + r(p.gulir.h) : "-") + ", lebar scrollbar " + r(p.lebarScrollbar) + ", bisa digulir " + p.gulirBisa);
+  for (const [n, m] of Object.entries(p.margin || {})) {
+    baris.push("  margin tinta " + n + ": atas " + r(m.atas) + ", bawah " + r(m.bawah) + ", selisih " + r(m.selisih));
+  }
+  return baris;
 }
 
 // ---- Aksi "tooltip": margin tinta teks di dalam kotaknya ----
@@ -497,7 +594,7 @@ async function utama() {
   const baris = [];
   try {
     server = await nyalakanServer();
-    chrome = await nyalakanChrome();
+    chrome = await nyalakanChrome(!/^panel-/.test(opsi.aksi));
     if (opsi.aksi === "tooltip") {
       kode = await jalankanUkurTeks(chrome, server.port, opsi.rinci);
       opsi.viewports = [];
@@ -511,6 +608,7 @@ async function utama() {
       hasilSemua.push({ viewport: vp, aksi: opsi.aksi, inset: opsi.inset, catatan: r.catatan, ukur: r.ukur, masalah });
       for (const c of r.catatan) baris.push(label + " catatan: " + c);
       if (r.ukur.cariHp) baris.push(label + " jarak: " + M.ringkasCariHp(r.ukur.cariHp));
+      if (r.ukur.panel) for (const b of tabelPanel(r.ukur.panel)) baris.push(label + " " + b);
       for (const m of masalah) baris.push(label + " [" + m.jenis + "] " + m.teks);
       baris.push(label + ": " + (masalah.length ? masalah.length + " masalah" : "OK") + " (" + r.ukur.komponen.length + " komponen)");
       if (masalah.length && kode === 0) kode = 1;
