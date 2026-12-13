@@ -232,7 +232,7 @@ test("app.js: membaca location.pathname, pushState, dan popstate", () => {
 
 test("service worker: 404.html dipasang, navigasi tak dikenal offline dijawab 404 dari cache", async () => {
   const SW = require("../public/sw.js");
-  assert.equal(SW.VERSI, "54");
+  assert.equal(SW.VERSI, "55");
   assert.equal(SW.HALAMAN_404, "/404.html");
   const isi = new Map();
   const cache = {
