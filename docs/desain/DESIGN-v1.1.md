@@ -3559,3 +3559,11 @@ Semua target ketuk di menu dan sheet Kontak minimal 48.
 **Tautan GitHub.** Ikon `mark-github` 24 dan tulisan "GitHub" (jarak 8) dalam satu tautan, tinggi minimal 48, gaya teks `t-isi` seperti item menu, warna `--warna-zaitun-700`. `aria-label` dan tooltip tetap "GitHub loka".
 
 **Baris.** Tautan di kiri, logo kampus di kanan, sejajar tengah. Kalau tidak muat, logo turun ke baris berikutnya dan tetap rata kanan. Jarak dalam memakai padding 8, tanpa margin negatif.
+
+## R19: perbaikan tampilan HP (v2.0.1, SW VERSI 59)
+
+**Kata Siapa.** Di bawah 768, saran (termasuk chip "Contoh lain") disembunyikan selama panel menjawab isi kolom, dan tampil lagi di keadaan awal atau saat kolom kosong. Tinggi panel tetap 38,2% area peta.
+
+**Bar fitur di HP.** Lebar `clamp(288px, 75vw, 320px)`, padding samping segmen 0. Area ketuk tetap 48.
+
+**Header.** Plakat tidak lagi disembunyikan saat keyboard terbuka. Di layar pendek tetap disembunyikan selama Kata Siapa terbuka, kecuali kolom tanya sedang fokus. `--geser-atas` (dari `visualViewport.offsetTop`) menahan plakat di iOS. Layar cari HP mulai 8 di bawah plakat.
