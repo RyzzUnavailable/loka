@@ -766,18 +766,7 @@
     lapisanLokasi.clearLayers();
     if (!posisi) return;
     const gps = asal !== "manual";
-    // Lingkaran akurasi hanya untuk titik GPS; halus dan tidak menangkap klik peta.
-    if (gps && typeof posisi.akurasi === "number") {
-      L.circle([posisi.lat, posisi.lon], {
-        radius: posisi.akurasi,
-        color: warnaGaris,
-        weight: 1,
-        opacity: 0.3,
-        fillColor: warnaGaris,
-        fillOpacity: 0.08,
-        interactive: false,
-      }).addTo(lapisanLokasi);
-    }
+    // Akurasi GPS sengaja tidak digambar: lingkaran di peta bisa terbaca sebagai batas dari MAGMA.
     const nama = gps ? window.Jarak.TEKS.lokasiGps : window.Jarak.TEKS.asalManual;
     const penanda = L.marker([posisi.lat, posisi.lon], { icon: ikonLokasi(asal), keyboard: true })
       .bindTooltip(nama, {
