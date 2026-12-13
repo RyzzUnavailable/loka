@@ -59,8 +59,11 @@ test("pilihStrategi: shell, api, tile, dan sisanya dilewatkan", () => {
   assert.equal(p(ASAL + "/app.js"), "shell");
   assert.equal(p(ASAL + "/fonts/pjs-400-latin.woff2"), "shell");
   assert.equal(p(ASAL + "/", { mode: "navigate" }), "shell");
-  assert.equal(p(ASAL + "/index.html", { mode: "navigate" }), "shell");
-  assert.equal(p(ASAL + "/halaman-lain", { mode: "navigate" }), null);
+  assert.equal(p(ASAL + "/mdpl", { mode: "navigate" }), "shell");
+  assert.equal(p(ASAL + "/kata-siapa", { mode: "navigate" }), "shell");
+  assert.equal(p(ASAL + "/pijak", { mode: "navigate" }), "shell");
+  assert.equal(p(ASAL + "/index.html", { mode: "navigate" }), "navigasi", "index.html adalah redirect, bukan rute");
+  assert.equal(p(ASAL + "/halaman-lain", { mode: "navigate" }), "navigasi");
   assert.equal(p(ASAL + "/api/gunung", { method: "POST" }), null);
   assert.equal(p(ASAL + "/sw.js"), null, "sw.js sendiri tidak masuk shell");
 });

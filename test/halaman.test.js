@@ -27,7 +27,7 @@ test("index.html: skrip berurutan, tanpa skrip inline dan tanpa event handler in
   const html = baca("index.html");
   const skrip = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>\s*<\/script>/g)].map((m) => m[1]);
 
-  assert.deepEqual(skrip, ["/tier.js", "/vendor/leaflet/leaflet.js", "gunung.js", "tampilan.js", "panel.js", "cari-hp.js", "klaster.js", "menu.js", "kontrol.js", "krb.js", "jarak.js", "sheet.js", "tooltip.js", "app.js"]);
+  assert.deepEqual(skrip, ["/tier.js", "/vendor/leaflet/leaflet.js", "/gunung.js", "/tampilan.js", "/panel.js", "/cari-hp.js", "/klaster.js", "/menu.js", "/kontrol.js", "/krb.js", "/jarak.js", "/sheet.js", "/tooltip.js", "/app.js"]);
   assert.ok(
     html.indexOf('<script src="/tier.js">') < html.indexOf('<link rel="stylesheet"'),
     "tier.js harus jalan sebelum CSS pertama supaya tidak ada kedip",
@@ -261,7 +261,7 @@ test("font: @font-face sesuai DESIGN v1.1, berkas ada, valid woff2, dan font-dis
   const blok = [...cssTanpaKomentar.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) => m[1]);
   assert.equal(blok.length, FONT_V11.length);
   for (const f of FONT_V11) {
-    const ada = blok.find((b) => b.includes(`url("${f.file}")`));
+    const ada = blok.find((b) => b.includes(`url("/${f.file}")`));
     assert.ok(ada, `${f.file} belum dideklarasikan`);
     assert.match(ada, new RegExp(`font-family:\\s*"${f.family}"`));
     assert.match(ada, new RegExp(`font-weight:\\s*${f.weight}\\b`));
@@ -764,7 +764,7 @@ test("index.html: head memuat manifest, theme-color, apple-touch-icon, dan favic
   assert.match(head, /<link rel="manifest" href="\/manifest\.webmanifest">/);
   assert.match(head, new RegExp(`<meta name="theme-color" content="${m.theme_color}">`, "i"));
   assert.match(head, /<link rel="apple-touch-icon" href="\/ikon\/apple-touch-180\.png">/);
-  assert.match(head, /<link rel="icon" href="favicon\.svg" type="image\/svg\+xml">/);
+  assert.match(head, /<link rel="icon" href="\/favicon\.svg" type="image\/svg\+xml">/);
 });
 
 test("manifest dan ikon tidak memuat em-dash dan tidak memakai logo instansi", () => {

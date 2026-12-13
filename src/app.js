@@ -1,6 +1,7 @@
 // LOKA - aplikasi Express. Dipisah dari server.js supaya bisa dites
 // tanpa membaca .env dan tanpa membuka port tetap.
 
+const fs = require("fs");
 const path = require("path");
 const express = require("express");
 const { SUMBER } = require("./cache");
@@ -38,6 +39,26 @@ function bacaKonfigurasi(env = process.env) {
   return { krb: sah && layer ? { url, layer } : null };
 }
 
+// Rute halaman yang dikenal: semuanya menyajikan index.html (aplikasi satu halaman).
+const RUTE_DIKENAL = new Set(["/", "/mdpl", "/kata-siapa", "/pijak"]);
+
+// Tabel redirect kanonik. Tetap, bukan dihitung dari input, jadi tidak ada open redirect.
+// Alamat tujuan selalu dari nilai tabel, query string dibuang.
+const REDIRECT_KANONIK = new Map([
+  ["/index.html", "/"],
+  ["/MDPL", "/mdpl"],
+  ["/Mdpl", "/mdpl"],
+  ["/mdpl/", "/mdpl"],
+  ["/KataSiapa", "/kata-siapa"],
+  ["/katasiapa", "/kata-siapa"],
+  ["/kata_siapa", "/kata-siapa"],
+  ["/Kata-Siapa", "/kata-siapa"],
+  ["/kata-siapa/", "/kata-siapa"],
+  ["/Pijak", "/pijak"],
+  ["/PIJAK", "/pijak"],
+  ["/pijak/", "/pijak"],
+]);
+
 function buatApp({
   cacheStatus,
   cacheGunung,
@@ -48,6 +69,19 @@ function buatApp({
   batasLaju = {},
 }) {
   const app = express();
+
+  // Halaman 404 dibaca sekali. Semua jalur tak dikenal (selain /api) memakai badan dan header yang sama,
+  // tanpa memantulkan jalur yang diminta.
+  let halaman404;
+  try {
+    halaman404 = fs.readFileSync(path.join(publicDir, "404.html"));
+  } catch {
+    halaman404 = Buffer.from("<!DOCTYPE html><title>Halaman tidak ditemukan</title><p>Halaman tidak ditemukan.</p>");
+  }
+  const kirim404 = (res) => {
+    res.set("Cache-Control", "no-cache");
+    res.status(404).type("html").send(halaman404);
+  };
 
   // Header keamanan di semua balasan. X-Powered-By dimatikan.
   app.disable("x-powered-by");
@@ -62,7 +96,7 @@ function buatApp({
   app.use("/api", keamanan.buatBatasLaju(batasLaju), keamanan.hanyaBaca);
 
   // Leaflet disajikan dari server sendiri (paket npm), bukan CDN.
-  app.use("/vendor/leaflet", express.static(leafletDir, { dotfiles: "ignore", index: false }));
+  app.use("/vendor/leaflet", express.static(leafletDir, { dotfiles: "ignore", index: false, redirect: false }));
 
   // Service worker harus dari root (scope "/") dan tidak boleh di-cache lama, supaya versi baru cepat terpasang.
   app.get("/sw.js", (req, res) => {
@@ -72,9 +106,28 @@ function buatApp({
     res.sendFile("sw.js", { root: publicDir });
   });
 
-  // Sajikan isi folder public/ (index.html, style.css, app.js, dst.)
-  // Hanya folder public/, berkas titik tidak dilayani, tanpa listing direktori.
-  app.use(express.static(publicDir, { dotfiles: "ignore" }));
+  // Routing halaman. Pencocokan memakai jalur mentah persis (huruf besar dan garis miring akhir dibedakan),
+  // bukan pengaturan Express, supaya perilaku /api tidak berubah.
+  app.use((req, res, next) => {
+    const jalur = req.path;
+    const bacaSaja = req.method === "GET" || req.method === "HEAD";
+    if (bacaSaja && REDIRECT_KANONIK.has(jalur)) return res.redirect(301, REDIRECT_KANONIK.get(jalur));
+    if (RUTE_DIKENAL.has(jalur)) {
+      if (!bacaSaja) {
+        res.set("Allow", "GET, HEAD");
+        return res.status(405).json({ galat: "Metode tidak diizinkan" });
+      }
+      res.set("Cache-Control", "no-cache");
+      return res.sendFile("index.html", { root: publicDir });
+    }
+    // 404.html tidak disajikan sebagai berkas biasa: permintaan langsung tetap 404.
+    if (jalur.toLowerCase() === "/404.html") return kirim404(res);
+    next();
+  });
+
+  // Sajikan isi folder public/ (style.css, app.js, dst.)
+  // Hanya folder public/, berkas titik tidak dilayani, tanpa listing direktori dan tanpa redirect folder.
+  app.use(express.static(publicDir, { dotfiles: "ignore", index: false, redirect: false }));
 
   // Cek apakah server hidup
   app.get("/api/health", (req, res) => {
@@ -97,6 +150,15 @@ function buatApp({
   app.get("/api/laporan-gunung", sajikan(cacheLaporan));
 
   app.use("/api", keamanan.apiTidakDikenal);
+
+  // Jalur lain yang tak dikenal: halaman 404 statis. Galat 4xx dari jalur non-/api (jalur rusak,
+  // enkode aneh) juga jadi 404 yang sama, supaya tidak bisa dibedakan dari jalur acak.
+  app.use((req, res) => kirim404(res));
+  app.use((err, req, res, next) => {
+    const status = Number.isInteger(err && err.status) ? err.status : 500;
+    if (!res.headersSent && status >= 400 && status < 500 && !/^\/api(\/|$)/.test(req.path)) return kirim404(res);
+    next(err);
+  });
   app.use(keamanan.penangan);
 
   return app;

@@ -19,7 +19,7 @@
 })(typeof self !== "undefined" ? self : globalThis, function () {
   "use strict";
 
-  const VERSI = "35";
+  const VERSI = "36";
   const AWALAN_SHELL = "loka-shell-v";
   const NAMA_SHELL = AWALAN_SHELL + VERSI;
   const NAMA_API = "loka-api";
@@ -38,6 +38,10 @@
   // Catatan metadata tile (waktu simpan tiap tile) disimpan di dalam loka-tile sendiri,
   // karena respons tile bisa opaque dan headernya tidak terbaca.
   const KUNCI_META_TILE = "/__loka-tile-meta";
+  // Rute halaman yang dikenal (sama dengan server). Hanya ini yang dijawab shell saat offline.
+  const RUTE_DIKENAL = ["/", "/mdpl", "/kata-siapa", "/pijak"];
+  // Halaman 404 statis. Dipasang ke cache shell terpisah dari addAll, karena jawabannya berstatus 404.
+  const HALAMAN_404 = "/404.html";
 
   // App shell. Termasuk manifest dan ikon aplikasi (apple-touch dipakai iOS saat dipasang).
   const ASET_SHELL = [
@@ -75,7 +79,7 @@
 
   // ---- Fungsi murni ----
 
-  // Pilih strategi per permintaan: "tile" | "api" | "shell" | null (biarkan lewat ke jaringan).
+  // Pilih strategi per permintaan: "tile" | "api" | "shell" | "navigasi" | null (biarkan lewat ke jaringan).
   function pilihStrategi({ method, url, mode, asal }) {
     if (method !== "GET") return null;
     let u;
@@ -83,7 +87,7 @@
     if (u.hostname === HOST_TILE) return POLA_TILE.test(u.pathname) ? "tile" : null;
     if (u.origin !== asal) return null;
     if (ENDPOINT_API.includes(u.pathname)) return "api";
-    if (mode === "navigate") return u.pathname === "/" || u.pathname === "/index.html" ? "shell" : null;
+    if (mode === "navigate") return RUTE_DIKENAL.includes(u.pathname) ? "shell" : "navigasi";
     return ASET_SHELL.includes(u.pathname) ? "shell" : null;
   }
 
@@ -146,7 +150,24 @@
     await cache.addAll(daftar.map((p) => new Request(new URL(p, asal).href, { cache: "reload" })));
   }
 
-  // Shell: cache dulu. Navigasi ke "/" dan "/index.html" memakai halaman "/" (query diabaikan).
+  // 404.html disimpan apa adanya (status 404) di cache shell.
+  async function pasang404(cache, asal) {
+    const res = await fetch(new URL(HALAMAN_404, asal).href, { cache: "reload" });
+    if (res.status === 404) await cache.put(new URL(HALAMAN_404, asal).href, res);
+  }
+
+  // Navigasi ke jalur tak dikenal: jaringan dulu. Kalau jaringan gagal (offline), sajikan 404.html
+  // dari cache dengan status 404. Tidak pernah menyajikan shell untuk jalur yang tidak dikenal.
+  async function tanganiNavigasi(request, { cache, ambil }) {
+    try {
+      return await ambil(request);
+    } catch {
+      const ada = await cache.match(new URL(HALAMAN_404, request.url).href);
+      return ada || Response.error();
+    }
+  }
+
+  // Shell: cache dulu. Navigasi ke rute yang dikenal memakai halaman "/" (query diabaikan).
   async function tanganiShell(request, { cache, ambil }) {
     const u = new URL(request.url);
     const kunci = request.mode === "navigate" ? new URL("/", u).href : request.url;
@@ -248,7 +269,7 @@
     sw.addEventListener("install", (e) => {
       e.waitUntil(
         sw.caches.open(NAMA_SHELL)
-          .then((c) => pasangShell(c, sw.location.origin))
+          .then((c) => pasangShell(c, sw.location.origin).then(() => pasang404(c, sw.location.origin)))
           .then(() => sw.skipWaiting()),
       );
     });
@@ -270,6 +291,8 @@
       const sekarang = () => Date.now();
       if (strategi === "shell") {
         e.respondWith(sw.caches.open(NAMA_SHELL).then((cache) => tanganiShell(req, { cache, ambil })));
+      } else if (strategi === "navigasi") {
+        e.respondWith(sw.caches.open(NAMA_SHELL).then((cache) => tanganiNavigasi(req, { cache, ambil })));
       } else if (strategi === "api") {
         e.respondWith(sw.caches.open(NAMA_API).then((cache) => tanganiApi(req, { cache, ambil, tunggu })));
       } else {
@@ -284,6 +307,7 @@
     TILE_MAKS, UMUR_TILE_MAKS_MS, KUNCI_META_TILE, ASET_SHELL,
     pilihStrategi, batasApiMs, tileMasihSegar, pangkasMeta, tambahHeaderCache, namaCacheLama,
     kunciApi, bolehSimpanApi, bolehSimpanTile,
-    pasangShell, tanganiShell, tanganiTile, tanganiApi, bacaMeta, pasangPendengar,
+    RUTE_DIKENAL, HALAMAN_404,
+    pasangShell, pasang404, tanganiNavigasi, tanganiShell, tanganiTile, tanganiApi, bacaMeta, pasangPendengar,
   };
 });

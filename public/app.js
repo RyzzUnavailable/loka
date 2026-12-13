@@ -1002,6 +1002,45 @@
     if (document.visibilityState === "visible") muat();
   });
 
+  // ---- Rute klien ----
+  // Alamat kanonik tiap fitur. "/" dan "/mdpl" sama-sama peta. Jalur lain tidak sampai ke sini:
+  // server menjawab 404 atau redirect sendiri.
+  const JALUR_FITUR = { mdpl: "/mdpl", "kata-siapa": "/kata-siapa", pijak: "/pijak" };
+  function fiturDariJalur(jalur) {
+    for (const id of Object.keys(JALUR_FITUR)) {
+      if (JALUR_FITUR[id] === jalur) return id;
+    }
+    return "mdpl";
+  }
+  // Segmen yang disorot mengikuti rute. Fitur Segera membuka sheet Segera, MDPL menutupnya.
+  function terapkanRute(id) {
+    for (const b of document.querySelectorAll(".bar-fitur__segmen")) {
+      if (b.getAttribute("data-fitur") === id) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    }
+    const segmen = document.querySelector('.bar-fitur__segmen[data-fitur="' + id + '"]');
+    if (id === "mdpl") kendaliMenu.tutupSheet(false);
+    else if (segmen) kendaliMenu.bukaSheetSegera(id, segmen);
+  }
+  // Ketuk segmen: sorot dan tambah riwayat ke jalur kanoniknya (sheet Segera dibuka oleh menu.js).
+  for (const b of document.querySelectorAll(".bar-fitur__segmen")) {
+    b.addEventListener("click", () => {
+      const id = b.getAttribute("data-fitur");
+      const jalur = JALUR_FITUR[id];
+      if (!jalur) return;
+      for (const lain of document.querySelectorAll(".bar-fitur__segmen")) {
+        if (lain === b) lain.setAttribute("aria-current", "page");
+        else lain.removeAttribute("aria-current");
+      }
+      if (id === "mdpl") kendaliMenu.tutupSheet(false);
+      if (window.location.pathname !== jalur) window.history.pushState({ fitur: id }, "", jalur);
+    });
+  }
+  // Tombol Back dan Forward.
+  window.addEventListener("popstate", () => terapkanRute(fiturDariJalur(window.location.pathname)));
+  // Saat mulai: baca jalur sekarang.
+  terapkanRute(fiturDariJalur(window.location.pathname));
+
   perbaruiBilahInfo();
   siklus();
 })();

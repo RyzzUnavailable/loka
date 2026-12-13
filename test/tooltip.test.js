@@ -94,7 +94,7 @@ test("index.html: setiap tombol ikon punya data-tip atau aria-label, tooltip.js 
   assert.equal(tip("legenda-tutup")[1], "Tutup");
   assert.equal(tip("panel-ciut")[1], "", "tombol ciutkan panel ikut aria-label dinamis");
   assert.doesNotMatch(html, /id="panel-toggle"/, "tombol melayang lama sudah tidak ada");
-  assert.ok(html.indexOf('src="tooltip.js"') > html.indexOf('src="sheet.js"') && html.indexOf('src="tooltip.js"') < html.indexOf('src="app.js"'));
+  assert.ok(html.indexOf('src="/tooltip.js"') > html.indexOf('src="/sheet.js"') && html.indexOf('src="/tooltip.js"') < html.indexOf('src="/app.js"'));
   assert.doesNotMatch(html, /aria-describedby="tooltip/, "tidak ada pembacaan ganda");
 });
 

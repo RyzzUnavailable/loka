@@ -130,7 +130,7 @@ test("tier: berkas yang di-preload memang ada dan sama dengan @font-face 400", (
   const css = fs.readFileSync(path.join(__dirname, "../public/style.css"), "utf8");
   assert.ok(fs.existsSync(path.join(__dirname, "../public/fonts/pjs-400-latin.woff2")));
   // style.css ada di akar public/, jadi url relatif fonts/... sama dengan /fonts/... di preload.
-  assert.match(css, /url\("fonts\/pjs-400-latin\.woff2"\)/);
+  assert.match(css, /url\("\/fonts\/pjs-400-latin\.woff2"\)/);
 });
 
 test("tier: localStorage yang melempar error tidak merusak halaman", () => {

@@ -263,7 +263,7 @@ test("muatKonfigurasi: gagal atau bentuk salah menghasilkan null tanpa error", a
 
 test("krb.js dimuat dari index.html tanpa skrip inline, tanpa innerHTML, tanpa localStorage", () => {
   const html = baca("index.html");
-  assert.match(html, /<script src="krb\.js"><\/script>/);
+  assert.match(html, /<script src="\/krb\.js"><\/script>/);
   assert.equal([...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>/g)].length, 0);
   const kode = baca("krb.js").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   assert.doesNotMatch(kode, /innerHTML|outerHTML|insertAdjacentHTML|localStorage|sessionStorage|setInterval|GetFeatureInfo/);

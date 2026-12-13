@@ -81,7 +81,7 @@ test("terimaGzip membaca Accept-Encoding dengan benar", () => {
 });
 
 for (const [jalur, tipe] of [
-  ["/index.html", /text\/html/],
+  ["/", /text\/html/],
   ["/gaya.css", /text\/css/],
   ["/skrip.js", /javascript/],
   ["/ikon.svg", /image\/svg\+xml/],
@@ -108,21 +108,21 @@ for (const [jalur, tipe] of [
 
 test("tanpa Accept-Encoding tidak dikompres, Vary tetap ada", async (t) => {
   const port = await mulai(t);
-  for (const jalur of ["/index.html", "/api/laporan-gunung"]) {
+  for (const jalur of ["/", "/api/laporan-gunung"]) {
     const res = await minta(port, jalur);
     assert.equal(res.headers["content-encoding"], undefined);
     assert.match(res.headers.vary, /Accept-Encoding/i);
   }
-  const tanpaGzip = await minta(port, "/index.html", { header: { "Accept-Encoding": "br" } });
+  const tanpaGzip = await minta(port, "/", { header: { "Accept-Encoding": "br" } });
   assert.equal(tanpaGzip.headers["content-encoding"], undefined);
-  const nolQ = await minta(port, "/index.html", { header: { "Accept-Encoding": "gzip;q=0" } });
+  const nolQ = await minta(port, "/", { header: { "Accept-Encoding": "gzip;q=0" } });
   assert.equal(nolQ.headers["content-encoding"], undefined);
 });
 
 test("Vary ada di semua jenis balasan: terkompres, tidak terkompres, 404, 304", async (t) => {
   const port = await mulai(t);
   const daftar = [
-    await minta(port, "/index.html", { header: GZIP }),
+    await minta(port, "/", { header: GZIP }),
     await minta(port, "/kecil.css", { header: GZIP }),
     await minta(port, "/foto.png", { header: GZIP }),
     await minta(port, "/tidak-ada.html", { header: GZIP }),
@@ -130,8 +130,8 @@ test("Vary ada di semua jenis balasan: terkompres, tidak terkompres, 404, 304", 
     await minta(port, "/api/gunung", { header: GZIP }),
   ];
   for (const res of daftar) assert.match(res.headers.vary || "", /Accept-Encoding/i);
-  const pertama = await minta(port, "/index.html", { header: GZIP });
-  const kedua = await minta(port, "/index.html", { header: { ...GZIP, "If-None-Match": pertama.headers.etag } });
+  const pertama = await minta(port, "/", { header: GZIP });
+  const kedua = await minta(port, "/", { header: { ...GZIP, "If-None-Match": pertama.headers.etag } });
   assert.equal(kedua.status, 304);
   assert.match(kedua.headers.vary, /Accept-Encoding/i);
 });
@@ -159,7 +159,7 @@ test("png dan woff2 tidak dikompres, byte sama persis", async (t) => {
 
 test("304 tetap jalan lewat ETag, tanpa isi", async (t) => {
   const port = await mulai(t);
-  for (const jalur of ["/index.html", "/api/laporan-gunung"]) {
+  for (const jalur of ["/", "/api/laporan-gunung"]) {
     const pertama = await minta(port, jalur, { header: GZIP });
     assert.equal(pertama.headers["content-encoding"], "gzip");
     const kedua = await minta(port, jalur, { header: { ...GZIP, "If-None-Match": pertama.headers.etag } });
@@ -171,7 +171,7 @@ test("304 tetap jalan lewat ETag, tanpa isi", async (t) => {
 
 test("HEAD tanpa isi dan tidak merusak permintaan berikutnya", async (t) => {
   const port = await mulai(t);
-  for (const jalur of ["/index.html", "/api/laporan-gunung"]) {
+  for (const jalur of ["/", "/api/laporan-gunung"]) {
     const head = await minta(port, jalur, { method: "HEAD", header: GZIP });
     assert.equal(head.status, 200);
     assert.equal(head.isi.length, 0);
@@ -184,7 +184,7 @@ test("HEAD tanpa isi dan tidak merusak permintaan berikutnya", async (t) => {
 
 test("header keamanan dan Cache-Control tetap ada di balasan terkompres", async (t) => {
   const port = await mulai(t);
-  const html = await minta(port, "/index.html", { header: GZIP });
+  const html = await minta(port, "/", { header: GZIP });
   assert.match(html.headers["content-security-policy"], /default-src 'none'/);
   assert.equal(html.headers["x-content-type-options"], "nosniff");
   const api = await minta(port, "/api/laporan-gunung", { header: GZIP });
