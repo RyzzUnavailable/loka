@@ -423,7 +423,11 @@
         const pendek = jendela.innerHeight < LAYAR_PENDEK;
         let atas = PETA_PENDEK;
         if (!pendek) {
-          const bawah = Array.from(area.querySelectorAll(KONTROL_PETA), (e) => e.getBoundingClientRect()).filter((r) => r.height).map((r) => r.bottom);
+          // Hanya kontrol yang beririsan mendatar dengan wadah: di layar lebar wadah di tengah tidak menyentuh kolom kanan.
+          const w = wadah.getBoundingClientRect ? wadah.getBoundingClientRect() : null;
+          const bawah = Array.from(area.querySelectorAll(KONTROL_PETA), (e) => e.getBoundingClientRect())
+            .filter((r) => r.height && (!w || (r.right > w.left && r.left < w.right)))
+            .map((r) => r.bottom);
           atas = bawah.length ? Math.max(...bawah) - area.getBoundingClientRect().top + 8 : 0;
         }
         const ruang = wadah.offsetTop + wadah.offsetHeight - atas - (wadah.offsetHeight - hasilWadah.offsetHeight);

@@ -4006,13 +4006,6 @@ body {
   }
 }
 
-@keyframes kabar-naik {
-  from {
-    opacity: 0;
-    transform: translateY(var(--jarak-24));
-  }
-}
-
 /* Pita offline turun ke tempat bar, wadah duduk 8 di atasnya. */
 .ada-pita .sheet-kabar {
   --bawah-kabar: max(calc(var(--jarak-tepi) + var(--tinggi-pita, 48px) + var(--jarak-8)), calc(var(--tumpang-keyboard, 0px) + var(--jarak-8)));
@@ -4221,8 +4214,9 @@ body:not(.gunung-terbuka) .area-peta:not(:has(.sheet-kabar:not([hidden]))) .bar-
   display: none;
 }
 
+/* Hanya memudar: geseran transform ikut menambah scrollHeight, jadi saran dikira tidak muat lalu disembunyikan. */
 .kabar-hasil:not([hidden]) {
-  animation: kabar-naik var(--gerak-popup) var(--kurva-standar);
+  animation: muncul var(--gerak-popup) var(--kurva-standar);
 }
 
 .kabar-hasil__kepala {
@@ -4260,6 +4254,22 @@ body:not(.gunung-terbuka) .area-peta:not(:has(.sheet-kabar:not([hidden]))) .bar-
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--jarak-8);
+}
+
+/* HP: lima chip tidak muat dua sebaris, jadi grid dua kolom (teks boleh dua baris) supaya tingginya tiga baris saja. */
+@media (max-width: 479px) {
+  .kabar-saran {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .kabar-saran__tombol {
+    padding: 0 var(--jarak-8);
+  }
+
+  .kabar-saran__tombol:last-child {
+    grid-column: 1 / -1;
+  }
 }
 
 .kabar-saran[hidden],
