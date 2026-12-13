@@ -271,7 +271,7 @@
     wadah.appendChild(logo);
     baris.appendChild(wadah);
     akar.appendChild(baris);
-    akar.appendChild(el(dokumen, "p", "menu-kaki__teks t-catatan", KAKI_MENU.keterangan));
+    akar.appendChild(el(dokumen, "p", "menu-kaki__teks t-catatan-tetap", KAKI_MENU.keterangan));
     return { akar, fokusan: [tautan] };
   }
 
