@@ -2464,14 +2464,14 @@ body {
     display: flex;
   }
 
-  /* Menu fitur di HP (U14): kapsul 56 (padding 8, segmen 40), sudut 28 (kapsul) dan 20 (segmen = 28 - 8), lebar maksimal 320
-     di tengah. Diam: LATAR kapsul diredupkan (opacity 0,88 pada lapisan ::before), teksnya tetap penuh. Opasitas 0,64
+  /* Menu fitur di HP (U14, R19): kapsul 56 (padding 8, segmen 40), sudut 28 (kapsul) dan 20 (segmen = 28 - 8), lebar tiga
+     perempat layar (paling sempit 288 supaya "Kata Siapa" tidak menempel, paling lebar 320) di tengah. Diam: LATAR kapsul diredupkan (opacity 0,88 pada lapisan ::before), teksnya tetap penuh. Opasitas 0,64
      pada seluruh kapsul hanya memberi kontras sekitar 2,9:1 untuk "Segera" di atas peta terang; dengan latar 0,88
      kontras terburuk (peta putih) sekitar 4,6:1. Disentuh, di-hover, atau fokus: latar penuh, lalu kembali redup
      3 detik setelah interaksi terakhir (app.js memasang data-aktif). Yang dianimasikan hanya opacity. */
   .bar-fitur {
     height: var(--tinggi-menu-fitur);
-    max-width: 320px;
+    max-width: clamp(288px, 75vw, 320px);
     background: transparent;
     border-radius: var(--radius-28);
   }
@@ -2496,6 +2496,7 @@ body {
   .bar-fitur__segmen {
     position: relative;
     height: var(--jarak-40);
+    padding: 0;
     border-radius: var(--radius-20);
   }
 
@@ -4605,15 +4606,6 @@ body:not(.gunung-terbuka) .area-peta:not(:has(.sheet-kabar:not([hidden]))) .bar-
   }
 }
 
-/* Keyboard terbuka: ruang sempit, wadah boleh sampai 8 dari atas, plakat disembunyikan. */
-.area-peta.ada-keyboard .sheet-kabar {
-  max-height: calc(100% - var(--jarak-8) - var(--bawah-kabar));
-}
-
-.area-peta.ada-keyboard:has(.sheet-kabar:not([hidden])) .plakat {
-  visibility: hidden;
-}
-
 /* Penanda jawaban di peta: netral, tanpa warna level. Ikon Leaflet berukuran nol, isinya dipusatkan. */
 .kabar-peta-ikon {
   background: none;
@@ -4901,8 +4893,38 @@ body:not(.gunung-terbuka) .area-peta:not(:has(.sheet-kabar:not([hidden]))) .bar-
     border-radius: var(--radius-wadah);
   }
 
-  .area-peta:has(.sheet-kabar:not([hidden])) :is(.plakat, #cari-hp-buka, .legenda, .kontrol-zoom, .kontrol-lokasiku, .kontrol-krb) {
+  .area-peta:has(.sheet-kabar:not([hidden])) :is(#cari-hp-buka, .legenda, .kontrol-zoom, .kontrol-lokasiku, .kontrol-krb),
+  .area-peta:has(.sheet-kabar:not([hidden])):not(:has(.kabar-kolom:focus)) .plakat {
     visibility: hidden;
+  }
+
+  /* R19: selama kolom tanya fokus (keyboard memendekkan layar) plakat tetap tampil, wadah berhenti 8 di bawahnya. */
+  .area-peta:has(.kabar-kolom:focus) .sheet-kabar {
+    max-height: calc(100% - var(--geser-atas, 0px) - var(--tepi-atas) - var(--jarak-48) - var(--jarak-8) - var(--bawah-kabar));
+  }
+}
+
+/* R19: iOS menggeser viewport visual saat keyboard terbuka. --geser-atas (app.js) menahan header tetap terlihat. */
+.plakat {
+  transform: translateY(var(--geser-atas, 0px));
+}
+
+/* R19: layar cari HP mulai di bawah plakat (kolomnya langsung fokus saat dibuka), supaya menu dan LOKA tetap terlihat. */
+@media (max-width: 767.98px) {
+  .cari-hp {
+    top: calc(var(--tepi-atas) + var(--geser-atas, 0px) + var(--jarak-48) + var(--jarak-8));
+  }
+}
+
+/* Keyboard terbuka: kepala daftar mengalah supaya hasil cari kebagian tempat. */
+@media (max-height: 479px) and (max-width: 767.98px) {
+  .cari-hp {
+    gap: var(--jarak-8);
+    padding: var(--jarak-8);
+  }
+
+  .cari-hp .panel-gunung__kepala {
+    display: none;
   }
 }
 

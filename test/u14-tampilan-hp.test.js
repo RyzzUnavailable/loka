@@ -82,10 +82,10 @@ test("U14-3: pita data atas strip memuat tombol Muat ulang; pita melayang tidak 
   assert.doesNotMatch(css, /\.info-pesan\s*\{[^}]*font-size/, "ukuran dari kelas t-catatan (12/16)");
 });
 
-test("U14-4: menu fitur HP: kapsul 56, segmen 40, sudut 28 dan 20, lebar 320, latar diredupkan lewat ::before (teks tetap)", () => {
+test("U14-4: menu fitur HP: kapsul 56, segmen 40, sudut 28 dan 20, lebar tiga perempat layar, latar diredupkan lewat ::before (teks tetap)", () => {
   const b = isi(hp, ".bar-fitur");
   assert.match(b, /height:\s*var\(--tinggi-menu-fitur\)/);
-  assert.match(b, /max-width:\s*320px/);
+  assert.match(b, /max-width:\s*clamp\(288px, 75vw, 320px\)/);
   assert.match(b, /border-radius:\s*var\(--radius-28\)/);
   assert.match(isi(hp, ".bar-fitur__segmen"), /height:\s*var\(--jarak-40\)/);
   assert.match(isi(hp, ".bar-fitur__segmen"), /border-radius:\s*var\(--radius-20\)/);
@@ -165,4 +165,11 @@ test("U16-E: jendela legenda KRB memakai kerangka jendela menu dan memuat teks w
   assert.match(menuJs, /Layer KRB: MAGMA Indonesia, PVMBG\. Bukan kanal peringatan resmi PVMBG\./);
   assert.match(menuJs, /function bukaIsi\(buatIsi, asal\)[\s\S]*?bukaSheet\(sheet, isi, asal, false\)/, "modal, scrim, fokus kembali ke asal; sheet gunung ditutup lewat saatBukaSheet");
   assert.equal(typeof Menu.buatIsiLegendaKrb, "function");
+});
+
+test("R19: header tidak disembunyikan saat kolom tanya fokus atau keyboard terbuka", () => {
+  const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "public", "style.css"), "utf8");
+  assert.doesNotMatch(css, /ada-keyboard[^{]*\.plakat/);
+  assert.match(css, /:not\(:has\(\.kabar-kolom:focus\)\) \.plakat \{\s*visibility: hidden/);
+  assert.match(css, /\.plakat \{\s*transform: translateY\(var\(--geser-atas, 0px\)\)/);
 });

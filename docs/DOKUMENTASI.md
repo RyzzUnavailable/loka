@@ -4,7 +4,7 @@
 
 **Lega karena tahu, bukan karena dijamin aman.**
 
-![Versi](https://img.shields.io/badge/versi-2.0.0-6B7A4A?style=flat-square&labelColor=1D2114)
+![Versi](https://img.shields.io/badge/versi-2.0.1-6B7A4A?style=flat-square&labelColor=1D2114)
 ![Tim](https://img.shields.io/badge/tim-Velography-6B7A4A?style=flat-square&labelColor=1D2114)
 ![Lomba](https://img.shields.io/badge/MAGMA_API_Hackathon-2026-6B7A4A?style=flat-square&labelColor=1D2114)
 
@@ -34,7 +34,7 @@ Video demonstrasi: [TAUTAN DIISI SEBELUM KIRIM]
 | Nama | LOKA, webapp (PWA) info bahaya geologi untuk masyarakat |
 | Tim | Velography: Muhammad Rizky Handoko (Ryzz, ketua) dan Lionel Azarya Londongbassi |
 | Aplikasi online | https://loka.lat |
-| Versi yang dikumpulkan | v2.0.0 |
+| Versi yang dikumpulkan | v2.0.1 |
 | Sumber data | MAGMA Indonesia, PVMBG |
 | Status | Bukan kanal peringatan resmi PVMBG |
 
@@ -334,6 +334,7 @@ Tabel lengkap, disalin dari [PEMAKAIAN-AI.md](PEMAKAIAN-AI.md):
 | 2026-12-13 | Claude Code (Sonnet 5.5) | R16: rencana pengembangan di `README.md`, `docs/DOKUMENTASI.md`, pemindaian sebelum repo dibuat publik (`README.md`, `docs/`) | Menulis draf dokumentasi, memindai pola di berkas tanpa menampilkan isinya, menjalankan `npm audit` dan tes. AI tidak membuka `.env`, tanpa MAGMA | Menentukan isi dan batasan, mengecek hasil |
 | 2026-12-13 | Claude Code (Sonnet 5.5) | R17: ikon GitHub dari Octicons di kaki menu, ukuran teks pembuat, perbaikan dokumentasi (`public/`, `test/`, `docs/`, `README.md`) | Menulis draf perubahan, mengunduh `@primer/octicons` untuk mengambil satu berkas SVG, mengukur tepi logo, menjalankan tes dan audit kontras, memotret di Chrome headless dalam mode arsip, membuat commit. AI tidak membuka `.env`, tanpa MAGMA | Menentukan isi dan batasan, menjalankan pemeriksaan riwayat git, mengecek hasil |
 | 2026-12-13 | Claude Code (Sonnet 5.5) | R18: tautan GitHub berlabel dan logo kampus rata kanan di kaki menu, SW 58 (`public/`, `test/`, `docs/`) | Menulis draf perubahan, menjalankan tes dan audit kontras, memotret di Chrome headless dalam mode arsip, membuat commit, memindai pola rahasia di berkas yang dilacak git. AI tidak membuka `.env`, tanpa MAGMA | Menentukan isi dan batasan, mengecek hasil |
+| 2026-12-13 | Claude Code (Sonnet 5.5) | R19: perbaikan tampilan HP v2.0.1: saran Kata Siapa saat jawaban tampil, bar fitur lebih kecil, header saat keyboard terbuka, SW 59 (`public/`, `test/`, `docs/`, `README.md`) | Mereproduksi bug keyboard di Chrome headless (mode arsip), menulis draf perbaikan, tes, dan dokumentasi, memotret sebelum dan sesudah, menjalankan tes dan audit kontras, membuat commit. AI tidak membuka `.env`, tanpa MAGMA | Melaporkan bug, menentukan perbaikan dan batasan, mengecek hasil |
 
 ## 9. Batasan dan rencana pengembangan
 

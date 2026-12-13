@@ -8,7 +8,7 @@ Info bahaya geologi untuk masyarakat, memakai data **MAGMA Indonesia (PVMBG)**.
 
 <br>
 
-![Versi](https://img.shields.io/badge/versi-2.0.0-6B7A4A?style=flat-square&labelColor=1D2114)
+![Versi](https://img.shields.io/badge/versi-2.0.1-6B7A4A?style=flat-square&labelColor=1D2114)
 ![Node.js](https://img.shields.io/badge/Node.js-26%2B-6B7A4A?style=flat-square&logo=nodedotjs&logoColor=white&labelColor=1D2114)
 ![Express](https://img.shields.io/badge/Express-5-6B7A4A?style=flat-square&logo=express&logoColor=white&labelColor=1D2114)
 ![Leaflet](https://img.shields.io/badge/Leaflet-1.9.4-6B7A4A?style=flat-square&logo=leaflet&logoColor=white&labelColor=1D2114)
@@ -175,7 +175,7 @@ Layer KRB berasal dari layanan peta MAGMA dan dimuat langsung oleh peta. Atribus
 | Peta | Leaflet 1.9.4 dengan peta dasar OpenStreetMap |
 | Font | Plus Jakarta Sans dan League Spartan (SIL OFL 1.1), disajikan dari server sendiri |
 | Offline | Service worker dan web app manifest (PWA) |
-| Tes | `node:test` bawaan Node.js, 904 tes otomatis di v2.0.0 |
+| Tes | `node:test` bawaan Node.js, 905 tes otomatis di v2.0.1 |
 | Penyebaran | Docker, di-host di Fly.io (HTTPS) |
 
 Daftar lengkap komponen beserta versi dan lisensinya ada di [docs/KOMPONEN.md](docs/KOMPONEN.md).
