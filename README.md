@@ -45,6 +45,7 @@ Info bahaya geologi untuk masyarakat, memakai data **MAGMA Indonesia (PVMBG)**.
 
 - [Masalah yang ingin diselesaikan](#masalah-yang-ingin-diselesaikan)
 - [Fitur utama](#fitur-utama)
+- [Rencana pengembangan](#rencana-pengembangan)
 - [Cara kerja data](#cara-kerja-data)
 - [Pemanfaatan API MAGMA](#pemanfaatan-api-magma)
 - [Akurasi dan atribusi informasi](#akurasi-dan-atribusi-informasi)
@@ -110,6 +111,18 @@ Teks yang kamu ketik tidak dikirim ke server dan tidak disimpan.
 - Di layar 320x568, menu perlu digulir sedikit selama pita "Data mungkin tertinggal" tampil.
 
 **Alamat:** `/mdpl` adalah fitur MDPL. `/kata-siapa` adalah fitur Kata Siapa. `/pijak` membuka halaman Segera. Alamat yang tidak dikenal mendapat halaman 404 yang sama.
+
+## Rencana pengembangan
+
+| Versi | Rencana | Catatan |
+| --- | --- | --- |
+| v3.0.0 | Fitur Tapak | Dikerjakan di cabang sendiri, dirilis setelah masa penilaian. Rincian menyusul |
+| v3.1.0 | Peta medan: tombol Terrain dan DEM | Ubin terbuka berlisensi jelas, tanpa layanan yang butuh kunci rahasia. Atribusi dan lisensi dicatat di [docs/KOMPONEN.md](docs/KOMPONEN.md) |
+| Berikutnya | Kontak BPBD per wilayah administrasi di sekitar gunung | Perlu sumber kontak yang terverifikasi |
+| Berikutnya | Fasilitas kesehatan, titik kumpul, dan jalur evakuasi | MAGMA tidak menyediakan data ini. Sumber yang dijajaki: Satu Data Bencana BNPB, OpenStreetMap, portal data daerah. Diberi label bukan data PVMBG dan hanya ditampilkan bila sumbernya jelas dan terbaru |
+| Berikutnya | Bagikan dengan gambar | Sekarang teks ringkas |
+
+Status gunung tetap ditampilkan apa adanya dari MAGMA Indonesia, PVMBG, tanpa tafsiran dan tanpa prediksi.
 
 ## Cara kerja data
 
