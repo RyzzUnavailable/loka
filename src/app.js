@@ -59,6 +59,22 @@ const REDIRECT_KANONIK = new Map([
   ["/pijak/", "/pijak"],
 ]);
 
+// Redirect host kanonik (misalnya dari *.fly.dev dan www). Aktif hanya kalau CANONICAL_HOST
+// berupa nama host yang sah, selain itu null. Tujuannya selalu nilai dari environment.
+// Host diambil dari req.hostname, mengikuti pengaturan trust proxy di atas.
+function buatRedirectHost(env = process.env) {
+  const kanonik = String(env.CANONICAL_HOST || "").trim().toLowerCase();
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(kanonik)) return null;
+  return (req, res, next) => {
+    const host = String(req.hostname || "").toLowerCase().replace(/\.$/, "");
+    const lama = host !== kanonik && (host.endsWith(".fly.dev") || host === "www." + kanonik);
+    const bacaSaja = req.method === "GET" || req.method === "HEAD";
+    // originalUrl yang tidak diawali "/" (bentuk absolut) tidak boleh disambung ke host.
+    if (!lama || !bacaSaja || req.path === "/api/health" || !req.originalUrl.startsWith("/")) return next();
+    res.redirect(301, "https://" + kanonik + req.originalUrl);
+  };
+}
+
 function buatApp({
   cacheStatus,
   cacheGunung,
@@ -89,6 +105,8 @@ function buatApp({
   const jumlahProxy = keamanan.bacaTrustProxy(env);
   if (jumlahProxy > 0) app.set("trust proxy", jumlahProxy);
   app.use(keamanan.buatHeader(env));
+  const redirectHost = buatRedirectHost(env);
+  if (redirectHost) app.use(redirectHost);
   // Kompresi gzip untuk respons teks. Hanya membungkus pengiriman, isi tidak berubah.
   app.use(buatKompresi());
 
