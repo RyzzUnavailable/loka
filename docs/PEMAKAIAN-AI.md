@@ -15,6 +15,7 @@ Catatan bagian mana dari LOKA yang dibantu AI. Semua kode ditinjau, dites, dan d
 | 2026-12-13 | Claude Code (Sonnet 5.5) | Peta ikut menjawab di Kata Siapa: garis jarak, cincin, dan penyesuaian tampilan (`public/`, `scripts/`, `test/`, `docs/`) | Menulis draf kode, tes, dan dokumentasi, mengukur tampilan di Chrome headless dengan host luar diblokir. Tidak membaca `.env` dan tidak memanggil MAGMA | Menentukan tujuan dan batasan, mengecek hasil |
 | 2026-12-13 | Claude Code (Sonnet 5.5) | Kata Siapa mulai di tengah, saran dibungkus, dan animasi pill ke kartu ke panel (`public/`, `scripts/`, `test/`, `docs/`) | Menulis draf kode, tes, dan dokumentasi, mengukur tampilan dan animasi di Chrome headless dalam mode arsip. Tidak membaca `.env` dan tidak memanggil MAGMA | Menentukan tujuan dan batasan, mengecek hasil |
 | 2026-12-13 | Claude Code (Sonnet 5.5) | Kata Siapa jadi wadah bawah yang tumbuh, bukan modal (`public/`, `scripts/`, `test/`, `docs/`) | Menulis draf kode, tes, dan dokumentasi, mengukur dan menguji tampilan di Chrome headless dalam mode arsip. Tidak membaca `.env` dan tidak memanggil MAGMA | Menentukan desain dan batasan, mengecek hasil |
+| 2026-12-13 | Claude Code (Sonnet 5.5) | Susun ulang wadah Kata Siapa jadi satu baris dengan tab judul, mengikuti desain pemilik (`public/`, `scripts/`, `test/`, `docs/`) | Menulis draf kode, tes, dan dokumentasi, mengukur dan memotret tampilan di Chrome headless dalam mode arsip. Tidak membaca `.env` dan tidak memanggil MAGMA | Membuat desain dan batasan, mengecek hasil |
 
 ## Aturan pemakaian
 
