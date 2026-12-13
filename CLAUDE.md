@@ -90,10 +90,11 @@ Sisipan sebelum v0.3.0: rombak tampilan sesuai `docs/desain/` (cabang `feat/desa
 
 ## Data OpenStreetMap
 
-- Jalur pendakian diambil dari Overpass API lewat server, bukan dari browser. Alamat Overpass ada di `.env`.
+- Jalur pendakian diambil dari Overpass API lewat server, bukan dari browser.
 - Hasil disimpan per gunung di `data/` dan tidak diambil berulang. Beri jeda antar panggilan, tunggu 10 menit setelah gagal, dan patuhi `Retry-After`.
 - Hanya gunung yang ada di data MAGMA yang boleh memicu pengambilan jalur.
-- Jangan kirim data pengguna ke Overpass. Pakai nama klien yang umum, bukan nama atau email pribadi.
+- Fasilitas terdekat (Pijak) dipanggil langsung dari browser. Titik pengguna hanya dikirim setelah persetujuan (berlaku per sesi), dibulatkan 3 desimal, dan tidak disimpan. Alamat server Overpass ditulis di kode (`public/fasilitas.js` dan CSP di `src/keamanan.js`).
+- Selain itu jangan kirim data pengguna ke Overpass. Pakai nama klien yang umum, bukan nama atau email pribadi.
 
 ## Rahasia
 
