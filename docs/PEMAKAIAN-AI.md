@@ -17,6 +17,10 @@ Catatan bagian mana dari LOKA yang dibantu AI. Semua kode ditinjau, dites, dan d
 | 2026-12-13 | Claude Code (Sonnet 5.5) | Kata Siapa jadi wadah bawah yang tumbuh, bukan modal (`public/`, `scripts/`, `test/`, `docs/`) | Menulis draf kode, tes, dan dokumentasi, mengukur dan menguji tampilan di Chrome headless dalam mode arsip. Tidak membaca `.env` dan tidak memanggil MAGMA | Menentukan desain dan batasan, mengecek hasil |
 | 2026-12-13 | Claude Code (Sonnet 5.5) | Susun ulang wadah Kata Siapa jadi satu baris dengan tab judul, mengikuti desain pemilik (`public/`, `scripts/`, `test/`, `docs/`) | Menulis draf kode, tes, dan dokumentasi, mengukur dan memotret tampilan di Chrome headless dalam mode arsip. Tidak membaca `.env` dan tidak memanggil MAGMA | Membuat desain dan batasan, mengecek hasil |
 | 2026-12-13 | Claude Code (Sonnet 5.5) | Perbaikan Kata Siapa menutup lapisan lain, perintah elevasi, provinsi, dan ringkasan, serta morph dari pil bar fitur (`public/`, `scripts/`, `test/`, `docs/`) | Mereproduksi bug, menulis draf kode, tes, dan dokumentasi, mengukur dan memotret tampilan di Chrome headless dalam mode arsip. Tidak membaca `.env` dan tidak memanggil MAGMA | Melaporkan bug, menentukan desain dan batasan, mengecek hasil |
+| 2026-12-11 sampai 2026-12-13 | Claude (chat, claude.ai) | Perencanaan, prompt tugas, dan review selama pengembangan sampai rilis | Membantu menyusun rencana dan prompt serta mereview hasil | Menentukan arah proyek dan memutuskan hasil akhir |
+| 2026-12-13 | Claude (lewat browser) | Tag dan rilis di GitHub | Membantu membuat tag dan rilis lewat browser | Menentukan nomor versi dan menyetujui rilis |
+| Desember 2026 | GPT | Draf surat untuk lomba | Menulis draf surat | Memeriksa, menyunting, dan memutuskan isi akhir |
+| 2026-12-13 | Claude Code (Sonnet 5.5) | Persiapan rilis v2.0.0: pemeriksaan riwayat git, nomor versi, `README.md`, `docs/` | Memeriksa riwayat berdasarkan pola tanpa membaca `.env`, menjalankan tes, menulis draf dokumentasi, membuat commit sesuai instruksi | Menentukan langkah dan batasan, mengecek hasil |
 
 ## Aturan pemakaian
 
