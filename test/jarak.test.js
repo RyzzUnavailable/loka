@@ -295,10 +295,10 @@ test("menu: 'Hapus data saya' menutup menu lalu memanggil saatHapusData sekali",
   let hapus = 0;
   Menu.pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, saatHapusData: () => { hapus++; assert.equal(menu.hidden, true, "menu sudah tertutup"); } });
   tombol.picu("click");
-  const item = menu.cariKelas("menu-utilitas-item").find((e) => e.cariKelas("menu-utilitas-label")[0].textContent === "Hapus data saya");
-  item.picu("click");
+  menu.cariKelas("menu-utilitas-item").find((e) => e.atribut["data-item"] === "pengaturan").picu("click");
+  sheet.cariKelas("tombol-hapus-data")[0].picu("click");
   assert.equal(hapus, 1);
-  assert.equal(sheet.hidden, true, "tidak membuka sheet");
+  assert.equal(sheet.hidden, true, "jendela ikut tertutup");
   assert.equal(ElemenPalsu.fokus, tombol);
 });
 

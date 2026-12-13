@@ -27,7 +27,7 @@ test("index.html: skrip berurutan, tanpa skrip inline dan tanpa event handler in
   const html = baca("index.html");
   const skrip = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>\s*<\/script>/g)].map((m) => m[1]);
 
-  assert.deepEqual(skrip, ["/tier.js", "/vendor/leaflet/leaflet.js", "/gunung.js", "/tampilan.js", "/panel.js", "/cari-hp.js", "/klaster.js", "/menu.js", "/kontrol.js", "/krb.js", "/jarak.js", "/sheet.js", "/tooltip.js", "/gulir.js", "/app.js"]);
+  assert.deepEqual(skrip, ["/tier.js", "/vendor/leaflet/leaflet.js", "/gunung.js", "/tampilan.js", "/panel.js", "/cari-hp.js", "/klaster.js", "/menu.js", "/kontrol.js", "/krb.js", "/jarak.js", "/kabar.js", "/sheet.js", "/perintah.js", "/peta-kabar.js", "/kata-siapa.js", "/tooltip.js", "/gulir.js", "/app.js"]);
   assert.ok(
     html.indexOf('<script src="/tier.js">') < html.indexOf('<link rel="stylesheet"'),
     "tier.js harus jalan sebelum CSS pertama supaya tidak ada kedip",
@@ -391,16 +391,10 @@ test("menu utilitas: lebar 280 di bawah plakat, sudut 24, padding 8, bayang-1 (P
   assert.match(aturan(".menu-utilitas-item:focus-visible"), /outline-offset:\s*-2px/);
   assert.match(aturan(".menu-utilitas-ikon"), /color:\s*var\(--warna-zaitun-700\)/);
   assert.match(aturan(".menu-utilitas-nilai"), /color:\s*var\(--warna-zaitun-600\)/);
-  assert.match(aturan(".menu-utilitas-pemisah"), /height:\s*var\(--jarak-16\)/);
-  // Plakat dan menu di atas scrim.
-  assert.match(aturan(".plakat"), /z-index:\s*var\(--z-popover\)/);
-  assert.match(m, /z-index:\s*var\(--z-popover\)/);
-  assert.match(aturan(".scrim"), /z-index:\s*var\(--z-sheet\)/);
-  assert.ok(Number(nilaiCss("z-popover")) > Number(nilaiCss("z-sheet")));
-  // Gerak 19.3: Normal dan Penuh opacity + scale 200ms, Hemat opacity 120ms.
-  assert.match(aturan(".menu-utilitas:not([hidden])"), /animation:\s*popover-muncul var\(--gerak-popup\)/);
-  assert.match(cssTanpaKomentar, /@keyframes popover-muncul\s*\{\s*from\s*\{\s*opacity:\s*0;\s*transform:\s*scale\(0\.96\)/);
-  assert.match(aturan('[data-tier="hemat"] .menu-utilitas:not([hidden])'), /animation:\s*muncul var\(--gerak-isi\)/);
+  const pemisah = aturan(".menu-utilitas-pemisah,\n.jendela-pemisah");
+  assert.match(pemisah, /height:\s*1px/);
+  assert.match(pemisah, /margin:\s*var\(--jarak-16\) 0/, "16 di atas dan bawah");
+  assert.match(pemisah, /background:\s*var\(--warna-garis-halus\)/);
 });
 
 test("kontrol zoom: tombol 48px, sudut 16, bayangan bayang-1", () => {
@@ -695,9 +689,10 @@ test("margin tepi layar: zoom dan legenda di --jarak-tepi (16 HP, 24 di 768+), l
 
 test("menu terbuka: legenda disembunyikan di layar sempit dan landscape HP, dan app.js mengatur kelasnya", () => {
   const css2 = cssTanpaKomentar.replace(/\r/g, "");
-  const blokSempit = /@media\s*\(max-width:\s*767\.98px\)\s*\{([\s\S]*?\n\})/.exec(css2);
-  assert.match(blokSempit[1], /\.menu-terbuka\s+#legenda\s*\{\s*display:\s*none;\s*\}/);
-  assert.equal((css2.match(/\.menu-terbuka/g) || []).length, 2, "aturan hanya di blok layar sempit dan blok landscape HP (U7)");
+  const blok = /@media\s*\(max-width:\s*1023\.98px\)\s*\{\s*\.menu-terbuka\s+#legenda\s*\{\s*opacity:\s*0;\s*visibility:\s*hidden;\s*\}/;
+  assert.match(css2, blok, "di bawah 1024 legenda memudar di tempat, tidak dipindah (R9)");
+  assert.equal((css2.match(/\.menu-terbuka/g) || []).length, 4, "legenda: satu blok; bar cari: tiga selektor (R9)");
+  assert.match(css2, /body\.menu-terbuka \.area-peta #cari-hp-buka,\s*body\.menu-terbuka \.area-peta #panel-gunung \{\s*opacity:\s*0;\s*visibility:\s*hidden;\s*pointer-events:\s*none;/, "bar cari memudar selama menu terbuka (R9)");
 
   const app = tanpaKomentar(baca("app.js"));
   assert.match(app, /saatUbah:\s*\(terbuka\)\s*=>\s*\{\s*document\.body\.classList\.toggle\("menu-terbuka",\s*terbuka\);/);

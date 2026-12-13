@@ -38,6 +38,10 @@ class ElemenPalsu {
     this.children.push(anak);
     return anak;
   }
+  insertBefore(anak, acuan) {
+    this.children.splice(this.children.indexOf(acuan), 0, anak);
+    return anak;
+  }
   removeChild(anak) {
     this.children = this.children.filter((c) => c !== anak);
     return anak;

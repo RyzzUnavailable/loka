@@ -36,6 +36,7 @@
     label: "Jarak dari lokasimu",
     tombol: "Lihat jarak",
     ulang: "Coba lagi",
+    ditunda: "Lokasi belum diminta. Kamu bisa memilih titik sendiri di peta.",
     pilihTitik: "Pilih di peta",
     pilihManual: "Pilih titik manual",
     tips: "Titik kurang pas? Pilih titik manual.",
@@ -132,14 +133,20 @@
   // saatManualTersimpan(): setiap kali titik manual ditetapkan atau diubah (bukan saat dipulihkan); app.js menampilkan toast.
   // penyimpanan: fungsi yang mengembalikan localStorage (atau null). Hanya KUNCI_MANUAL yang disentuh.
   // saatPilihTitik(gunung): tombol "Pilih di peta" atau "Ubah titik" diketuk (app.js memulai mode pilih).
-  // Keadaan: awal | memuat | berhasil | ditolak | tidak-tersedia | tidak-didukung.
-  function buatPengendali({ geolokasi, penyimpanan, saatPosisiBerubah, saatPilihTitik, saatGeser, saatLokasiGagal, saatGpsGagal, saatManualTersimpan } = {}) {
+  // mintaPersetujuan({ izinkan, nanti }) (opsional): tampilkan penjelasan sebelum lokasi diminta pertama kali.
+  // saatDitunda(): "Nanti saja" dipilih dari tombol "Lokasiku".
+  // Keadaan: awal | ditunda | memuat | berhasil | ditolak | tidak-tersedia | tidak-didukung.
+  function buatPengendali({ geolokasi, penyimpanan, saatPosisiBerubah, saatPilihTitik, saatGeser, saatLokasiGagal, saatGpsGagal, saatManualTersimpan, mintaPersetujuan, saatDitunda } = {}) {
+    // Penjelasan sebelum izin lokasi: hanya diingat selama halaman ini terbuka, tidak disimpan.
+    let sudahDijelaskan = false;
+    let bertanya = false;
     let posisi = null; // { lat, lon, asal, akurasi? }, hanya di memori
     let sudahOtomatis = false;
     let keadaan = "awal";
     let nomor = 0; // jawaban lokasi yang basi (sebelum hapus) diabaikan
     let menunggu = 0; // nomor permintaan GPS yang masih jalan, 0 kalau tidak ada
     const baris = new Set(); // fungsi penyegar tiap baris yang sedang tampil
+    const pengikut = new Set(); // fungsi pendengar perubahan keadaan atau posisi (ikuti)
 
     function segarkan() {
       for (const b of Array.from(baris)) {
@@ -152,6 +159,22 @@
     function atur(baru) {
       keadaan = baru;
       segarkan();
+      // Pengikut dikabari tiap keadaan atau posisi berubah. Satu pengikut yang gagal tidak menghentikan yang lain.
+      for (const f of Array.from(pengikut)) {
+        try {
+          f();
+        } catch (e) {
+          // Pengikut bermasalah dilewati.
+        }
+      }
+    }
+
+    // Daftarkan fungsi yang dipanggil tiap keadaan atau posisi berubah (tanpa argumen; baca keadaan() dan posisi()).
+    // Mengembalikan fungsi untuk berhenti mengikuti. Dipakai panel yang dibuka lalu ditutup, jadi harus dilepas.
+    function ikuti(fungsi) {
+      if (typeof fungsi !== "function") return () => {};
+      pengikut.add(fungsi);
+      return () => pengikut.delete(fungsi);
     }
 
     function kabari() {
@@ -196,8 +219,8 @@
     // lokasiku: dari tombol "Lokasiku" di peta (hanya dipanggil kalau belum ada titik).
     // ganti: dari "Pakai GPS"; titik manual diganti kalau berhasil, tetap kalau gagal.
     // Kalau sudah ada titik, tampilan baris tidak diganti oleh "memuat" atau pesan galat.
-    function mintaGps(lokasiku, ganti = false) {
-      if (keadaan === "memuat" || menunggu) return;
+    function mintaGps(lokasiku, ganti = false, otomatis = false) {
+      if (keadaan === "memuat" || menunggu || bertanya) return;
       if (!lokasiku && !ganti && posisi) return;
       const adaTitik = posisi !== null;
       const gagalSemua = (keadaanBaru) => {
@@ -207,6 +230,23 @@
       };
       if (!geolokasi || typeof geolokasi.getCurrentPosition !== "function") {
         gagalSemua("tidak-didukung");
+        return;
+      }
+      // Permintaan otomatis hanya terjadi saat izin sudah "granted": tidak ada prompt browser yang perlu didahului.
+      if (mintaPersetujuan && !sudahDijelaskan && !otomatis) {
+        bertanya = true;
+        mintaPersetujuan({
+          izinkan: () => {
+            bertanya = false;
+            sudahDijelaskan = true;
+            mintaGps(lokasiku, ganti);
+          },
+          nanti: () => {
+            bertanya = false;
+            if (!posisi) atur("ditunda");
+            if (lokasiku && saatDitunda) saatDitunda();
+          },
+        });
         return;
       }
       const saya = ++nomor;
@@ -261,7 +301,7 @@
       try {
         return Promise.resolve(izin.query({ name: "geolocation" })).then(
           (status) => {
-            if (status && status.state === "granted") minta();
+            if (status && status.state === "granted") mintaGps(false, false, true);
           },
           () => {}
         );
@@ -313,6 +353,7 @@
       nomor++;
       menunggu = 0;
       posisi = null;
+      sudahDijelaskan = false;
       hapusManual();
       atur("awal");
       kabari();
@@ -342,9 +383,10 @@
         b.setAttribute("type", "button");
         b.setAttribute("data-aksi", "jarak");
         b.addEventListener("click", () => {
-          minta();
           // Tombol hilang saat mencari. Fokus dipindah ke pesan supaya tidak jatuh ke halaman.
+          // Dipindah sebelum meminta, supaya dialog penjelasan lokasi (kalau muncul) memegang fokus.
           status.focus();
+          minta();
         });
         return b;
       }
@@ -401,6 +443,10 @@
           status.appendChild(el(dokumen, "p", "jarak__pesan t-isi", keadaan === "ditolak" ? TEKS.ditolak : TEKS.tidakTersedia));
           tempatTombol.appendChild(tombol(TEKS.ulang));
           tempatTombol.appendChild(tombolPilih(TEKS.pilihTitik));
+        } else if (keadaan === "ditunda") {
+          status.appendChild(el(dokumen, "p", "jarak__pesan t-isi", TEKS.ditunda));
+          tempatTombol.appendChild(tombol(TEKS.tombol));
+          tempatTombol.appendChild(tombolPilih(TEKS.pilihTitik));
         } else if (keadaan === "tidak-didukung") {
           status.appendChild(el(dokumen, "p", "jarak__pesan t-isi", TEKS.tidakDidukung));
           tempatTombol.appendChild(tombolPilih(TEKS.pilihTitik));
@@ -415,7 +461,7 @@
       return barisEl;
     }
 
-    return { minta, lokasiku, pakaiGps, pulihkan, mulaiOtomatis, hapus, tetapkanManual, pasangBaris, keadaan: () => keadaan, adaPosisi: () => posisi !== null };
+    return { minta, lokasiku, pakaiGps, pulihkan, mulaiOtomatis, hapus, tetapkanManual, pasangBaris, keadaan: () => keadaan, adaPosisi: () => posisi !== null, posisi: () => (posisi ? { lat: posisi.lat, lon: posisi.lon, asal: posisi.asal } : null), ikuti };
   }
 
   // Jadwalkan mulaiOtomatis satu kali, tidak sinkron. Dipanggil app.js setelah peta tampil pertama kali.

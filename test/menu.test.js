@@ -12,7 +12,7 @@ test("daftar fitur: tiga fitur berurutan, teks persis seperti yang disepakati (u
     Menu.DAFTAR_FITUR.map((f) => [f.id, f.nama, f.aktif]),
     [
       ["mdpl", "MDPL", true],
-      ["kata-siapa", "Kata Siapa", false],
+      ["kata-siapa", "Kata Siapa", true],
       ["pijak", "Pijak", false],
     ]
   );
@@ -23,14 +23,17 @@ test("daftar fitur: tiga fitur berurutan, teks persis seperti yang disepakati (u
   assert.equal(pijak.deskripsi, "Bijak sebelum berpijak.");
 });
 
-test("item utilitas: Cara pakai, Pengaturan, Tentang LOKA, lisensi, pemisah, lalu 'Hapus data saya'", () => {
+test("item utilitas: tiga kelompok, Kontak Darurat dan Pengaturan dulu, 'Hapus data saya' tidak lagi di menu", () => {
   assert.deepEqual(Menu.ITEM_UTILITAS.map((i) => (i.pemisah ? "pemisah" : [i.id, i.label, i.ikon])), [
-    ["cara-pakai", "Cara pakai", "bantuan"],
+    ["kontak", "Kontak Darurat", "telepon"],
     ["pengaturan", "Pengaturan", "pengaturan"],
+    "pemisah",
     ["tentang", "Tentang LOKA", "info"],
+    ["syarat", "Syarat dan Ketentuan", "daftar"],
+    ["privasi", "Privasi dan Penyimpanan", "kunci"],
+    ["cara-pakai", "Cara Pakai", "bantuan"],
     ["lisensi", "Sumber data dan lisensi", "dokumen"],
     "pemisah",
-    ["hapus-data", "Hapus data saya", "hapus"],
   ]);
 });
 
@@ -40,11 +43,10 @@ test("buatDaftarUtilitas: <ul> berisi <button> biasa (bukan role menu), ikon SVG
   const { akar, tombol } = Menu.buatDaftarUtilitas(dokumen, Menu.ITEM_UTILITAS, (id) => dipilih.push(id));
 
   assert.equal(akar.tag, "ul");
-  assert.equal(tombol.length, 5);
-  assert.equal(akar.cariKelas("menu-utilitas-pemisah").length, 1, "pemisah sebelum Hapus data saya");
+  assert.equal(tombol.length, 7);
+  assert.equal(akar.cariKelas("menu-utilitas-pemisah").length, 2, "pemisah antar kelompok");
   const item = tombol[0];
-  const hapus = tombol[tombol.length - 1];
-  assert.equal(hapus.cariKelas("menu-utilitas-label")[0].textContent, "Hapus data saya");
+  const akhir = tombol[tombol.length - 1];
   assert.equal(item.tag, "button");
   assert.equal(item.atribut.type, "button");
   assert.ok(akar.semua().every((e) => !("role" in e.atribut) || e.atribut.role === "separator"), "tanpa role menu atau menuitem");
@@ -53,12 +55,12 @@ test("buatDaftarUtilitas: <ul> berisi <button> biasa (bukan role menu), ikon SVG
   assert.equal(svg.ns, "http://www.w3.org/2000/svg");
   assert.equal(svg.atribut["aria-hidden"], "true");
   assert.equal(svg.atribut.width, "24");
-  assert.equal(item.cariKelas("menu-utilitas-label")[0].textContent, "Cara pakai");
+  assert.equal(item.cariKelas("menu-utilitas-label")[0].textContent, "Kontak Darurat");
   assert.ok(item.cariKelas("t-isi").length === 1);
 
   item.picu("click");
-  hapus.picu("click");
-  assert.deepEqual(dipilih, ["cara-pakai", "hapus-data"]);
+  akhir.picu("click");
+  assert.deepEqual(dipilih, ["kontak", "lisensi"]);
 });
 
 test("buatDaftarUtilitas: pemisah dan nilai di kanan sudah didukung untuk item berikutnya", () => {
@@ -156,7 +158,7 @@ test("pasang: hamburger membuka, aria-expanded ikut, fokus ke item pertama, lalu
 test("pasang: membuka berulang kali tidak menumpuk item", () => {
   const { tombol, menu } = siapkan();
   for (let i = 0; i < 5; i++) tombol.picu("click");
-  assert.equal(menu.cariKelas("menu-utilitas-item").length, 5);
+  assert.equal(menu.cariKelas("menu-utilitas-item").length, 7);
 });
 
 test("pasang: Esc menutup menu dan fokus kembali ke hamburger, tombol lain tidak", () => {
@@ -184,7 +186,7 @@ test("pasang: ketuk scrim menutup menu dan fokus kembali ke hamburger", () => {
 test("pasang: trap fokus berputar antara hamburger dan item selama menu terbuka", () => {
   const { dokumen, tombol, menu } = siapkan();
   tombol.picu("click");
-  const item = menu.cariKelas("menu-utilitas-item")[4]; // item terakhir
+  const item = menu.cariKelas("menu-kaki__tautan")[0]; // elemen terakhir: tautan di kaki menu
   let dicegah = 0;
   const tab = (shiftKey) => dokumen.picu("keydown", { key: "Tab", shiftKey, preventDefault: () => dicegah++ });
 
@@ -258,9 +260,7 @@ test("buatIsiSegera: kapital Segera, judul 'LOKA: nama', tagline persis DAFTAR_F
     const tagline = akar.cariKelas("segera-tagline")[0];
     assert.equal(tagline.textContent, fitur.deskripsi, "tagline identik dengan DAFTAR_FITUR");
     assert.ok(tagline.className.includes("t-isi"));
-    const catatan = akar.cariKelas("segera-catatan")[0];
-    assert.equal(catatan.textContent, "Untuk sekarang, pakai MDPL dulu.");
-    assert.ok(catatan.className.includes("t-kecil"));
+    assert.equal(akar.cariKelas("segera-catatan").length, 0, "satu kalimat saja (R9)");
 
     const [tutup, kembali] = fokusan;
     assert.equal(fokusan.length, 2);
@@ -318,9 +318,9 @@ test("bar: ketuk MDPL saat aktif tidak membuka apa pun dan tidak memindah fokus"
   assert.equal(ElemenPalsu.fokus, segmen[0]);
 });
 
-test("bar: ketuk Kata Siapa dan Pijak membuka sheet Segera yang benar, MDPL tetap aktif", () => {
+test("bar: ketuk Pijak membuka sheet Segera yang benar, MDPL tetap aktif", () => {
   const { segmen, sheetSegera, scrimSheet, kendali } = siapkanBar();
-  for (const [i, fitur] of [[1, KATA_SIAPA], [2, PIJAK]]) {
+  for (const [i, fitur] of [[2, PIJAK]]) {
     segmen[i].picu("click");
     assert.equal(sheetSegera.hidden, false);
     assert.equal(scrimSheet.hidden, false);
@@ -343,7 +343,7 @@ test("sheet Segera: tombol Kembali, X, Esc, dan scrim menutup, fokus kembali ke 
     scrim: () => scrimSheet.picu("click"),
   };
   for (const [cara, tutup] of Object.entries(tutupLewat)) {
-    for (const i of [1, 2]) {
+    for (const i of [2]) {
       segmen[i].picu("click");
       ElemenPalsu.fokus = sheetSegera.cariKelas("tombol-tegas")[0];
       tutup();
@@ -357,7 +357,7 @@ test("sheet Segera: tombol Kembali, X, Esc, dan scrim menutup, fokus kembali ke 
 
 test("sheet Segera: trap fokus berputar antara X dan Kembali", () => {
   const { dokumen, segmen, sheetSegera } = siapkanBar();
-  segmen[1].picu("click");
+  segmen[2].picu("click");
   const tutup = sheetSegera.cariKelas("sheet-tutup")[0];
   const kembali = sheetSegera.cariKelas("tombol-tegas")[0];
   const tab = (shiftKey) => dokumen.picu("keydown", { key: "Tab", shiftKey, preventDefault() {} });
@@ -387,7 +387,7 @@ test("sheet Segera dan menu utilitas tidak pernah terbuka bersamaan", () => {
   // Lisensi lalu Segera: hanya satu sheet, fokus lisensi tetap kembali ke hamburger.
   menu.cariKelas("menu-utilitas-item")[0].picu("click");
   assert.equal(sheet.hidden, false);
-  segmen[1].picu("click");
+  segmen[2].picu("click");
   assert.equal(sheet.hidden, true);
   assert.equal(sheetSegera.hidden, false);
 });

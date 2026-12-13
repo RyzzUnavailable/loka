@@ -186,7 +186,7 @@ Kode ada di `src/keamanan.js`, tanpa dependensi tambahan. Tesnya di `test/keaman
 | X-Frame-Options | DENY |
 | Cross-Origin-Opener-Policy | same-origin |
 | Permissions-Policy | geolocation=(self), camera=(), microphone=(), payment=(), usb=() |
-| Strict-Transport-Security | max-age=15552000; includeSubDomains, hanya kalau permintaan aman |
+| Strict-Transport-Security | max-age=15552000 (tanpa includeSubDomains), hanya kalau permintaan aman |
 
 X-Powered-By dimatikan. HSTS tidak dikirim lewat http biasa, jadi localhost tidak terganggu.
 

@@ -468,7 +468,7 @@ test("U7 landscape: bar fitur 272 di kolom kanan, strip dua baris, legenda terbu
 });
 
 test("U7 landscape: sheet Segera turun ke 8 di atas strip dan atasnya dibatasi y 72 (tidak menimpa plakat)", () => {
-  assert.match(aturan(".menu-terbuka #legenda", blokMedia(LANDSCAPE)), /display:\s*none/, "menu terbuka menyembunyikan chip legenda di landscape");
+  // Chip legenda di bawah menu diurus satu aturan lebar < 1024 (R9, halaman.test.js).
   const segera = aturan(".sheet-segera", blokMedia(LANDSCAPE));
   assert.match(segera, /bottom:\s*var\(--jarak-8\)/);
   assert.match(segera, /max-height:\s*calc\(100% - var\(--tepi-atas\) - var\(--jarak-48\) - var\(--jarak-8\) - var\(--jarak-8\)\)/);

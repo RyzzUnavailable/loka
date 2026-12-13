@@ -47,6 +47,11 @@
     },
     saatGpsGagal: () => toast.tampilkan(window.Jarak.TEKS.lokasiTidakAda),
     saatManualTersimpan: () => toast.tampilkan(window.Jarak.TEKS.manualTersimpan),
+    // Penjelasan sebelum prompt izin lokasi (dialog di menu.js). "Nanti saja" dari Lokasiku menawarkan titik manual.
+    mintaPersetujuan: (pilihan) => kendaliMenu.tanyaLokasi(pilihan),
+    saatDitunda: () => {
+      if (!modePilih.aktif()) modePilih.mulai(null);
+    },
   });
   // Mode pilih titik (logika di jarak.js). Tampilannya ada di bagian "Titik lokasi pengguna" di bawah.
   const modePilih = window.Jarak.buatModePilih({
@@ -74,6 +79,23 @@
     scrimSheet: document.getElementById("sheet-scrim"),
     // Bar fitur (8.6): ketuk Kata Siapa atau Pijak membuka sheet Segera.
     sheetSegera: document.getElementById("sheet-segera"),
+    // Kata Siapa (K3): wadah bawah, bukan modal. Isi dibuat kata-siapa.js; teks pengguna tidak keluar dari modul itu.
+    sheetKataSiapa: document.getElementById("sheet-kata-siapa"),
+    buatIsiKataSiapa: (tutup) =>
+      window.KataSiapa.buatIsi(document, {
+        tutup,
+        // Pijak di baris judul: sama dengan mengetuk segmen Pijak di bar (riwayat, sorotan, sheet Segera).
+        pijak: () => document.querySelector('.bar-fitur__segmen[data-fitur="pijak"]').click(),
+        ambilDaftar: () => titikGunung.map((t) => t.gunung),
+        ambilKonteks: () => konteksSheet(),
+        // Pengendali jarak yang sama dengan "Lihat jarak" di sheet gunung: posisi, permintaan lokasi, dan perubahan posisi.
+        jarak: kendaliJarak,
+        // Peta ikut menjawab (lapisan ada di bagian "Jawaban Kata Siapa di peta").
+        aksiPeta: (perintah) => petaKabar.atur(perintah),
+        // "Lihat di MDPL": morph balik ke bar dulu (sorotan kembali ke MDPL), lalu buka detail lengkap gunung itu lewat
+        // jalur pilih yang sama dengan daftar.
+        lihatDiPeta: (g) => kendaliMenu.tutupKataSiapa(() => pilihDariDaftar(g, true)),
+      }),
     // Pengaturan Kinerja peta (tier.js): simpan lalu muat ulang, karena peta membaca tier sekali saat mulai.
     pengaturanKinerja: window.LokaTier ? { ambil: () => window.LokaTier.pilihan(), ubah: (v) => { window.LokaTier.simpan(v); window.location.reload(); } } : undefined,
     // Versi aplikasi dari package.json lewat server. Gagal atau offline: baris versi tidak tampil.
@@ -92,12 +114,21 @@
       if (terbuka) tutupSheetGunung();
     },
     saatBukaSheet: tutupSheetGunung,
+    // Kata Siapa memakai seluruh area peta: detail gunung di panel PC, legenda, layar cari, dan mode pilih titik ditutup.
+    // Menu dan sheet sudah ditutup menu.js. Arah sebaliknya sudah ada di masing-masing pembuka.
+    saatBukaKataSiapa: () => {
+      modePilih.batal(false);
+      legenda.tutup(false);
+      cariHp.tutup(false);
+      if (panel.detailTerbuka()) panel.kembali({ fokus: false });
+    },
     // "Hapus data saya": lupakan posisi (termasuk titik manual yang tersimpan), hapus kunci LOKA
     // di penyimpanan browser, lalu beri tahu.
     // Cache shell dan cache API (data publik) dan service worker tidak disentuh.
     saatHapusData: () => {
       modePilih.batal(false);
       kendaliJarak.hapus();
+      petaKabar.bersihkan();
       window.Jarak.hapusPenyimpanan(ambilPenyimpanan("localStorage"));
       window.Jarak.hapusPenyimpanan(ambilPenyimpanan("sessionStorage"));
       // Pilihan Kinerja peta ikut terhapus (kunci loka-tampilan): kembali ke Otomatis untuk gaya, sisanya berlaku saat dimuat ulang.
@@ -105,6 +136,18 @@
       toast.tampilkan(window.Jarak.TEKS.dihapus);
     },
   });
+
+  // Keyboard virtual: angkat kolom ketik Kata Siapa di atasnya (CSS membaca --tumpang-keyboard).
+  if (window.visualViewport) {
+    const areaPeta = document.querySelector(".area-peta");
+    const aturKeyboard = () => {
+      const tumpang = window.KataSiapa.tumpangKeyboard(areaPeta.getBoundingClientRect().bottom, window.visualViewport);
+      areaPeta.style.setProperty("--tumpang-keyboard", tumpang + "px");
+      areaPeta.classList.toggle("ada-keyboard", tumpang > 0);
+    };
+    window.visualViewport.addEventListener("resize", aturKeyboard);
+    window.visualViewport.addEventListener("scroll", aturKeyboard);
+  }
 
   // Legenda chip dan popover (8.4, 8.5). Perilaku di kontrol.js.
   legenda = window.Kontrol.pasangLegenda({
@@ -251,6 +294,10 @@
   const { SEL_KLASTER, ZOOM_KLASTER_MAKS } = window.Klaster.pengaturanTier(tier);
   let titikGunung = []; // [{ id, gunung, marker }], urut level tertinggi lalu nama A-Z
   let kunciSusunan = "";
+  let saringPeta = null; // Set kunci gunung yang cocok dengan jawaban Kata Siapa; null = semua tampil
+  let pudarMasuk = false; // true sekali sesudah saringan berganti: penanda yang baru muncul memudar masuk
+  const LAMA_PUDAR_MS = 160;
+  const klasterTampil = new Map(); // kunci klaster -> layer, supaya klaster yang tetap tidak dibuat ulang (tanpa kedip)
   let isiPeta = []; // layer yang sedang ada di lapisanMarker, urut sama dengan DOM
 
   // Marker terpilih memakai visual 40x32 dan label nama di atasnya (7.4, 8.10).
@@ -513,15 +560,15 @@
   // Pilih baris di daftar (21.2): memakai bukaGunung yang sama dengan ketuk marker. Kalau marker
   // masih di dalam klaster (tidak ada di peta), peta diperbesar sampai klaster tidak aktif lagi,
   // supaya marker terpilih terlihat, lalu sheet dibuka.
-  function pilihDariDaftar(g) {
+  function pilihDariDaftar(g, penuh = false) {
     const t = titikGunung.find((x) => kunciGunung(x.gunung) === kunciGunung(g));
     if (!t) return;
     if (!lapisanMarker.hasLayer(t.marker) && peta.getZoom() <= ZOOM_KLASTER_MAKS) {
-      peta.once("moveend", () => bukaGunung(t));
+      peta.once("moveend", () => bukaGunung(t, penuh));
       peta.setView([t.gunung.lat, t.gunung.lon], ZOOM_KLASTER_MAKS + 1, { animate: animasiPeta });
       return;
     }
-    bukaGunung(t);
+    bukaGunung(t, penuh);
   }
 
   panel = window.Panel.pasang({
@@ -531,7 +578,7 @@
     daftar: document.getElementById("daftar-gunung"),
     kosong: document.getElementById("panel-kosong"),
     jumlah: document.getElementById("panel-jumlah"),
-    saatPilih: pilihDariDaftar,
+    saatPilih: (g) => pilihDariDaftar(g),
     akarPanel: document.getElementById("panel-gunung"),
     wadahGulir: document.querySelector(".panel-gulir"),
     wadahDetail: document.getElementById("panel-detail"),
@@ -734,6 +781,104 @@
     peta.setView([posisi.lat, posisi.lon], Math.max(peta.getZoom(), 11), { animate: animasiPeta });
   }
 
+  // ---- Jawaban Kata Siapa di peta ----
+  // Satu layerGroup di pane sendiri: di atas tile dan lapisan lain, di bawah penanda gunung, tidak menangkap ketukan.
+  // Rencananya dihitung peta-kabar.js. Warna hanya dari token, tanpa warna level.
+  const PANE_KABAR = "kabar";
+  const paneKabar = peta.createPane(PANE_KABAR);
+  paneKabar.style.zIndex = 450;
+  paneKabar.style.pointerEvents = "none";
+  const perenderKabar = L.svg({ pane: PANE_KABAR });
+  const lapisanKabar = L.layerGroup().addTo(peta);
+  const token = (nama) => getComputedStyle(document.documentElement).getPropertyValue(nama).trim();
+  const GARIS_PUTUS_PX = 8;
+  const LAMA_GARIS_MS = 400;
+  const LAMA_GESER_S = 0.8;
+  let gambarGarisNanti = null; // pendengar moveend yang belum jalan
+  // Gunung yang tersebar se-Indonesia harus muat di sisa peta. Selama jawaban tampil, batas geser dan zoom
+  // minimum dilonggarkan; bersihkanKabar mengembalikannya.
+  let batasDilonggarkan = false;
+  function longgarkanBatas(longgar) {
+    if (longgar === batasDilonggarkan) return;
+    batasDilonggarkan = longgar;
+    peta.setMaxBounds(longgar ? null : BATAS_GESER); // null: tanpa batas
+    peta.setMinZoom(longgar ? ZOOM_MIN - 1 : ZOOM_MIN);
+  }
+
+  function labelKabar(posisi, teks) {
+    const isi = document.createElement("span");
+    isi.className = "kabar-peta-label t-catatan";
+    isi.textContent = teks;
+    const ikon = L.divIcon({ html: isi, className: "kabar-peta-ikon", iconSize: [0, 0] });
+    L.marker(posisi, { icon: ikon, pane: PANE_KABAR, interactive: false, keyboard: false }).addTo(lapisanKabar);
+  }
+
+  function titikKabar(posisi, jenis) {
+    const isi = document.createElement("span");
+    isi.className = "kabar-peta-titik kabar-peta-titik--" + jenis;
+    const ikon = L.divIcon({ html: isi, className: "kabar-peta-ikon", iconSize: [0, 0] });
+    L.marker(posisi, { icon: ikon, pane: PANE_KABAR, interactive: false, keyboard: false }).addTo(lapisanKabar);
+  }
+
+  // Garis putus-putus "tergambar": pola putus sepanjang garis lalu jeda, offset dijalankan ke nol. Sesudahnya
+  // pola dikembalikan ke atribut Leaflet, supaya tetap benar setelah zoom.
+  function animasikanGaris(garis) {
+    const jalur = garis.getElement();
+    if (!jalur || typeof jalur.animate !== "function") return;
+    const panjang = Math.ceil(jalur.getTotalLength());
+    if (!panjang) return;
+    const pola = new Array(Math.ceil(panjang / (2 * GARIS_PUTUS_PX))).fill(GARIS_PUTUS_PX + " " + GARIS_PUTUS_PX);
+    jalur.style.strokeDasharray = pola.join(" ") + " 0 " + panjang;
+    const animasi = jalur.animate([{ strokeDashoffset: panjang }, { strokeDashoffset: 0 }], { duration: LAMA_GARIS_MS, easing: "ease-out" });
+    animasi.onfinish = () => {
+      jalur.style.strokeDasharray = "";
+    };
+  }
+
+  function bersihkanKabar() {
+    if (gambarGarisNanti) peta.off("moveend", gambarGarisNanti);
+    gambarGarisNanti = null;
+    lapisanKabar.clearLayers();
+    longgarkanBatas(false);
+  }
+
+  function gambarKabar(rencana) {
+    const sheet = document.getElementById("sheet-kata-siapa");
+    if (sheet.hidden) return;
+    const gelap = token("--warna-zaitun-900");
+    const sedang = token("--warna-zaitun-700");
+    for (const c of rencana.cincin) {
+      L.circle(rencana.titik, { radius: c.km * 1000, pane: PANE_KABAR, renderer: perenderKabar, color: sedang, weight: 1, opacity: 0.8, fill: false, interactive: false }).addTo(lapisanKabar);
+      labelKabar(c.posisiLabel, c.label);
+    }
+    const garis = rencana.ruas.map((r) =>
+      L.polyline([r.dari, r.ke], { pane: PANE_KABAR, renderer: perenderKabar, color: gelap, weight: 2, dashArray: GARIS_PUTUS_PX + " " + GARIS_PUTUS_PX, interactive: false }).addTo(lapisanKabar)
+    );
+    for (const r of rencana.ruas) labelKabar(r.tengah, r.label);
+    for (const t of rencana.tujuan || rencana.ruas.map((r) => r.ke)) titikKabar(t, "gunung");
+    if (rencana.titik) titikKabar(rencana.titik, "pengguna");
+
+    const plakat = document.querySelector(".plakat").getBoundingClientRect();
+    const kotakPeta = peta.getContainer().getBoundingClientRect();
+    const bawahKontrol = elLegenda.hidden ? plakat.bottom : Math.max(plakat.bottom, elChipLegenda.getBoundingClientRect().bottom);
+    const p = window.PetaKabar.paddingSheet(sheet.getBoundingClientRect(), kotakPeta, bawahKontrol - kotakPeta.top + 16);
+    const opsi = { paddingTopLeft: [p.kiri, p.atas], paddingBottomRight: [p.kanan, p.bawah], maxZoom: rencana.zoomMaks };
+    const gambarGaris = () => {
+      gambarGarisNanti = null;
+      if (!kurangiGerak) garis.forEach(animasikanGaris);
+    };
+    longgarkanBatas(true);
+    // Pesan data di atas strip bisa muncul setelah peta dibuat: ukur ulang dulu, sebelum pendengar moveend dipasang.
+    peta.invalidateSize({ pan: false });
+    // Satu gunung yang sudah terlihat: zoom dan posisi peta tidak diubah.
+    if (!rencana.titik && rencana.tujuan && rencana.tujuan.length === 1 && window.PetaKabar.sudahTerlihat(peta.latLngToContainerPoint(rencana.tujuan[0]), peta.getSize(), p)) return;
+    gambarGarisNanti = gambarGaris;
+    peta.once("moveend", gambarGaris);
+    peta.fitBounds(rencana.batas, Object.assign({ animate: animasiPeta, duration: LAMA_GESER_S }, opsi));
+  }
+
+  const petaKabar = window.PetaKabar.buatPengatur({ gambar: gambarKabar, bersihkan: bersihkanKabar, saring: saringMarker });
+
   // Tampilan mode pilih titik: petunjuk di dekat atas peta dan kursor silang.
   const elPetunjuk = document.getElementById("petunjuk-titik");
   const elPetunjukTeks = document.getElementById("petunjuk-titik-teks");
@@ -803,7 +948,8 @@
 
   function susunMarker() {
     if (titikGunung.length === 0) return;
-    const titik = titikGunung.map((t) => {
+    const tampil = window.PetaKabar.saringTitik(titikGunung, saringPeta, kunciGunung);
+    const titik = tampil.map((t) => {
       const p = peta.latLngToLayerPoint([t.gunung.lat, t.gunung.lon]);
       return { id: t.id, gunung: t.gunung, x: p.x, y: p.y };
     });
@@ -814,7 +960,14 @@
 
     // Urutan tambah = urutan DOM = urutan Tab: level tertinggi dulu, lalu nama A-Z.
     // Semua diisi ulang supaya urutan DOM selalu benar; marker yang tetap tampil dipakai ulang.
-    const baru = susunan.map((b) => (b.jenis === "gunung" ? titikGunung[b.id].marker : buatKlaster(b)));
+    const baru = susunan.map((b) => {
+      if (b.jenis === "gunung") return titikGunung[b.id].marker;
+      return klasterTampil.get(b.kunci) || buatKlaster(b);
+    });
+    klasterTampil.clear();
+    susunan.forEach((b, i) => {
+      if (b.jenis !== "gunung") klasterTampil.set(b.kunci, baru[i]);
+    });
     for (const layer of isiPeta) {
       if (!baru.includes(layer)) lapisanMarker.removeLayer(layer);
     }
@@ -824,14 +977,24 @@
         if (e && e.parentNode) e.parentNode.appendChild(e); // pindah ke belakang, urutan DOM ikut susunan
       } else {
         lapisanMarker.addLayer(layer);
+        const e = pudarMasuk && !kurangiGerak && !hemat ? layer.getElement() : null;
+        if (e && typeof e.animate === "function") e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: LAMA_PUDAR_MS, easing: "ease-out" });
       }
     }
     isiPeta = baru;
+  }
+
+  function saringMarker(daftar) {
+    saringPeta = daftar ? new Set(daftar.map(kunciGunung)) : null;
+    pudarMasuk = true;
+    susunMarker();
+    pudarMasuk = false;
   }
   peta.on("zoomend moveend", susunMarker);
 
   function gambarMarker(hasil) {
     lapisanMarker.clearLayers();
+    klasterTampil.clear();
     isiPeta = [];
     kunciSusunan = "";
     const urut = hasil.gunung.slice().sort(window.Klaster.bandingkanGunung);
@@ -885,6 +1048,7 @@
     panel.setData(hasil.gunung); // daftar dari data yang sama dengan marker, tanpa panggilan API baru
     panelHp.setData(hasil.gunung); // daftar pencarian HP: data yang sama
     pilihUlangSetelahDataBaru(kunciLama);
+    kendaliMenu.segarkanKataSiapa();
     sesuaikanTampilan(hasil);
 
     // Isi chip dan popover diganti, elemennya tetap (fokus dan aria-expanded tidak hilang).
@@ -945,6 +1109,7 @@
 
   // Isi Detail yang sedang terbuka dibangun ulang dengan laporan terbaru.
   function segarkanDetailTerbuka() {
+    kendaliMenu.segarkanKataSiapa();
     if (!terpilih) return;
     if (panel.detailTerbuka()) panel.perbaruiDetail(terpilih.gunung);
     else if (kendaliSheet.terbuka() && kendaliSheet.gunungAktif()) {
@@ -1054,7 +1219,7 @@
     dariRiwayat = true;
     try {
       if (id === "mdpl") kendaliMenu.tutupSheet(false);
-      else if (segmen) kendaliMenu.bukaSheetSegera(id, segmen);
+      else if (segmen) kendaliMenu.bukaFitur(id, segmen);
     } finally {
       dariRiwayat = false;
     }

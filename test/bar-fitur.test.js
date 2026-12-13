@@ -46,10 +46,13 @@ test("bar fitur: label dan urutan sama dengan DAFTAR_FITUR, sublabel Segera hany
   });
 });
 
-test("bar fitur: MDPL aria-current=page, dua lainnya aria-describedby ke 'Segera hadir' tersembunyi visual", () => {
-  const [mdpl, ...segera] = tombol;
+test("bar fitur: MDPL aria-current=page, Pijak aria-describedby ke 'Segera hadir' tersembunyi visual", () => {
+  const [mdpl, kataSiapa, ...segera] = tombol;
   assert.match(mdpl.atribut, /aria-current="page"/);
   assert.doesNotMatch(mdpl.atribut, /aria-describedby/);
+  // Kata Siapa sudah aktif (K3): bukan Segera, jadi tanpa deskripsi "Segera hadir" dan tanpa aria-current di awal.
+  assert.doesNotMatch(kataSiapa.atribut, /aria-describedby|aria-current/);
+  assert.equal(segera.length, 1, "hanya Pijak yang masih Segera");
   for (const b of segera) {
     assert.match(b.atribut, /aria-describedby="label-segera"/);
     assert.doesNotMatch(b.atribut, /aria-current/);

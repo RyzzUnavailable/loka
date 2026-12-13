@@ -413,7 +413,7 @@ function siapkanSemua() {
   const menu = el("nav");
   const sheetSegera = el("div");
   const segmen = new ElemenPalsu("button");
-  segmen.setAttribute("data-fitur", "kata-siapa");
+  segmen.setAttribute("data-fitur", "pijak");
   const chip = new ElemenPalsu("button");
   chip.setAttribute("aria-expanded", "false");
   const wadah = new ElemenPalsu("div");

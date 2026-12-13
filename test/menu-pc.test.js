@@ -45,28 +45,21 @@ test("PC: memilih lisensi membuka jendela, menu TETAP terbuka, item ditandai ari
   assert.equal(item("lisensi").getAttribute("aria-current"), "true");
   assert.ok(item("lisensi").className.split(" ").includes("menu-utilitas-item--aktif"));
   assert.ok(item("lisensi").cariKelas("t-isi-tebal").length === 1, "teks tebal lewat kelas tipografi");
-  assert.equal(item("hapus-data").getAttribute("aria-current"), null, "item lain tidak ditandai");
+  assert.equal(item("tentang").getAttribute("aria-current"), null, "item lain tidak ditandai");
   assert.equal(ElemenPalsu.fokus, sheet.cariKelas("sheet-tutup")[0]);
 });
 
-test("PC: 'Hapus data saya' bukan jendela, tidak pernah ditandai, dan menutup jendela bersama menu", () => {
+test("PC: 'Hapus data saya' di dalam Pengaturan menutup jendela bersama menu", () => {
   let dihapus = 0;
   const dokumen = buatDokumenPalsu();
   const [tombol, menu, scrimMenu, sheet, scrimSheet] = ["button", "nav", "button", "div", "button"].map((t) => new ElemenPalsu(t));
   for (const e of [menu, scrimMenu, sheet, scrimSheet]) e.hidden = true;
   Menu.pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, diPc: () => true, saatHapusData: () => dihapus++ });
   tombol.picu("click");
-  const hapus = menu.cariTag("button").find((b) => b.getAttribute("data-item") === "hapus-data");
-  hapus.picu("click");
-  assert.equal(hapus.getAttribute("aria-current"), null);
+  menu.cariTag("button").find((b) => b.getAttribute("data-item") === "pengaturan").picu("click");
+  sheet.cariKelas("tombol-hapus-data")[0].picu("click");
   assert.equal(dihapus, 1);
-  assert.equal(menu.hidden, true);
-
-  tombol.picu("click");
-  menu.cariTag("button").find((b) => b.getAttribute("data-item") === "lisensi").picu("click");
-  const hapus2 = menu.cariTag("button").find((b) => b.getAttribute("data-item") === "hapus-data");
-  hapus2.picu("click");
-  assert.equal(sheet.hidden, true, "item lain dipilih: jendela tutup");
+  assert.equal(sheet.hidden, true, "jendela tutup");
   assert.equal(menu.hidden, true);
   assert.equal(ElemenPalsu.fokus, tombol, "fokus kembali ke hamburger");
 });

@@ -7,7 +7,7 @@
 //   node scripts/ukur-tampilan.js --rinci                 (semua angka dalam JSON)
 //   node scripts/ukur-tampilan.js --kontras "#414833,#fff" (rasio WCAG dua warna, tanpa Chrome)
 //
-// Aksi: default, krb-nyala, sheet-detail, menu-terbuka, legenda-terbuka, cari-hp-terbuka, panel-pc, panel-tablet,
+// Aksi: pijak, pijak-kata-siapa, segera-pijak, kata-siapa-menu, kata-siapa, kata-siapa-awal-pc (keadaan awal dengan mouse), kata-siapa-hasil, kata-siapa-pc, kata-siapa-level, kata-siapa-nama, kata-siapa-elevasi, kata-siapa-provinsi, kata-siapa-terdekat, kata-siapa-terdekat-pc (titik manual palsu), kata-siapa-banding, -terendah, -pulau, -jumlah, -waktu, -takdikenal, -contoh, -kosong, -tanpatitik (terdekat tanpa titik lokasi), default, krb-nyala, sheet-detail, menu-terbuka, legenda-terbuka, cari-hp-terbuka, panel-pc, panel-tablet,
 // legenda-pc dan legenda-pc-panel (mouse; legenda dibuka saat kartu gunung ciut atau terbuka, mencetak irisannya)
 // (panel-pc dan panel-tablet membuka panel gunung dan mencetak tabel letak kolom cari, judul, jumlah, grup, tile,
 // scrollbar, dan margin tinta judul/jumlah. panel-pc memakai mouse, panel-tablet memakai sentuh.)
@@ -33,9 +33,11 @@ const MAKS_BARIS = 40;
 
 // Pasangan komponen yang memang boleh beririsan (isi sama-sama di dalam satu wadah morph, dsb).
 // Tiap entri harus punya alasan.
-const TABRAKAN_DIIZINKAN = [];
+const TABRAKAN_DIIZINKAN = [
+];
 // Nilai yang sudah disepakati bukan kelipatan 8: [komponen, properti] -> alasan.
 const KELIPATAN_DIIZINKAN = {
+  "sheet-kata-siapa.h": "tinggi mengikuti isi (panel paling tinggi 38,2% area peta), bukan angka tetap",
   "cari-hp.h": "tinggi mengikuti area peta (layar dikurangi strip sumber, margin 16 atas dan bawah), bukan angka tetap",
 };
 // Area ketuk di bawah 48 yang diizinkan desain: nama elemen -> alasan.
@@ -48,7 +50,7 @@ const UKUR_DI_HALAMAN = `(() => {
     ["zoom", ".kontrol-zoom"], ["lokasiku", ".kontrol-lokasiku"], ["krb-tombol", "#krb-tombol"],
     ["krb-info-tombol", "#krb-legenda-tombol"], ["krb-kartu", "#krb-info"], ["menu-utilitas", "#menu-utilitas"],
     ["menu-fitur", ".bar-fitur"], ["pita-data", "#info-baris"], ["strip", ".strip"],
-    ["sheet-gunung", "#sheet-gunung"], ["sheet-lisensi", "#sheet-lisensi"], ["sheet-segera", "#sheet-segera"],
+    ["sheet-gunung", "#sheet-gunung"], ["sheet-lisensi", "#sheet-lisensi"], ["sheet-segera", "#sheet-segera"], ["sheet-kata-siapa", "#sheet-kata-siapa"],
     ["dialog-hapus", "#dialog-hapus"], ["petunjuk-titik", "#petunjuk-titik"], ["toast", "#toast"],
     ["tombol-404", ".laman-404__tombol"],
   ];
@@ -93,7 +95,9 @@ const UKUR_DI_HALAMAN = `(() => {
         ketuk.push({ el: nama(k), w: Math.round(kt.w * 100) / 100, h: Math.round(kt.h * 100) / 100 });
       }
       const ox = getComputedStyle(k).overflowX;
-      if (k.scrollWidth > k.clientWidth + 1 && k.clientWidth > 1 && !k.querySelector("[inert]") && ox !== "auto" && ox !== "scroll" && getComputedStyle(k).textOverflow !== "ellipsis" && k.textContent.trim() && !k.closest("svg")) {
+      // Tab judul Kata Siapa punya lengkung kaki 8 di luar kotaknya (::before/::after, R9): bukan teks yang meluber.
+      if (k.id === "kata-siapa-judul") continue;
+      if (k.scrollWidth > k.clientWidth + 1 && k.clientWidth > 1 && !k.querySelector("[inert]") && ox !== "auto" && ox !== "scroll" && !k.classList.contains("sheet-isi") && getComputedStyle(k).textOverflow !== "ellipsis" && k.textContent.trim() && !k.closest("svg")) {
         luber.push({ el: nama(k), scroll: k.scrollWidth, klien: k.clientWidth });
       }
     }
@@ -113,7 +117,16 @@ const UKUR_DI_HALAMAN = `(() => {
       judul: kotak("#cari-hp-judul"), jumlah: kotak("#cari-hp-jumlah"), daftar: kotak("#cari-hp-daftar"),
     };
   }
+  // Titik jawaban Kata Siapa harus di area peta dan di luar kotak sheet.
+  const titikPeta = [...document.querySelectorAll(".kabar-peta-titik")].map((t) => {
+    const r = t.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const s = document.getElementById("sheet-kata-siapa").getBoundingClientRect();
+    const a = document.querySelector(".area-peta").getBoundingClientRect();
+    return { x: Math.round(x), y: Math.round(y), diSheet: x >= s.left && x <= s.right && y >= s.top && y <= s.bottom, diLuarPeta: x < a.left || x > a.right || y < a.top || y > a.bottom };
+  });
   return {
+    titikPeta,
     cariHp,
     innerW: innerWidth, innerH: innerHeight,
     scrollH: document.documentElement.scrollHeight, scrollW: document.documentElement.scrollWidth,
@@ -152,11 +165,16 @@ function periksa(ukur, rinciKelipatan = true) {
     for (let i = 0; i < k.length; i++) {
       for (let j = i + 1; j < k.length; j++) {
         const g = M.jarakAntar(k[i], k[j]);
-        if (g && g.jarak > 0.01 && g.jarak < 48 && !M.kelipatan8(g.jarak)) {
+        // Tepi atas wadah Kata Siapa mengikuti tinggi isinya, jadi jaraknya ke kontrol di atasnya bukan angka kisi.
+        const tepiIsi = g && g.sumbu === "y" && [k[i].nama, k[j].nama].includes("sheet-kata-siapa");
+        if (g && !tepiIsi && g.jarak > 0.01 && g.jarak < 48 && !M.kelipatan8(g.jarak)) {
           masalah.push({ jenis: "jarak", teks: "jarak " + k[i].nama + " ke " + k[j].nama + " (" + g.sumbu + ") = " + bulat(g.jarak) });
         }
       }
     }
+  }
+  for (const t of ukur.titikPeta || []) {
+    if (t.diSheet || t.diLuarPeta) masalah.push({ jenis: "titik", teks: "titik peta " + t.x + "," + t.y + (t.diSheet ? " tertutup sheet" : " di luar area peta") });
   }
   if (ukur.cariHp) {
     for (const m of M.periksaCariHp(ukur.cariHp)) masalah.push({ jenis: "cari-hp", teks: m });
@@ -299,7 +317,7 @@ async function ukurJendelaMenu(evalJs, tidur) {
   const klikTeks = (teks) => evalJs("(() => { const e = [...document.querySelectorAll('#menu-utilitas button')].find((b) => b.textContent.trim().startsWith(" + JSON.stringify(teks) + ")); if (!e) return false; e.click(); return true; })()");
   const tutup = () => evalJs("(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); })()");
   const hasil = [];
-  for (const teks of ["Pengaturan", "Tentang", "Hapus data"]) {
+  for (const teks of ["Kontak Darurat", "Pengaturan", "Tentang", "Privasi"]) {
     await evalJs("(() => { const t = document.getElementById('tombol-menu'); if (t.getAttribute('aria-expanded') !== 'true') t.click(); })()");
     await tidur(500);
     if (!(await klikTeks(teks))) { hasil.push({ jendela: teks, galat: "item menu tidak ketemu" }); continue; }
@@ -321,6 +339,19 @@ function ringkasJendelaMenu(hasil) {
   return baris;
 }
 
+// R11: aksi jawaban baru dan perintah yang diketik. "-contoh" hanya mengetuk chip "Contoh lain".
+const PERINTAH_R11 = {
+  "kata-siapa-banding": "bandingkan merapi dan semeru",
+  "kata-siapa-terendah": "gunung terendah",
+  "kata-siapa-pulau": "gunung di sumatera",
+  "kata-siapa-jumlah": "berapa gunung api",
+  "kata-siapa-waktu": "data diperbarui kapan",
+  "kata-siapa-takdikenal": "halo selamat pagi",
+  "kata-siapa-contoh": "halo selamat pagi",
+  "kata-siapa-kosong": "",
+  "kata-siapa-tanpatitik": "gunung api terdekat",
+};
+
 async function jalankanAksi(evalJs, aksi) {
   const klik = (sel) => evalJs("(() => { const e = document.querySelector(" + JSON.stringify(sel) + "); if (!e || e.hidden || e.closest('[hidden]')) return false; e.click(); return true; })()");
   if (aksi === "default") return null;
@@ -328,6 +359,15 @@ async function jalankanAksi(evalJs, aksi) {
     if (!(await klik("#krb-tombol"))) return "layer KRB tidak tersedia (alamat WMS belum ada di konfigurasi), aksi dilewati";
     await tidur(900);
   } else if (aksi === "menu-terbuka") {
+    if (!(await klik("#tombol-menu"))) return "tombol menu tidak ada, aksi dilewati";
+    await tidur(600);
+  } else if (aksi === "segera-pijak") {
+    if (!(await klik('.bar-fitur__segmen[data-fitur="pijak"]'))) return "segmen Pijak tidak ada, aksi dilewati";
+    await tidur(700);
+  } else if (aksi === "kata-siapa-menu") {
+    // R9: menu dibuka saat Kata Siapa terbuka. Keduanya harus tetap ada.
+    if (!(await klik('.bar-fitur__segmen[data-fitur="kata-siapa"]'))) return "segmen Kata Siapa tidak ada, aksi dilewati";
+    await tidur(700);
     if (!(await klik("#tombol-menu"))) return "tombol menu tidak ada, aksi dilewati";
     await tidur(600);
   } else if (aksi === "legenda-terbuka") {
@@ -354,6 +394,103 @@ async function jalankanAksi(evalJs, aksi) {
   } else if (aksi === "panel-tablet") {
     if (!(await klik("#cari-hp-buka"))) return "tombol cari HP tidak ada, aksi dilewati";
     await tidur(800);
+  } else if (aksi === "kata-siapa" || aksi === "kata-siapa-awal-pc" || aksi === "kata-siapa-hasil" || aksi === "kata-siapa-pc" || aksi === "kata-siapa-level" || aksi === "kata-siapa-nama" || aksi === "kata-siapa-elevasi" || aksi === "kata-siapa-provinsi" || /^kata-siapa-terdekat/.test(aksi) || aksi in PERINTAH_R11) {
+    // Buka Kata Siapa lewat segmen bar fitur. "-hasil" dan "-pc" juga mengisi contoh kabar dan menekan Cek kabar.
+    if (!(await klik('.bar-fitur__segmen[data-fitur="kata-siapa"]'))) return "segmen Kata Siapa tidak ada, aksi dilewati";
+    await tidur(700);
+    if (aksi !== "kata-siapa" && aksi !== "kata-siapa-awal-pc") {
+      const perintah = aksi in PERINTAH_R11 ? PERINTAH_R11[aksi] : /terdekat/.test(aksi) ? "gunung api terdekat" : /level/.test(aksi) ? "gunung level siaga" : /nama/.test(aksi) ? "merapi" : /elevasi/.test(aksi) ? "gunung api tertinggi" : /provinsi/.test(aksi) ? "gunung di jawa timur" : "apakh gununh rinyani akan erupsi sore ni??";
+      await evalJs("(() => { document.getElementById('kata-siapa-kolom').value = " + JSON.stringify(perintah) + "; })()");
+      // Chip bisa disembunyikan (layar pendek), jadi "-contoh" lewat jawaban tak dikenal lalu tombol "Contoh lain".
+      await klik("#sheet-kata-siapa .kabar-aksi .tombol-tegas");
+      if (aksi === "kata-siapa-contoh") await klik("#sheet-kata-siapa .kabar-contoh__lain");
+      await tidur(2200); // jeda gambar, terbang peta, lalu garis
+    }
+    // Ukuran penting Kata Siapa dicetak sebagai catatan.
+    return "KATA-SIAPA " + JSON.stringify(await evalJs(`(() => {
+      const r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height), bawah: Math.round(b.bottom) }; };
+      const q = (s) => document.querySelector(s);
+      const sheet = q('#sheet-kata-siapa');
+      const kartu = sheet.querySelector('.kabar-kartu');
+      const gulir = sheet.querySelector('.kabar-hasil');
+      const tombol = [...sheet.querySelectorAll('button')].map((b) => ({ t: (b.textContent || b.getAttribute('aria-label')).slice(0, 18), h: Math.round(b.getBoundingClientRect().height), w: Math.round(b.getBoundingClientRect().width) }));
+      const pesan = q('#info-baris');
+      // R7: kapsul satu baris, tab judul terhadap kolom, dan chip terhadap tab.
+      const kotakKolom = q('#sheet-kata-siapa .kabar-aksi').getBoundingClientRect();
+      const tab = q('#kata-siapa-judul').getBoundingClientRect();
+      const kapsul = q('#sheet-kata-siapa .kabar-bar').getBoundingClientRect();
+      const pil = [...sheet.querySelectorAll('.kabar-pil')].map((b) => b.getBoundingClientRect());
+      const teksKolom = q('#kata-siapa-kolom');
+      return {
+        susunan: { kapsul: r(q('#sheet-kata-siapa .kabar-bar')), tab: r(q('#kata-siapa-judul')), kolomKotak: r(q('#sheet-kata-siapa .kabar-aksi')),
+          tabKiriMinusKolom: Math.round((tab.left - kotakKolom.left) * 10) / 10, tabBawahMinusKapsul: Math.round((tab.bottom - kapsul.top) * 10) / 10,
+          satuBaris: pil.every((b) => Math.abs(b.bottom - kotakKolom.bottom) < 0.5), lebarTeksKolom: Math.round(teksKolom.clientWidth), tinggiTeksKolom: Math.round(teksKolom.clientHeight),
+          pil: pil.map((b) => Math.round(b.width) + 'x' + Math.round(b.height)) },
+        barTurun: Number(getComputedStyle(q('.bar-fitur')).opacity) === 0 && q('.bar-fitur').getBoundingClientRect().top >= q('.area-peta').getBoundingClientRect().bottom,
+        panel: (() => { const p = sheet.querySelector('.kabar-hasil'); return p.hidden ? 'tersembunyi' : { h: Math.round(p.getBoundingClientRect().height), persenArea: Math.round(p.getBoundingClientRect().height / q('.area-peta').clientHeight * 1000) / 10 }; })(),
+        fokusKolom: document.activeElement.id === 'kata-siapa-kolom',
+        sheet: r(sheet), kolom: r(q('#kata-siapa-kolom')), badanTampil: gulir ? gulir.clientHeight : null, strip: r(q('.strip')), pesanData: pesan && !pesan.hidden ? r(pesan) : 'tidak tampil', bar: r(q('.bar-fitur')), plakat: r(q('.plakat')),
+        hasilJudul: r(sheet.querySelector('.kabar-hasil__judul')), kartuPertama: r(kartu), tombolKecil: tombol.filter((b) => b.h < 48),
+        fokusDiJudulHasil: document.activeElement && document.activeElement.className.includes('kabar-hasil__judul'),
+        gulirDalam: gulir ? gulir.scrollHeight > gulir.clientHeight : null,
+        segmenAria: q('.bar-fitur__segmen[data-fitur="kata-siapa"]').getAttribute('aria-current'),
+        teksKartu: kartu ? kartu.querySelector('h4').textContent : null,
+        konfirmasi: [...sheet.querySelectorAll('.kabar-pesan')].map((p) => p.textContent),
+        terdekat: (() => {
+          const b = q('#sheet-kata-siapa .kabar-terdekat'); if (!b) return null;
+          const kartuT = [...b.querySelectorAll('.kabar-kartu')];
+          const badan = sheet.querySelector('.kabar-hasil');
+          const tampilDiBadan = (e) => { const a = e.getBoundingClientRect(), z = badan.getBoundingClientRect(); return a.top >= z.top - 1 && a.bottom <= z.bottom + 1; };
+          const hasil = { blok: r(b), jumlahKartu: kartuT.length, status: b.querySelector('.kabar-terdekat__status').textContent.slice(0, 60), jarak: [...b.querySelectorAll('.kabar-jarak')].map((e) => ({ r: r(e), teks: e.textContent })), tombolBlok: [...b.querySelectorAll('button')].map((x) => ({ t: x.textContent.slice(0, 18), h: Math.round(x.getBoundingClientRect().height), w: Math.round(x.getBoundingClientRect().width) })) };
+          badan.scrollTop = badan.scrollHeight;
+          hasil.setelahGulirKeBawah = { badanScrollTop: Math.round(badan.scrollTop), tombolTerakhirTampil: kartuT.length ? tampilDiBadan(kartuT[kartuT.length - 1].querySelector('button')) : null, blokBawah: r(b).bawah, badanBawah: Math.round(badan.getBoundingClientRect().bottom), sheetBawah: Math.round(sheet.getBoundingClientRect().bottom) };
+          badan.scrollTop = 0;
+          hasil.kolomTerhadapJarak = kartuT.length ? { jarakKeTepiKanan: Math.round(sheet.getBoundingClientRect().right - kartuT[0].getBoundingClientRect().right) } : null;
+          return hasil;
+        })(),
+        saran: (() => { const w = sheet.querySelector('.kabar-saran'); if (getComputedStyle(w).display === 'none') return 'disembunyikan'; const s = sheet.getBoundingClientRect(); const t = [...w.children].map((b) => b.getBoundingClientRect()); return { baris: new Set(t.map((b) => Math.round(b.top))).size, meluberMendatar: w.scrollWidth > w.clientWidth, terpotong: t.filter((b) => b.left < s.left || b.right > s.right + 0.5 || b.bottom > s.bottom + 0.5).length }; })(),
+        // R12: penanda yang tersisa di peta, gaya tombol hapus, ukuran kartu ringkasan, keadaan Kirim.
+        r12: (() => {
+          const hapus = sheet.querySelector('.kabar-hapus'), kirim = sheet.querySelector('.kabar-kirim');
+          return {
+            penanda: document.querySelectorAll('.leaflet-marker-icon.marker-gunung, .leaflet-marker-icon.klaster').length,
+            penandaSemua: document.querySelectorAll('.leaflet-marker-icon').length,
+            hapus: hapus ? [getComputedStyle(hapus).color, getComputedStyle(hapus).borderTopColor, Math.round(hapus.getBoundingClientRect().height)] : null,
+            kartu: kartu ? { w: Math.round(kartu.getBoundingClientRect().width), h: Math.round(kartu.getBoundingClientRect().height), tombol: Math.round(kartu.querySelector('.kabar-kartu__peta').getBoundingClientRect().height), luber: kartu.scrollWidth > kartu.clientWidth } : null,
+            kirim: [kirim.getAttribute('data-kosong'), getComputedStyle(kirim.querySelector('svg')).opacity],
+          };
+        })(),
+        // R13: jarak vertikal antar blok di panel hasil, dari atas ke bawah: [kelas, font-size, jarak ke blok sebelumnya].
+        r13: (() => {
+          if (gulir.hidden) return null;
+          gulir.scrollTop = 0;
+          const blok = [...gulir.querySelectorAll('.kabar-hasil__judul, .kabar-pesan, .jarak__pesan, .kabar-daftar, .kabar-level, .kabar-banding, .kabar-ringkasan, .kabar-contoh, .kabar-terdekat__aksi')]
+            .filter((e) => e.getBoundingClientRect().height > 0);
+          let bawah = null;
+          const jarak = blok.map((e) => { const a = e.getBoundingClientRect(); const g = bawah === null ? null : Math.round(a.top - bawah); bawah = Math.max(a.bottom, bawah || 0); return [e.className.split(' ')[0], parseFloat(getComputedStyle(e).fontSize), g]; });
+          const judul = gulir.querySelector('.kabar-hasil__judul').getBoundingClientRect(), hapus = gulir.querySelector('.kabar-hapus').getBoundingClientRect(), p = gulir.getBoundingClientRect();
+          return { jarak, judulDariAtas: Math.round(judul.top - p.top), tengah: Math.round((judul.top + judul.bottom - hapus.top - hapus.bottom) / 2 * 10) / 10, hapus: Math.round(hapus.height), h: Math.round(p.height), scrollH: gulir.scrollHeight };
+        })(),
+        alamat: location.pathname,
+        lebarDokumen: document.documentElement.scrollWidth, tinggiDokumen: document.documentElement.scrollHeight, tinggiJendela: innerHeight,
+        sheetMenimpaStrip: (() => { const a = sheet.getBoundingClientRect(), b = q('.strip').getBoundingClientRect(); return a.bottom > b.top; })(),
+        sheetMenimpaPesan: (() => { const m = q('#info-baris'); if (!m || m.hidden) return false; const a = sheet.getBoundingClientRect(), b = m.getBoundingClientRect(); return a.bottom > b.top && a.top < b.bottom; })(),
+        tertutupSheet: ['.plakat', '#cari-hp-buka'].map((s) => { const b = q(s).getBoundingClientRect(); return sheet.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)); }),
+        sheetMenimpaPlakat: (() => { const a = sheet.getBoundingClientRect(), b = q('.plakat').getBoundingClientRect(); return a.top < b.bottom; })(),
+      };
+    })()`));
+  } else if (aksi === "pijak" || aksi === "pijak-kata-siapa") {
+    // R12 A: letak judul dan subteks tombol Pijak (bar fitur, atau pil di kapsul Kata Siapa).
+    if (aksi === "pijak-kata-siapa") {
+      if (!(await klik('.bar-fitur__segmen[data-fitur="kata-siapa"]'))) return "segmen Kata Siapa tidak ada, aksi dilewati";
+      await tidur(900);
+    }
+    return "PIJAK " + JSON.stringify(await evalJs(`(() => {
+      const b = document.querySelector(${JSON.stringify(aksi === "pijak" ? '.bar-fitur__segmen[data-fitur="pijak"]' : ".kabar-pil--pijak")});
+      const k = b.getBoundingClientRect();
+      const teks = [...b.children].map((e) => { const r = e.getBoundingClientRect(), g = getComputedStyle(e); return { atas: r.top - k.top, bawah: k.bottom - r.bottom, t: r.height, ukuran: g.fontSize, baris: g.lineHeight, bobot: g.fontWeight }; });
+      return { tombol: [k.width, k.height], radius: getComputedStyle(b).borderTopLeftRadius, teks, jarakBaris: teks[1].atas - (teks[0].atas + teks[0].t), luber: b.scrollWidth > b.clientWidth };
+    })()`));
   } else if (aksi === "sheet-detail") {
     await klik("#cari-hp-buka");
     await tidur(500);
@@ -386,11 +523,16 @@ async function ukurSatu(chrome, port, vp, aksi, inset) {
   try {
     await kirim("Page.enable");
     // panel-pc: mouse (hover dan pointer halus), bukan emulasi ponsel. panel-tablet: sentuh (pointer kasar).
-    const pakaiMouse = aksi === "panel-pc" || aksi === "legenda-pc" || aksi === "legenda-pc-panel";
+    const pakaiMouse = aksi === "kata-siapa-awal-pc" || aksi === "kata-siapa-pc" || aksi === "kata-siapa-terdekat-pc" || aksi === "panel-pc" || aksi === "legenda-pc" || aksi === "legenda-pc-panel";
     await kirim("Emulation.setDeviceMetricsOverride", { width: vp.w, height: vp.h, deviceScaleFactor: 1, mobile: !pakaiMouse });
     if (aksi === "panel-tablet") await kirim("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
     if (inset.atas || inset.kanan || inset.bawah || inset.kiri) {
       await kirim("Emulation.setSafeAreaInsetsOverride", { insets: { top: inset.atas, right: inset.kanan, bottom: inset.bawah, left: inset.kiri } });
+    }
+    // Aksi kata-siapa-terdekat(-pc): titik manual PALSU (Jawa Tengah) ditaruh di localStorage sebelum halaman dimuat,
+    // jadi app.js memulihkannya lewat jalur titik manual yang ada. Tidak ada GPS dan tidak ada permintaan lokasi.
+    if (/^kata-siapa-terdekat/.test(aksi)) {
+      await kirim("Page.addScriptToEvaluateOnNewDocument", { source: "try { localStorage.setItem('loka-titik-manual', JSON.stringify({ v: 1, lat: -7.5, lon: 110.4 })); } catch (e) {}" });
     }
     // Aksi halaman-404: buka jalur yang tidak ada, jadi yang diukur halaman 404 statis (tanpa peta).
     const ke404 = aksi === "halaman-404";

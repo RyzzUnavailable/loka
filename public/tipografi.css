@@ -166,3 +166,16 @@
   .t-judul { font-size: 1.75rem; line-height: 2rem; }
   .t-subjudul { font-size: 1.25rem; line-height: 1.5rem; }
 }
+
+/* R12: judul tombol 16/20 tebal, subteks "Segera" 12/16 biasa di semua lebar (rasio 1,33), tanpa jarak antar baris. */
+.bar-fitur__segmen .t-label,
+.kabar-pil .t-label {
+  font-size: 1rem;
+  line-height: 1.25rem;
+}
+
+.bar-fitur__segmen .t-catatan,
+.kabar-pil .t-catatan {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}

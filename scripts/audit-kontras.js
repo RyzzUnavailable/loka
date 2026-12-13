@@ -91,8 +91,17 @@ function rasio(a, b) {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
+// Warna tembus pandang "rgb(r g b / a)" di atas dasar heksa: hasil campurannya dalam heksa.
+function campur(atas, dasar) {
+  const m = /^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/.exec(atas);
+  const h = /^#([0-9a-f]{6})$/i.exec(dasar);
+  if (!m || !h) throw new Error("tidak bisa dicampur: " + atas + " di " + dasar);
+  const a = Number(m[4]);
+  return "#" + [0, 1, 2].map((i) => Math.round(a * Number(m[i + 1]) + (1 - a) * parseInt(h[1].slice(i * 2, i * 2 + 2), 16)).toString(16).padStart(2, "0")).join("");
+}
+
 // ---- Pasangan yang dipakai komponen ----
-// [nama, token teks, token latar, ambang]. Ambang 4.5 teks biasa, 3 teks besar dan elemen UI.
+// [nama, token teks, token latar, ambang, token dasar bila latarnya tembus pandang]. Ambang 4.5 teks biasa, 3 teks besar dan elemen UI.
 const TEKS = 4.5;
 const UI = 3;
 const PASANGAN = [
@@ -107,6 +116,8 @@ const PASANGAN = [
   ["Bar fitur tidak aktif", "--warna-teks-terbalik", "--warna-permukaan-gelap", TEKS],
   ["Bar fitur Segera (redup)", "--warna-teks-terbalik-redup", "--warna-permukaan-gelap", TEKS],
   ["Bar fitur aktif", "--warna-teks-utama", "--warna-permukaan-dasar", TEKS],
+  ["Kata Siapa pil", "--warna-teks-terbalik", "--warna-permukaan-gelap-tekan", TEKS],
+  ["Kata Siapa pil Segera (redup)", "--warna-teks-terbalik-redup", "--warna-permukaan-gelap-tekan", TEKS],
   ["Pita data usang", "--warna-teks-terbalik", "--warna-zaitun-800", TEKS],
   ["Pesan galat (merah)", "--galat", "--permukaan", TEKS],
   ["Tautan sumber di strip", "--warna-teks-utama", "--warna-permukaan-dasar", TEKS],
@@ -119,9 +130,11 @@ const PASANGAN = [
   ["Level 2 (teks di level)", "--warna-teks-di-level-2", "--warna-level-2-latar", TEKS],
   ["Level 3 (teks di level)", "--warna-teks-di-level-3", "--warna-level-3-latar", TEKS],
   ["Level 4 (teks di level)", "--warna-teks-di-level-4", "--warna-level-4-latar", TEKS],
-  ["Teks bahaya di permukaan menu", "--warna-bahaya", "--warna-permukaan-dasar", TEKS],
-  ["Teks bahaya di zaitun-100 (hover)", "--warna-bahaya", "--warna-permukaan-latar", TEKS],
-  ["Teks tombol bahaya", "--warna-teks-di-bahaya", "--warna-bahaya", TEKS],
+  ["Logo kampus (mask) di menu", "--warna-zaitun-700", "--warna-permukaan-dasar", TEKS],
+  ["Teks dan ikon hapus di krem", "--warna-hapus", "--warna-permukaan-dasar", TEKS],
+  ["Teks hapus di zaitun-100 (hover)", "--warna-hapus", "--warna-permukaan-latar", TEKS],
+  ["Hapus data saya saat hover/tekan", "--warna-hapus", "--warna-hapus-tekan", TEKS, "--warna-permukaan-dasar"],
+  ["Teks tombol hapus", "--warna-teks-di-hapus", "--warna-hapus", TEKS],
   ["Cincin fokus di permukaan", "--warna-fokus-cincin", "--warna-permukaan-dasar", UI],
   ["Cincin fokus di zaitun-100", "--warna-fokus-cincin", "--warna-permukaan-latar", UI],
   ["Cincin fokus terbalik di bar", "--warna-fokus-cincin-terbalik", "--warna-permukaan-gelap", UI],
@@ -129,9 +142,10 @@ const PASANGAN = [
 ];
 
 function hitung(token = muatToken()) {
-  return PASANGAN.map(([nama, teks, latar, ambang]) => {
+  return PASANGAN.map(([nama, teks, latar, ambang, dasar]) => {
     const t = selesaikan("var(" + teks + ")", token);
-    const l = selesaikan("var(" + latar + ")", token);
+    let l = selesaikan("var(" + latar + ")", token);
+    if (dasar) l = campur(l, selesaikan("var(" + dasar + ")", token));
     const r = rasio(t, l);
     return { nama, teks, latar, ambang, rasio: r, lolos: r >= ambang };
   });

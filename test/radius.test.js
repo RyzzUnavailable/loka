@@ -83,8 +83,8 @@ test("token --radius-wadah bernilai 16 dan dipakai semua wadah melayang", () => 
     }
     assert.ok(ada, "border-radius tidak ditemukan: " + nama);
   }
-  // Radius 24 tinggal satu: segmen kapsul bar fitur (di dalam bar 32 dengan padding 8). Bar kapsul tidak ikut keluarga.
-  assert.equal((css.match(/var\(--radius-24\)/g) || []).length, 1);
+  // Radius 24 hanya di dalam keluarga kapsul (wadah 32, padding 8): segmen bar fitur dan isi wadah Kata Siapa.
+  for (const m of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{[^{}]*var\(--radius-24\)[^{}]*\}/g)) assert.match(m[1], /\.bar-fitur__segmen|\.kabar-/);
   assert.match(blok(".bar-fitur__segmen").join(""), /var\(--radius-24\)/);
 });
 
