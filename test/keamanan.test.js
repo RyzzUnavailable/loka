@@ -122,7 +122,7 @@ test("HSTS hanya saat permintaan aman (lewat proxy tepercaya)", async (t) => {
   // Dengan TRUST_PROXY=1 dan X-Forwarded-Proto: https, HSTS muncul.
   const b = await mulai(t, { env: { TRUST_PROXY: "1" } });
   const aman = await mentah(b.port, "GET", "/api/health", { "X-Forwarded-Proto": "https" });
-  assert.equal(aman.headers["strict-transport-security"], "max-age=15552000; includeSubDomains");
+  assert.equal(aman.headers["strict-transport-security"], "max-age=15552000");
   const http1 = await mentah(b.port, "GET", "/api/health", { "X-Forwarded-Proto": "http" });
   assert.equal(http1.headers["strict-transport-security"], undefined);
 

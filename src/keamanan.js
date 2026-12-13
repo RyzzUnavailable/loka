@@ -56,9 +56,11 @@ function buatHeader(env = process.env) {
       "Cross-Origin-Opener-Policy": "same-origin",
       "Permissions-Policy": "geolocation=(self), camera=(), microphone=(), payment=(), usb=()",
     });
-    // HSTS hanya lewat koneksi aman, supaya localhost (http) tidak terganggu.
+    // HSTS 6 bulan, tanpa includeSubDomains dan tanpa preload. Hanya lewat koneksi aman, supaya
+    // localhost (http) tidak terganggu. req.secure benar di balik proxy HTTPS hanya kalau
+    // TRUST_PROXY diisi (x-forwarded-proto dipercaya).
     if (req.secure) {
-      res.set("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
+      res.set("Strict-Transport-Security", "max-age=15552000");
     }
     next();
   };

@@ -21,6 +21,15 @@ test(".dockerignore memuat rahasia dan folder yang tidak boleh masuk", () => {
   assert.ok(barisIgnore.includes("!.env.example"));
 });
 
+test(".dockerignore juga membuang .claude, test, docs, dan token login", () => {
+  for (const wajib of [".claude/", "test/", "docs/", "scripts/"]) {
+    assert.ok(barisIgnore.includes(wajib), `kurang: ${wajib}`);
+  }
+  // Dockerfile hanya menyalin server.js, src/, public/ (tidak ada data/ atau token).
+  const salin = barisDocker.filter((b) => /^COPY\s/i.test(b));
+  for (const b of salin) assert.doesNotMatch(b, /data|\.env|token|\.git|docs|test/i, b);
+});
+
 test("Dockerfile tidak menyalin seluruh folder", () => {
   assert.doesNotMatch(dockerfile, /COPY\s+\.\s/);
   assert.doesNotMatch(dockerfile, /ADD\s+\.\s/);
