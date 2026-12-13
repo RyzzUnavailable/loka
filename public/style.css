@@ -500,10 +500,133 @@ body {
   color: var(--warna-zaitun-600);
 }
 
-/* Pemisah: tinggi 16, garis 1px zaitun-200 di tengah. */
-.menu-utilitas-pemisah {
-  height: var(--jarak-16);
-  background: linear-gradient(var(--warna-zaitun-200), var(--warna-zaitun-200)) center / 100% 1px no-repeat;
+/* Pemisah antar kelompok (R14): garis 1px, jarak 16 di atas dan bawah. */
+.menu-utilitas-pemisah,
+.jendela-pemisah {
+  flex: none;
+  height: 1px;
+  margin: var(--jarak-16) 0;
+  border: 0;
+  background: var(--warna-garis-halus);
+}
+
+.jendela-pemisah {
+  width: 100%;
+  margin: var(--jarak-8) 0;
+}
+
+/* Kaki menu (R14): tautan GitHub dan logo kampus sebaris, keterangan pembuat di bawahnya. */
+.menu-kaki {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jarak-8);
+  padding: 0 var(--jarak-16) var(--jarak-8);
+}
+
+.menu-kaki__baris {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jarak-16);
+  min-height: var(--jarak-48);
+}
+
+.menu-kaki__tautan {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--jarak-48);
+  color: var(--warna-teks-utama);
+  text-decoration: underline;
+}
+
+.menu-kaki__tautan:focus-visible,
+.kontak-tautan:focus-visible {
+  outline: 2px solid var(--warna-fokus-cincin);
+  outline-offset: -2px;
+}
+
+.menu-kaki__logo {
+  flex: none;
+  width: auto;
+  height: var(--jarak-40);
+  padding: 0 var(--jarak-8);
+  /* Logo kampus berwarna putih, jadi diberi alas gelap. Berkasnya tidak diubah. */
+  background: var(--warna-permukaan-gelap);
+  border-radius: var(--radius-8);
+  box-sizing: content-box;
+}
+
+.menu-kaki__logo[hidden] {
+  display: none;
+}
+
+.menu-kaki__teks {
+  margin: 0;
+  color: var(--warna-teks-redup);
+}
+
+/* Layar pendek (HP): menu dua kolom supaya muat tanpa digulir. Ikon disembunyikan, item tetap 48. */
+@media (max-height: 719.98px) and (max-width: 767.98px) {
+  .menu-utilitas-daftar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--jarak-8);
+  }
+
+  .menu-utilitas-pemisah,
+  .menu-utilitas-daftar li:has([data-item="tentang"]) {
+    grid-column: 1 / -1;
+  }
+
+  .menu-utilitas-item {
+    gap: 0;
+    height: 100%;
+    padding: 0 var(--jarak-8);
+  }
+
+  .menu-utilitas-ikon {
+    display: none;
+  }
+
+  .menu-kaki {
+    padding: 0 var(--jarak-8);
+  }
+}
+
+/* Kontak Darurat: tiap nomor satu tautan tel: setinggi 48. */
+.kontak-daftar {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kontak-tautan {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--jarak-16);
+  min-height: var(--jarak-48);
+  color: var(--warna-teks-utama);
+  border-top: 1px solid var(--warna-garis-halus);
+  text-decoration: none;
+}
+
+.kontak-tautan__nomor {
+  min-width: var(--jarak-40);
+  text-decoration: underline;
+}
+
+.tombol-hapus-data {
+  flex: none;
+  color: var(--warna-hapus);
+}
+
+.tentang-hukum {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--jarak-8);
 }
 
 /* Hemat (19.3): bayangan diganti garis kuat + bayangan tipis, popover hanya memudar 120ms. */

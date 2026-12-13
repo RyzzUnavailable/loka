@@ -28,7 +28,7 @@ function siapkan(opsi = {}) {
 }
 
 test("B: setiap item membuka jendelanya; di HP menu menutup, di PC menu tetap terbuka dan item ditandai", () => {
-  for (const [id, judul] of [["cara-pakai", "Cara pakai"], ["pengaturan", "Pengaturan"], ["tentang", "Tentang LOKA"], ["lisensi", "Sumber data dan lisensi"]]) {
+  for (const [id, judul] of [["cara-pakai", "Cara Pakai"], ["kontak", "Kontak Darurat"], ["syarat", "Syarat dan Ketentuan"], ["privasi", "Privasi dan Penyimpanan"], ["pengaturan", "Pengaturan"], ["tentang", "Tentang LOKA"], ["lisensi", "Sumber data dan lisensi"]]) {
     const hp = siapkan();
     hp.tombol.picu("click");
     hp.item(id).picu("click");
@@ -153,7 +153,7 @@ test("B3: Tentang LOKA: nama, tim, hackathon, versi dari server, sumber, penafia
   await new Promise((r) => setImmediate(r));
   assert.equal(versi.textContent, "Versi 9.8.7");
   assert.equal(versi.hidden, false);
-  const tautan = isi.fokusan[isi.fokusan.length - 1];
+  const tautan = isi.fokusan[isi.fokusan.length - 3]; // dua tombol terakhir: Syarat dan Privasi
   assert.equal(tautan.textContent, "Sumber data dan lisensi");
   tautan.picu("click");
   assert.equal(lisensiDibuka, 1);

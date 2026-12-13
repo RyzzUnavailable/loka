@@ -64,17 +64,16 @@ test("A3: aksi hapus memakai merah Level IV dan lolos kontras 4,5:1 di menu, hov
   assert.doesNotMatch(css, /--warna-bahaya/);
 });
 
-test("A3: 'Hapus data saya' paling bawah, setelah pemisah, gaya bahaya, ikon tempat sampah", () => {
-  const daftar = Menu.ITEM_UTILITAS;
-  const terakhir = daftar[daftar.length - 1];
-  assert.equal(terakhir.id, "hapus-data");
-  assert.equal(terakhir.bahaya, true);
-  assert.equal(terakhir.ikon, "hapus");
-  assert.equal(daftar[daftar.length - 2].pemisah, true);
+test("A3: 'Hapus data saya' ada di Pengaturan dan Privasi, warna hapus", () => {
+  assert.ok(!Menu.ITEM_UTILITAS.some((i) => i.id === "hapus-data"));
   const dokumen = buatDokumenPalsu();
-  const { tombol } = Menu.buatDaftarUtilitas(dokumen, daftar, () => {});
-  assert.ok(tombol[tombol.length - 1].className.includes("menu-utilitas-item--bahaya"));
-  assert.equal(tombol.filter((b) => b.className.includes("--bahaya")).length, 1);
+  for (const isi of [Menu.buatIsiPengaturan(dokumen, () => {}, { hapus() {} }), Menu.buatIsiTeks(dokumen, "privasi-judul", Menu.PRIVASI, () => {}, { hapus() {} })]) {
+    const b = isi.akar.cariKelas("tombol-hapus-data");
+    assert.equal(b.length, 1);
+    assert.equal(b[0].textContent, "Hapus data saya");
+    assert.ok(isi.fokusan.includes(b[0]));
+  }
+  assert.match(aturan(".tombol-hapus-data"), /color:\s*var\(--warna-hapus\)/);
 });
 
 function siapkanDialog() {
@@ -91,18 +90,24 @@ function siapkanDialog() {
   const catatan = { hapus: 0 };
   ElemenPalsu.fokus = null;
   const kendali = Menu.pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, dialogHapus, scrimDialog, saatHapusData: () => catatan.hapus++ });
-  const itemHapus = () => menu.cariKelas("menu-utilitas-item").find((b) => b.atribut["data-item"] === "hapus-data");
-  return { dokumen, tombol, menu, dialogHapus, scrimDialog, catatan, kendali, itemHapus };
+  // Buka jendela Pengaturan lewat menu kalau belum terbuka, lalu kembalikan tombol hapus di dalamnya.
+  const itemHapus = () => {
+    if (sheet.hidden) {
+      if (menu.hidden) tombol.picu("click");
+      menu.cariKelas("menu-utilitas-item").find((b) => b.atribut["data-item"] === "pengaturan").picu("click");
+    }
+    return sheet.cariKelas("tombol-hapus-data")[0];
+  };
+  return { sheet, dokumen, tombol, menu, dialogHapus, scrimDialog, catatan, kendali, itemHapus };
 }
 
 test("A4: memilih Hapus data saya membuka dialog, fokus awal Batal, belum ada yang dihapus", () => {
-  const { tombol, menu, dialogHapus, scrimDialog, catatan, itemHapus } = siapkanDialog();
-  tombol.picu("click");
+  const { sheet, dialogHapus, scrimDialog, catatan, itemHapus } = siapkanDialog();
   itemHapus().picu("click");
   assert.equal(dialogHapus.hidden, false);
   assert.equal(scrimDialog.hidden, false);
   assert.equal(catatan.hapus, 0, "belum dihapus sebelum konfirmasi");
-  assert.equal(menu.hidden, false, "menu tetap terbuka di belakang dialog");
+  assert.equal(sheet.hidden, false, "jendela tetap terbuka di belakang dialog");
   const [batal, hapus] = dialogHapus.cariTag("button");
   assert.equal(batal.textContent, "Batal");
   assert.equal(hapus.textContent, "Hapus");
@@ -116,10 +121,7 @@ test("A4: memilih Hapus data saya membuka dialog, fokus awal Batal, belum ada ya
 test("A4: Esc, klik di luar, dan Batal membatalkan; fokus kembali ke item menu; trap fokus berputar", () => {
   const { dokumen, tombol, dialogHapus, scrimDialog, catatan, itemHapus } = siapkanDialog();
   const buka = () => {
-    if (dialogHapus.hidden) {
-      if (!tombol.atribut["aria-expanded"] || tombol.atribut["aria-expanded"] === "false") tombol.picu("click");
-      itemHapus().picu("click");
-    }
+    if (dialogHapus.hidden) itemHapus().picu("click");
   };
   buka();
   dokumen.picu("keydown", { key: "Escape" });
@@ -146,14 +148,14 @@ test("A4: Esc, klik di luar, dan Batal membatalkan; fokus kembali ke item menu; 
 });
 
 test("A4: Hapus menjalankan penghapusan sekali, menutup dialog dan menu, fokus ke hamburger", () => {
-  const { tombol, menu, dialogHapus, scrimDialog, catatan, itemHapus } = siapkanDialog();
-  tombol.picu("click");
+  const { sheet, tombol, menu, dialogHapus, scrimDialog, catatan, itemHapus } = siapkanDialog();
   itemHapus().picu("click");
   dialogHapus.cariTag("button")[1].picu("click");
   assert.equal(catatan.hapus, 1);
   assert.equal(dialogHapus.hidden, true);
   assert.equal(scrimDialog.hidden, true);
   assert.equal(menu.hidden, true);
+  assert.equal(sheet.hidden, true);
   assert.equal(ElemenPalsu.fokus, tombol);
 });
 

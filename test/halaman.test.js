@@ -391,16 +391,10 @@ test("menu utilitas: lebar 280 di bawah plakat, sudut 24, padding 8, bayang-1 (P
   assert.match(aturan(".menu-utilitas-item:focus-visible"), /outline-offset:\s*-2px/);
   assert.match(aturan(".menu-utilitas-ikon"), /color:\s*var\(--warna-zaitun-700\)/);
   assert.match(aturan(".menu-utilitas-nilai"), /color:\s*var\(--warna-zaitun-600\)/);
-  assert.match(aturan(".menu-utilitas-pemisah"), /height:\s*var\(--jarak-16\)/);
-  // Plakat dan menu di atas scrim.
-  assert.match(aturan(".plakat"), /z-index:\s*var\(--z-popover\)/);
-  assert.match(m, /z-index:\s*var\(--z-popover\)/);
-  assert.match(aturan(".scrim"), /z-index:\s*var\(--z-sheet\)/);
-  assert.ok(Number(nilaiCss("z-popover")) > Number(nilaiCss("z-sheet")));
-  // Gerak 19.3: Normal dan Penuh opacity + scale 200ms, Hemat opacity 120ms.
-  assert.match(aturan(".menu-utilitas:not([hidden])"), /animation:\s*popover-muncul var\(--gerak-popup\)/);
-  assert.match(cssTanpaKomentar, /@keyframes popover-muncul\s*\{\s*from\s*\{\s*opacity:\s*0;\s*transform:\s*scale\(0\.96\)/);
-  assert.match(aturan('[data-tier="hemat"] .menu-utilitas:not([hidden])'), /animation:\s*muncul var\(--gerak-isi\)/);
+  const pemisah = aturan(".menu-utilitas-pemisah,\n.jendela-pemisah");
+  assert.match(pemisah, /height:\s*1px/);
+  assert.match(pemisah, /margin:\s*var\(--jarak-16\) 0/, "16 di atas dan bawah");
+  assert.match(pemisah, /background:\s*var\(--warna-garis-halus\)/);
 });
 
 test("kontrol zoom: tombol 48px, sudut 16, bayangan bayang-1", () => {

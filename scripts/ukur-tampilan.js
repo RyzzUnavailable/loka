@@ -317,7 +317,7 @@ async function ukurJendelaMenu(evalJs, tidur) {
   const klikTeks = (teks) => evalJs("(() => { const e = [...document.querySelectorAll('#menu-utilitas button')].find((b) => b.textContent.trim().startsWith(" + JSON.stringify(teks) + ")); if (!e) return false; e.click(); return true; })()");
   const tutup = () => evalJs("(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); })()");
   const hasil = [];
-  for (const teks of ["Pengaturan", "Tentang", "Hapus data"]) {
+  for (const teks of ["Kontak Darurat", "Pengaturan", "Tentang", "Privasi"]) {
     await evalJs("(() => { const t = document.getElementById('tombol-menu'); if (t.getAttribute('aria-expanded') !== 'true') t.click(); })()");
     await tidur(500);
     if (!(await klikTeks(teks))) { hasil.push({ jendela: teks, galat: "item menu tidak ketemu" }); continue; }
