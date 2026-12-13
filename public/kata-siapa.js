@@ -41,8 +41,15 @@
     judulGunung: "Data resmi gunung",
     judulTertinggi: "Gunung level tertinggi",
     judulLevel: "Gunung",
+    judulElevasi: "Gunung api dengan elevasi tertinggi (mdpl)",
+    judulProvinsi: "Gunung di",
+    judulRingkasan: "Jumlah gunung per level",
+    elevasi: "Elevasi",
+    lainnyaAwal: "dan",
+    lainnyaAkhir: "gunung lainnya, ketik nama gunungnya",
+    satuanGunung: "gunung",
     judulBantuan: "Yang bisa ditanyakan",
-    bantuan: "Coba: \"gunung api terdekat\", \"level Siaga\", \"Merapi\", atau tempel kabar yang menyebut nama gunung.",
+    bantuan: "Coba: \"gunung api terdekat\", \"level Siaga\", \"gunung api tertinggi\", \"gunung di Jawa Timur\", \"Merapi\", atau tempel kabar yang menyebut nama gunung.",
     mintaKabar: "Tempel atau ketik kabar yang menyebut nama gunung, lalu kirim.",
     levelKosong: "Tidak ada gunung dengan level ini di data.",
     sumber: "Sumber: MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi PVMBG.",
@@ -59,7 +66,7 @@
   });
 
   // Teks tombol saran. Mengetuk saran mengisi kolom lalu menjalankannya.
-  const SARAN = Object.freeze(["Gunung api terdekat", "Gunung level tertinggi", "Gunung level Siaga", "Cek kabar gunung"]);
+  const SARAN = Object.freeze(["Gunung api terdekat", "Gunung level Siaga", "Gunung api tertinggi", "Gunung di Jawa Timur", "Cek kabar gunung"]);
   // Selisih lebih kecil dari ini bukan keyboard virtual (misalnya bilah alamat browser).
   const BATAS_KEYBOARD = 80;
 
@@ -96,6 +103,17 @@
     return durasi ? { durasi, kurva: gaya.getPropertyValue("--kurva-keluar").trim() || "ease" } : null;
   }
 
+  const BATAS_KARTU_PROVINSI = 6;
+
+  // Jumlah gunung per level apa adanya, level IV dulu. Level di luar 1 sampai 4 tidak dihitung.
+  const hitungLevel = (daftar) => [4, 3, 2, 1].map((level) => ({ level, jumlah: daftar.filter((g) => g.level === level).length }));
+
+  // Gunung satu provinsi: level tertinggi dulu lalu nama, maksimal enam kartu, sisanya hanya dihitung.
+  function potongProvinsi(gunung) {
+    const urut = Kabar.gunungTertinggi(gunung, gunung.length);
+    return { gunung: urut.slice(0, BATAS_KARTU_PROVINSI), lainnya: Math.max(0, urut.length - BATAS_KARTU_PROVINSI) };
+  }
+
   const adaNama = (g) => g && typeof g === "object" && typeof g.nama === "string";
 
   // Susun hasil dari teks dan daftar gunung (data MAGMA yang sudah dimuat). Murni: tanpa DOM, tanpa jaringan.
@@ -116,6 +134,12 @@
       const takTepat = p.gunung.filter((h) => h.kecocokan !== "tepat");
       if (takTepat.length === 1) hasil.konfirmasi = Kabar.teksMirip(takTepat[0].gunung.nama);
       else if (takTepat.length > 1) hasil.konfirmasi = TEKS_KABAR.miripBanyak;
+    } else if (p.jenis === "provinsi") {
+      Object.assign(hasil, potongProvinsi(p.gunung), { provinsi: p.provinsi });
+    } else if (p.jenis === "elevasi") {
+      hasil.gunung = Perintah.elevasiTertinggi(bersih);
+    } else if (p.jenis === "ringkasan") {
+      hasil.ringkasan = hitungLevel(bersih);
     } else if (p.jenis === "level") {
       const urut = Kabar.gunungTertinggi(bersih, bersih.length);
       const level = p.level === null ? (urut[0] ? urut[0].level : null) : p.level;
@@ -462,7 +486,24 @@
         hasilWadah.appendChild(daftar);
         return;
       }
-      if (hasil.gunung.length) hasilWadah.appendChild(catat("kabar-pesan kabar-pesan--catatan", hasil.catatan));
+      if (hasil.jenis === "ringkasan") {
+        const data = konteks.waktuWib ? "Data " + konteks.waktuWib + ". " : "Waktu data tidak diketahui. ";
+        hasilWadah.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", data + TEKS.sumber));
+        if (pita) hasilWadah.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--lama t-kecil", pita));
+        const dl = el(dokumen, "dl", "baris-data kabar-ringkasan");
+        for (const r of hasil.ringkasan) {
+          const baris = el(dokumen, "div", "baris-data__baris");
+          baris.appendChild(el(dokumen, "dt", "baris-data__label t-kecil", Gunung.labelLevel(r.level)));
+          baris.appendChild(el(dokumen, "dd", "baris-data__nilai t-isi-tebal", r.jumlah + " " + TEKS.satuanGunung));
+          dl.appendChild(baris);
+        }
+        hasilWadah.appendChild(dl);
+        return;
+      }
+      // Daftar elevasi dan provinsi bukan jawaban atas kabar, jadi tanpa kalimat "LOKA tidak menilai".
+      const dariDaftar = hasil.jenis === "elevasi" || hasil.jenis === "provinsi";
+      if (hasil.gunung.length && !dariDaftar) hasilWadah.appendChild(catat("kabar-pesan kabar-pesan--catatan", hasil.catatan));
+      if (dariDaftar) hasilWadah.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", TEKS.sumber));
       if (hasil.prakiraan) hasilWadah.appendChild(catat("kabar-pesan", hasil.prakiraan));
       if (hasil.konfirmasi) hasilWadah.appendChild(catat("kabar-pesan", hasil.konfirmasi));
       if (hasil.kalimat) hasilWadah.appendChild(catat("kabar-pesan", hasil.kalimat));
@@ -476,14 +517,19 @@
       daftar.setAttribute("aria-label", TEKS.kartu);
       for (const g of hasil.gunung) {
         const kartu = buatKartu(dokumen, g, konteks, opsi.lihatDiPeta, kmKe(g));
+        if (hasil.jenis === "elevasi") kartu.li.insertBefore(el(dokumen, "p", "kabar-kartu__elevasi t-isi-tebal", TEKS.elevasi + " " + Gunung.teksElevasi(g.elevasi)), kartu.li.children[2]);
         daftar.appendChild(kartu.li);
       }
       hasilWadah.appendChild(daftar);
+      if (hasil.lainnya) hasilWadah.appendChild(catat("kabar-pesan", TEKS.lainnyaAwal + " " + hasil.lainnya + " " + TEKS.lainnyaAkhir));
     }
 
     function judulHasil(hasil) {
       if (hasil.status !== "hasil" || hasil.jenis === "tak-dikenal") return TEKS.judulBantuan;
       if (hasil.jenis === "level") return hasil.level === null || hasil.tertinggi ? TEKS.judulTertinggi : TEKS.judulLevel + " " + Gunung.labelLevel(hasil.level);
+      if (hasil.jenis === "elevasi") return TEKS.judulElevasi;
+      if (hasil.jenis === "provinsi") return TEKS.judulProvinsi + " " + hasil.provinsi;
+      if (hasil.jenis === "ringkasan") return TEKS.judulRingkasan;
       return hasil.jenis === "gunung" ? TEKS.judulGunung : TEKS_KABAR.judul;
     }
 
@@ -594,6 +640,10 @@
         kalimat = gunung.length ? null : TEKS.levelKosong;
       }
       terakhir = Object.assign({}, terakhir, { gunung, level, kalimat });
+      // Daftar yang dihitung dari seluruh data dihitung ulang, bukan hanya disegarkan per gunung.
+      const bersih = baru.filter(adaNama);
+      if (terakhir.jenis === "elevasi") terakhir.gunung = Perintah.elevasiTertinggi(bersih);
+      if (terakhir.jenis === "ringkasan") terakhir.ringkasan = hitungLevel(bersih);
       // Hasil dibangun ulang: kalau fokus ada di dalamnya, pindah ke judul supaya tidak hilang.
       gambar(terakhir, hasilWadah.contains(dokumen.activeElement));
     }

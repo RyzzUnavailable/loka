@@ -137,16 +137,14 @@ test("tombol: Kirim tombol-tegas, Hapus isi tombol-sekunder di kepala panel, bar
   assert.equal(hapus.atribut["aria-label"], KataSiapa.TEKS.hapusLabel);
 });
 
-test("saran: empat tombol, mengetuk mengisi kolom lalu menjalankan", () => {
+test("saran: lima tombol, mengetuk mengisi kolom lalu menjalankan", () => {
   const { isi, kolom, saran } = siapkan();
-  assert.deepEqual(saran.map((b) => b.textContent), ["Gunung api terdekat", "Gunung level tertinggi", "Gunung level Siaga", "Cek kabar gunung"]);
+  assert.deepEqual(saran.map((b) => b.textContent), ["Gunung api terdekat", "Gunung level Siaga", "Gunung api tertinggi", "Gunung di Jawa Timur", "Cek kabar gunung"]);
   for (const b of saran) assert.match(b.className, /\btombol-sekunder\b/);
   saran[1].picu("click");
-  assert.equal(kolom.value, "Gunung level tertinggi");
-  assert.equal(isi.akar.cariKelas("kabar-hasil__judul")[0].textContent, "Gunung level tertinggi");
-  const tertinggi = DAFTAR.filter((g) => g.level === 4).length;
-  assert.equal(isi.akar.cariKelas("kabar-level__tombol").length, tertinggi);
-  saran[3].picu("click");
+  assert.equal(kolom.value, "Gunung level Siaga");
+  assert.equal(isi.akar.cariKelas("kabar-level__tombol").length, DAFTAR.filter((g) => g.level === 3).length);
+  saran[4].picu("click");
   assert.ok(isi.akar.cariTag("p").some((p) => p.textContent === KataSiapa.TEKS.mintaKabar));
   assert.equal(isi.akar.cariKelas("kabar-level__tombol").length, 0);
 });
@@ -567,4 +565,21 @@ test("R8 A2: jawaban gunung menggantikan jawaban terdekat, garisnya dibuang dan 
   p.atur({ jenis: "gunung", posisi: null, gunung: [g] });
   assert.equal(bersih, 1, "lapisan lama dibersihkan sebelum jawaban baru");
   assert.equal(gambar.at(-1).ruas.length, 0);
+});
+
+test("R8 B: elevasi, provinsi, dan ringkasan tampil dengan data apa adanya", () => {
+  const daftar = Array.from({ length: 9 }, (_, i) => Object.assign({}, DAFTAR[0], { kode: "J" + i, nama: "Contoh " + i, provinsi: "Jawa Timur", elevasi: 1000 + i, level: (i % 3) + 1 }));
+  const { isi, kolom, cek } = siapkan(daftar);
+  const jalankan = (t) => { kolom.value = t; cek.picu("click"); };
+  const judul = () => isi.akar.cariKelas("kabar-hasil__judul")[0].textContent;
+  jalankan("gunung api tertinggi");
+  assert.equal(judul(), "Gunung api dengan elevasi tertinggi (mdpl)");
+  assert.deepEqual(isi.akar.cariKelas("kabar-kartu__elevasi").map((p) => p.textContent), ["Elevasi 1.008 mdpl", "Elevasi 1.007 mdpl", "Elevasi 1.006 mdpl"]);
+  jalankan("gunung di jawa timur");
+  assert.equal(judul(), "Gunung di Jawa Timur");
+  assert.equal(isi.akar.cariKelas("kabar-kartu").length, 6);
+  assert.ok(isi.akar.cariTag("p").some((p) => p.textContent === "dan 3 gunung lainnya, ketik nama gunungnya"));
+  jalankan("ringkasan level");
+  assert.equal(judul(), "Jumlah gunung per level");
+  assert.deepEqual(isi.akar.cariTag("dd").map((e) => e.textContent), ["0 gunung", "3 gunung", "3 gunung", "3 gunung"]);
 });

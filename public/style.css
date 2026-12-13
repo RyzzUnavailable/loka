@@ -4410,6 +4410,10 @@ body:not(.gunung-terbuka) .area-peta .bar-fitur {
   color: var(--warna-teks-redup);
 }
 
+.kabar-kartu__elevasi {
+  margin: var(--jarak-8) 0 0;
+}
+
 .kabar-kartu__peta {
   margin-top: var(--jarak-16);
 }

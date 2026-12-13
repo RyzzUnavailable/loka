@@ -17,13 +17,62 @@
   const TERTINGGI = "tertinggi";
   const PENGISI_KABAR = new Set(["cek", "kabar", "gunung", "api"]);
 
+  // Jumlah gunung pada jawaban "gunung api tertinggi" (elevasi).
+  const JUMLAH_ELEVASI = 3;
+  // Kata yang boleh ada sebelum "di" pada perintah "gunung di <provinsi>". Selain ini dianggap kalimat lain.
+  const PENGISI_PROVINSI = new Set(["cek", "daftar", "lihat", "apa", "saja", "yang", "ada", "gunung", "api"]);
+  const KATA_ELEVASI = ["elevasi", "mdpl"];
+  const AWALAN_PROVINSI = /^(provinsi )?(daerah istimewa )?/;
+
+  // Nama provinsi yang dipakai daftar gunung, kunci = bentuk normal. Satu nilai data bisa memuat dua provinsi
+  // ("SUMATERA BARAT, JAMBI" atau "Daerah Istimewa Yogyakarta dan Jawa Tengah"), jadi dipecah dulu.
+  function provinsiGunung(g) {
+    return String((g && g.provinsi) || "")
+      .split(/,|\/|&|\bdan\b/i)
+      .map((s) => ({ kunci: Kabar.normalisasi(s).replace(AWALAN_PROVINSI, ""), tulisan: s.trim() }))
+      .filter((p) => p.kunci);
+  }
+
+  // "gunung di jawa timur": cari provinsi yang paling mirip dengan kata setelah "di". Salah ketik 1 huruf
+  // (nama panjang: 2 huruf) diterima. Mengembalikan { nama, gunung[] } atau null.
+  function cariProvinsi(kata, daftar) {
+    const di = kata.indexOf("di");
+    if (di < 0 || !kata.slice(0, di).every((k) => PENGISI_PROVINSI.has(k))) return null;
+    const dicari = kata.slice(di + 1).join(" ").replace(AWALAN_PROVINSI, "");
+    if (!dicari) return null;
+    const semua = new Map(); // kunci -> tulisan. Ejaan yang tidak huruf besar semua lebih diutamakan.
+    for (const g of daftar) {
+      for (const p of provinsiGunung(g)) {
+        if (!semua.has(p.kunci) || semua.get(p.kunci) === p.tulisan.toUpperCase()) semua.set(p.kunci, p.tulisan);
+      }
+    }
+    let terbaik = null;
+    for (const [kunci, tulisan] of semua) {
+      const batas = kunci.length >= 8 ? 2 : kunci.length >= 4 ? 1 : 0;
+      const jarak = Kabar.jarakEdit(dicari, kunci, batas);
+      if (jarak <= batas && (!terbaik || jarak < terbaik.jarak)) terbaik = { kunci, tulisan, jarak };
+    }
+    if (!terbaik) return null;
+    const nama = terbaik.tulisan === terbaik.tulisan.toUpperCase() ? terbaik.kunci.replace(/\b\w/g, (h) => h.toUpperCase()) : terbaik.tulisan.replace(/^Daerah Istimewa /i, "");
+    return { nama, gunung: daftar.filter((g) => provinsiGunung(g).some((p) => p.kunci === terbaik.kunci)) };
+  }
+
+  // Gunung dengan elevasi terbesar, urut menurun. Yang elevasinya tidak ada di data dilewati.
+  function elevasiTertinggi(daftar) {
+    return (Array.isArray(daftar) ? daftar : [])
+      .filter((g) => Number.isFinite(g.elevasi))
+      .sort((a, b) => b.elevasi - a.elevasi || String(a.nama).localeCompare(String(b.nama), "id"))
+      .slice(0, JUMLAH_ELEVASI);
+  }
+
   const mirip = (kata, sasaran) => Kabar.jarakEdit(kata, sasaran, 1) <= 1;
   const kataTerdekat = (k) => KATA_TERDEKAT.includes(k) || TERDEKAT_MIRIP.some((s) => mirip(k, s));
   const kataTertinggi = (k) => mirip(k, TERTINGGI);
-  const kataPerintah = (k) => kataTerdekat(k) || kataTertinggi(k) || Object.prototype.hasOwnProperty.call(KATA_LEVEL, k);
+  const kataPerintah = (k) => kataTerdekat(k) || kataTertinggi(k) || k === "ringkasan" || KATA_ELEVASI.includes(k) || Object.prototype.hasOwnProperty.call(KATA_LEVEL, k);
 
   // Mengembalikan { jenis, level, gunung[], prakiraan, namaTakDikenal, mintaKabar }.
-  //   jenis   "kosong" | "belum-muat" | "terdekat" | "level" | "gunung" | "kabar" | "tak-dikenal"
+  //   jenis   "elevasi" | "provinsi" (dengan provinsi: nama, gunung[]) | "ringkasan" |
+  //           "kosong" | "belum-muat" | "terdekat" | "level" | "gunung" | "kabar" | "tak-dikenal"
   //   level   1 sampai 4 untuk perintah level; null untuk "tertinggi" dan jenis lain
   //   gunung  [{ gunung, kecocokan }] untuk "gunung" dan "kabar". Kalau ada nama yang tepat,
   //           yang hanya mirip dibuang.
@@ -34,6 +83,10 @@
     if (!bersih) return Object.assign(hasil, { jenis: "kosong" });
     const kata = bersih.split(" ");
     const pendek = kata.length <= BATAS_KATA_PERINTAH;
+
+    // "gunung di <provinsi>" diperiksa sebelum nama gunung: hanya berlaku bila sebelum "di" tidak ada nama apa pun.
+    const provinsi = pendek && Array.isArray(daftar) ? cariProvinsi(kata, daftar) : null;
+    if (provinsi) return Object.assign(hasil, { jenis: "provinsi", provinsi: provinsi.nama, gunung: provinsi.gunung });
 
     // Kata perintah tidak ikut dicocokkan sebagai nama, supaya tidak dikoreksi menjadi nama gunung.
     const tanpaPerintah = kata.filter((k) => !kataPerintah(k)).join(" ");
@@ -47,6 +100,12 @@
     if (temuan.length) return Object.assign(hasil, { jenis: pendek ? "gunung" : "kabar", gunung: temuan });
 
     if (pendek && kata.some(kataTerdekat)) return Object.assign(hasil, { jenis: "terdekat" });
+    if (pendek && kata.includes("ringkasan")) return Object.assign(hasil, { jenis: adaDaftar ? "ringkasan" : "belum-muat" });
+    // "gunung api tertinggi" = elevasi. "level tertinggi" atau "tertinggi" saja tetap level.
+    const soalLevel = kata.some((k) => k === "level" || k === "status" || Object.prototype.hasOwnProperty.call(KATA_LEVEL, k));
+    if (pendek && !soalLevel && (kata.some((k) => KATA_ELEVASI.includes(k)) || (kata.includes("gunung") && kata.some(kataTertinggi)))) {
+      return Object.assign(hasil, { jenis: adaDaftar ? "elevasi" : "belum-muat" });
+    }
     if (pendek) {
       const level = kata.find((k) => Object.prototype.hasOwnProperty.call(KATA_LEVEL, k));
       if (level || kata.some(kataTertinggi)) {
@@ -59,5 +118,5 @@
     return hasil;
   }
 
-  return { BATAS_KATA_PERINTAH, bacaPerintah };
+  return { BATAS_KATA_PERINTAH, JUMLAH_ELEVASI, bacaPerintah, elevasiTertinggi };
 });

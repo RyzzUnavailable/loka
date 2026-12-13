@@ -58,3 +58,37 @@ test("perintah.js: tanpa DOM, jaringan, penyimpanan, atau em-dash", () => {
   const kode = fs.readFileSync(path.join(__dirname, "..", "public", "perintah.js"), "utf8");
   assert.doesNotMatch(kode, /document\.|window\.|\bfetch\b|XMLHttpRequest|localStorage|innerHTML|console\.|\u2014/);
 });
+
+const { elevasiTertinggi } = require("../public/perintah");
+const WILAYAH = [
+  ["Semeru", "Jawa Timur", 3676], ["Raung", "Jawa Timur", 3332], ["Merapi", "Daerah Istimewa Yogyakarta dan Jawa Tengah", 2968],
+  ["Kerinci", "SUMATERA BARAT, JAMBI", 3805], ["Rinjani", "Nusa Tenggara Barat", 3726], ["Tanpa", "Bali", null],
+].map(([nama, provinsi, elevasi], i) => ({ kode: "P" + i, nama, provinsi, elevasi, level: (i % 4) + 1, lat: -7, lon: 110 }));
+
+test("elevasi: 'gunung api tertinggi' urut menurun, 'level tertinggi' tetap level", () => {
+  for (const t of ["Gunung api tertinggi", "gunung tertingi", "elevasi tertinggi", "gunung mdpl"]) assert.equal(bacaPerintah(t, WILAYAH).jenis, "elevasi", t);
+  for (const t of ["level tertinggi", "tertinggi", "gunung level tertinggi", "status gunung tertinggi"]) assert.equal(bacaPerintah(t, WILAYAH).jenis, "level", t);
+  assert.deepEqual(elevasiTertinggi(WILAYAH).map((g) => g.nama), ["Kerinci", "Rinjani", "Semeru"]);
+});
+
+test("provinsi: cocok walau salah ketik, huruf besar semua, atau dua provinsi dalam satu nilai", () => {
+  const cek = (teks, provinsi, gunung) => {
+    const h = bacaPerintah(teks, WILAYAH);
+    assert.equal(h.jenis, "provinsi", teks);
+    assert.equal(h.provinsi, provinsi, teks);
+    assert.deepEqual(h.gunung.map((g) => g.nama), gunung, teks);
+  };
+  cek("Gunung di Jawa Timur", "Jawa Timur", ["Semeru", "Raung"]);
+  cek("gunung api di jawa timr", "Jawa Timur", ["Semeru", "Raung"]);
+  cek("gunung di jawa tengah", "Jawa Tengah", ["Merapi"]);
+  cek("gunung di yogyakarta", "Yogyakarta", ["Merapi"]);
+  cek("gunung di jambi", "Jambi", ["Kerinci"]);
+  cek("gunung di sumatera barat", "Sumatera Barat", ["Kerinci"]);
+  assert.equal(bacaPerintah("gunung di mars", WILAYAH).jenis, "tak-dikenal");
+  assert.equal(bacaPerintah("merapi di jawa tengah", WILAYAH).jenis, "gunung", "nama gunung menang");
+});
+
+test("ringkasan level dan data belum termuat", () => {
+  assert.equal(bacaPerintah("ringkasan level", WILAYAH).jenis, "ringkasan");
+  for (const t of ["ringkasan level", "gunung api tertinggi", "gunung di bali"]) assert.equal(bacaPerintah(t, []).jenis, "belum-muat", t);
+});
