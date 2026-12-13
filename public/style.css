@@ -4262,15 +4262,19 @@ body:not(.gunung-terbuka) .area-peta:not(:has(.sheet-kabar:not([hidden]))) .bar-
   animation: muncul var(--gerak-popup) var(--kurva-standar);
 }
 
+/* R13: baris judul setinggi judulnya, bukan setinggi tombol. Tombol hapus 48 diposisikan di pojok kanan, di luar aliran.
+   Tinggi minimal 36 = 12 di atas judul satu baris (24), jadi tengah judul = tengah tombol, dan teks di bawahnya mulai
+   8 dari judul. Judul dua baris (48) sudah setinggi tombol. */
 .kabar-hasil__kepala {
+  position: relative;
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--jarak-8);
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: calc((var(--jarak-48) + var(--jarak-24)) / 2);
+  padding-right: calc(var(--jarak-48) + var(--jarak-8));
 }
 
 .kabar-hasil__kepala .kabar-hasil__judul {
-  align-self: center;
   min-width: 0;
 }
 
@@ -4293,7 +4297,9 @@ body:not(.gunung-terbuka) .area-peta:not(:has(.sheet-kabar:not([hidden]))) .bar-
 }
 
 .kabar-hasil__kepala .kabar-hapus {
-  flex: none;
+  position: absolute;
+  top: 0;
+  right: 0;
   width: var(--jarak-48);
   height: var(--jarak-48);
   min-height: var(--jarak-48);
@@ -4441,6 +4447,18 @@ body:not(.gunung-terbuka) .area-peta:not(:has(.sheet-kabar:not([hidden]))) .bar-
 .kabar-pesan--catatan,
 .kabar-pesan--lama {
   color: var(--warna-teks-redup);
+}
+
+/* R13: ritme panel hasil. Judul ke teks 8, antar baris teks 4, teks ke daftar atau kartu 16. */
+.kabar-pesan + .kabar-pesan,
+.kabar-pesan + .info-label + .kabar-pesan {
+  margin-top: calc(var(--jarak-8) / 2);
+}
+
+.kabar-daftar + .kabar-pesan,
+.kabar-banding + .kabar-pesan,
+.kabar-ringkasan {
+  margin-top: var(--jarak-16);
 }
 
 .kabar-daftar {

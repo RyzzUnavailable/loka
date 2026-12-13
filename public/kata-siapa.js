@@ -549,7 +549,7 @@
     const kosongkan = (wadah) => {
       while (wadah.firstChild) wadah.removeChild(wadah.firstChild);
     };
-    const catat = (kelas, teks) => el(dokumen, "p", kelas + " t-isi", teks);
+    const catat = (kelas, teks) => el(dokumen, "p", kelas + " t-kecil", teks);
     const pitaDari = (konteks) => (konteks.pita ? Sheet.teksPita(konteks.pita, konteks.waktuWib) : "");
     const kunciPosisi = () => {
       const p = jarak ? jarak.posisi() : null;
@@ -589,7 +589,7 @@
     const tandaiKirim = () => cek.setAttribute("data-kosong", String(!String(kolom.value || "").trim()));
     tandaiKirim();
 
-    const pesan = (teks) => status.appendChild(el(dokumen, "p", "jarak__pesan t-isi", teks));
+    const pesan = (teks) => status.appendChild(el(dokumen, "p", "jarak__pesan t-kecil", teks));
     const tombolMinta = (teks) => {
       const b = el(dokumen, "button", "tombol-sekunder dapat-ditekan t-isi-tebal kabar-terdekat__tombol", teks);
       b.setAttribute("type", "button");
