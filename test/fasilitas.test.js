@@ -42,7 +42,10 @@ function buat(ambil, opsi) {
 test("kueri hanya memuat titik yang dibulatkan ke 3 desimal", () => {
   assert.deepEqual(Fasilitas.bulatkan(TITIK), { lat: -7.123, lon: 110.988 });
   const q = Fasilitas.susunKueri(TITIK);
-  assert.match(q, /around:15000,-7\.123,110\.988\)/);
+  assert.match(q, /around:5000,-7\.123,110\.988\)/);
+  assert.match(q, /\[timeout:30\].*out center 300;.*out center 200;$/);
+  assert.ok(!q.includes("~"), "tanpa regex");
+  assert.equal(Fasilitas.BATAS_MS, 35000);
   assert.doesNotMatch(q, /7\.1234|110\.9876/);
 });
 
@@ -56,15 +59,14 @@ test("ringkas: dua kelompok, terdekat dulu, maksimal 2 per kelompok, jarak dari 
   assert.ok(Math.abs(hasil[0].butir[0].jarakKm - 1.112) < 0.01);
 });
 
-test("ringkas: catatan kembar digabung, elemen rusak dilewati, BPBD dikenali", () => {
+test("ringkas: catatan kembar digabung, elemen rusak dilewati", () => {
   const hasil = Fasilitas.ringkas([
     node(1, 0.01, { amenity: "police", name: "Polsek A" }),
     way(2, 0.0101, { amenity: "police", name: "Polsek A" }),
-    node(3, 0.02, { office: "government", name: "BPBD Contoh (sample)" }),
     { type: "node", id: 4, tags: { amenity: "police", name: "Tanpa koordinat" } },
     null,
   ], TITIK);
-  assert.deepEqual(hasil[0].butir.map((b) => b.jenis), ["Kantor polisi", "Kantor BPBD"]);
+  assert.deepEqual(hasil[0].butir.map((b) => b.jenis), ["Kantor polisi"]);
 });
 
 test("nama berbahaya: markup tetap teks biasa, kontrol dibuang, panjang dibatasi", () => {
@@ -90,7 +92,7 @@ test("persetujuan: tidak ada kiriman sebelum Lanjutkan, Nanti saja tidak mengiri
   await tunggu();
   assert.equal(s.p.status(), "selesai");
   const { url, o } = s.panggilan[0];
-  assert.equal(url, Fasilitas.SERVER[0]);
+  assert.equal(url, Fasilitas.SERVER);
   assert.equal(o.method, "POST");
   assert.equal(o.credentials, "omit");
   assert.doesNotMatch(o.body.get("data"), /7\.1234|110\.9876/);
@@ -108,7 +110,20 @@ test("tanpa fungsi persetujuan tidak ada yang dikirim", () => {
   assert.equal(kirim, 0);
 });
 
-test("gagal: status, remark galat, isi rusak, dan waktu habis; satu kiriman per tekan, lalu server cadangan", async () => {
+test("Batal: permintaan diputus, kembali ke awal, jawaban lama diabaikan, persetujuan tetap", async () => {
+  const s = buat(() => jawab(SAMPLE));
+  s.p.cari(TITIK);
+  s.setuju();
+  s.p.batal();
+  await tunggu();
+  assert.equal(s.p.status(), "awal");
+  assert.equal(s.panggilan[0].o.signal.aborted, true);
+  s.p.cari(TITIK);
+  assert.equal(s.dialog.length, 1);
+  assert.equal(s.panggilan.length, 2);
+});
+
+test("gagal: status, remark galat, isi bukan JSON, dan waktu habis; satu kiriman per tekan, server yang sama", async () => {
   const gagal = [
     () => Promise.resolve({ ok: false, json: async () => ({}) }),
     () => jawab([], { remark: "runtime error: Query timed out" }),
@@ -124,7 +139,7 @@ test("gagal: status, remark galat, isi rusak, dan waktu habis; satu kiriman per 
     assert.equal(s.p.status(), "gagal");
     assert.equal(s.panggilan.length, 1, "tanpa pengulangan otomatis");
     s.p.cari(TITIK);
-    assert.equal(s.panggilan[1].url, Fasilitas.SERVER[1]);
+    assert.equal(s.panggilan[1].url, Fasilitas.SERVER);
   }
 });
 
@@ -175,7 +190,8 @@ test("panel: tombol mati tanpa titik, mati saat memuat, hasil dan catatan, koson
   assert.equal(s.panggilan.length, 0, "tidak jalan otomatis");
   a.tombol(Pijak.TEKS.lihatFasilitas).picu("click");
   s.setuju();
-  assert.equal(a.tombol(Pijak.TEKS.memuatFasilitas).disabled, true);
+  assert.ok(a.teks().includes(Pijak.TEKS.memuatFasilitas));
+  assert.ok(a.tombol(Pijak.TEKS.batalFasilitas));
   await tunggu();
   const teks = a.teks();
   for (const t of ["<script>x</script>", "Kantor polisi. Jarak lurus 1,1 km", Pijak.TEKS.catatanFasilitas, Pijak.TEKS.atribusiFasilitas]) assert.ok(teks.includes(t), t);
@@ -218,7 +234,8 @@ test("aturan kata, CSP, Privasi, dan service worker", () => {
   assert.doesNotMatch(teks, /\baman\b|bahaya|zona|radius|dibuka|ditutup|hoaks|palsu|\basli\b|—/i);
   const csp = keamanan.susunCsp({});
   const privasi = JSON.stringify(Menu.PRIVASI);
-  for (const url of Fasilitas.SERVER) {
+  assert.ok(!csp.includes("overpass-api.de") && !privasi.includes("overpass-api.de"));
+  for (const url of [Fasilitas.SERVER]) {
     const u = new URL(url);
     assert.equal(u.protocol, "https:");
     assert.ok(csp.includes(u.origin), u.origin);

@@ -76,18 +76,18 @@ test("CSP tanpa unsafe-inline dan unsafe-eval, dengan arahan yang diminta", () =
   for (const arahan of [
     "default-src 'none'", "script-src 'self'", "style-src 'self'",
     "img-src 'self' data: https://tile.openstreetmap.org",
-    "font-src 'self'", "connect-src 'self' https://tile.openstreetmap.org https://overpass.private.coffee https://overpass-api.de", "manifest-src 'self'", "worker-src 'self'",
+    "font-src 'self'", "connect-src 'self' https://tile.openstreetmap.org https://overpass.private.coffee", "manifest-src 'self'", "worker-src 'self'",
     "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
   ]) {
     assert.ok(csp.split("; ").includes(arahan), arahan);
   }
 });
 
-test("connect-src hanya asal sendiri, tile OSM, dan dua server Overpass, tanpa wildcard dan tanpa asal KRB", () => {
+test("connect-src hanya asal sendiri, tile OSM, dan satu server Overpass, tanpa wildcard dan tanpa asal KRB", () => {
   for (const env of [{}, ENV_KRB]) {
     const csp = keamanan.susunCsp(env);
     const connect = csp.split("; ").find((a) => a.startsWith("connect-src "));
-    assert.equal(connect, "connect-src 'self' https://tile.openstreetmap.org https://overpass.private.coffee https://overpass-api.de");
+    assert.equal(connect, "connect-src 'self' https://tile.openstreetmap.org https://overpass.private.coffee");
     assert.ok(!connect.includes("*"));
     assert.ok(!connect.includes(ASAL_KRB_SAMPLE));
   }

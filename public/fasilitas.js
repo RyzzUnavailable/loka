@@ -10,10 +10,11 @@
   if (typeof module === "object" && module.exports) module.exports = pabrik(require("./jarak"));
   else akar.Fasilitas = pabrik(akar.Jarak);
 })(typeof self !== "undefined" ? self : this, function (Jarak) {
-  // Utama dulu; cadangan dipakai pada penekanan berikutnya setelah gagal. Ubah bersama CSP (src/keamanan.js) dan Privasi.
-  const SERVER = Object.freeze(["https://overpass.private.coffee/api/interpreter", "https://overpass-api.de/api/interpreter"]);
-  const BATAS_MS = 15 * 1000;
-  const CARI_METER = 15000;
+  // Ubah bersama CSP (src/keamanan.js) dan Privasi (menu.js). Batas klien di atas timeout kueri (30 detik), karena server
+  // publik bisa lambat.
+  const SERVER = "https://overpass.private.coffee/api/interpreter";
+  const BATAS_MS = 35 * 1000;
+  const CARI_METER = 5000;
   const PER_KELOMPOK = 2;
   const PANJANG_NAMA = 80;
   const BUTIR_MAKS = 5000;
@@ -35,12 +36,11 @@
   function susunKueri(titik) {
     const t = bulatkan(titik);
     const sekitar = "(around:" + CARI_METER + "," + t.lat.toFixed(3) + "," + t.lon.toFixed(3) + ");";
+    // Pencocokan persis (tanpa regex) supaya cepat. Batas jumlah per kelompok, jauh di atas isi wajar dalam 5 km.
+    const cari = (kunci, nilai) => 'nwr["' + kunci + '"="' + nilai + '"]' + sekitar;
     return (
-      "[out:json][timeout:10];(" +
-      'nwr["amenity"~"^(hospital|clinic|police|fire_station)$"]' + sekitar +
-      'nwr["emergency"="assembly_point"]' + sekitar +
-      'nwr["office"="government"]["name"~"BPBD|Penanggulangan Bencana",i]' + sekitar +
-      ")->.s;node.s;out;(way.s;relation.s;);out tags center;"
+      "[out:json][timeout:30];(" + cari("amenity", "hospital") + cari("amenity", "clinic") + ");out center 300;(" +
+      cari("amenity", "police") + cari("amenity", "fire_station") + cari("emergency", "assembly_point") + ");out center 200;"
     );
   }
 
@@ -58,7 +58,6 @@
   function jenisDari(tag) {
     const nama = typeof tag.name === "string" ? tag.name : "";
     if (tag.emergency === "assembly_point") return { kelompok: "keselamatan", jenis: "Titik kumpul" };
-    if (tag.office === "government" && /BPBD|Penanggulangan Bencana/i.test(nama)) return { kelompok: "keselamatan", jenis: "Kantor BPBD" };
     if (/puskesmas/i.test(nama) && (tag.amenity === "clinic" || tag.amenity === "hospital")) return { kelompok: "kesehatan", jenis: "Puskesmas" };
     if (tag.amenity === "hospital") return { kelompok: "kesehatan", jenis: "Rumah sakit" };
     if (tag.amenity === "clinic") return { kelompok: "kesehatan", jenis: "Klinik" };
@@ -123,8 +122,7 @@
     let status = "awal";
     let hasil = [];
     let kunci = "";
-    let nomor = 0; // jawaban yang basi (titik sudah pindah) diabaikan
-    let gagalBeruntun = 0;
+    let nomor = 0; // jawaban yang basi (titik sudah pindah atau dibatalkan) diabaikan
     let pembatal = null;
     const pengikut = new Set();
 
@@ -164,7 +162,7 @@
       });
       let elemen = null;
       try {
-        elemen = await Promise.race([ambilElemen(server[gagalBeruntun % server.length], titik, ambil, kontrol.signal), lewat]);
+        elemen = await Promise.race([ambilElemen(server, titik, ambil, kontrol.signal), lewat]);
       } catch (e) {
         // Semua kegagalan diperlakukan sama: pesan umum dan tombol Coba lagi.
       }
@@ -175,7 +173,6 @@
         hasil = ringkas(elemen, titik);
         status = "selesai";
       } else {
-        gagalBeruntun++;
         status = "gagal";
       }
       kabari();
@@ -205,6 +202,12 @@
     return {
       cari,
       sesuaikan,
+      // Tombol Batal saat menunggu. Persetujuan sesi tetap.
+      batal() {
+        if (status !== "memuat") return;
+        kosongkan();
+        kabari();
+      },
       status: () => status,
       hasil: () => hasil,
       ikuti(f) {

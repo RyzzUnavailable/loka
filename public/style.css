@@ -5206,6 +5206,14 @@ body.menu-terbuka .area-peta #panel-gunung * {
   border-top: 1px solid var(--warna-garis-halus);
 }
 
+.pijak-catatan-blok {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jarak-8);
+  padding-top: var(--jarak-8);
+  border-top: 1px solid var(--warna-garis-halus);
+}
+
 .pijak-fasilitas h3,
 .pijak-fasilitas h4 {
   margin: 0;

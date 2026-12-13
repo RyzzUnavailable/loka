@@ -124,7 +124,7 @@
         "Jarak dihitung di perangkatmu. Titik GPS tidak dikirim ke server LOKA dan tidak disimpan.",
       ] },
       { judul: "Fasilitas terdekat (Pijak)", isi: [
-        "Hanya kalau kamu menekan Lihat fasilitas terdekat lalu memilih Lanjutkan. Titik dibulatkan ke 3 desimal (sekitar 100 m) dan dikirim langsung dari perangkatmu ke server Overpass di luar LOKA: overpass.private.coffee, atau overpass-api.de sebagai cadangan. Server itu juga bisa melihat alamat IP kamu.",
+        "Hanya kalau kamu menekan Lihat fasilitas terdekat lalu memilih Lanjutkan. Titik dibulatkan ke 3 desimal (sekitar 100 m) dan dikirim langsung dari perangkatmu ke server Overpass di luar LOKA: overpass.private.coffee. Server itu juga bisa melihat alamat IP kamu.",
         "Titik persisnya tidak dikirim. Persetujuan hanya berlaku selama halaman terbuka, dan hasilnya tidak disimpan. Data dari OpenStreetMap contributors (ODbL).",
       ] },
       { judul: "Yang keluar dari perangkatmu", isi: [
