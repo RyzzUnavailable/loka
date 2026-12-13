@@ -13,7 +13,7 @@ test("daftar fitur: tiga fitur berurutan, teks persis seperti yang disepakati (u
     [
       ["mdpl", "MDPL", true],
       ["kata-siapa", "Kata Siapa", true],
-      ["pijak", "Pijak", false],
+      ["pijak", "Pijak", true],
     ]
   );
   const [mdpl, kataSiapa, pijak] = Menu.DAFTAR_FITUR;
@@ -286,6 +286,8 @@ test("buatIsiSegera: judul dan nama fitur di HTML bar sama dengan DAFTAR_FITUR",
 });
 
 function siapkanBar() {
+  // Sheet Segera tetap ada untuk fitur yang belum ada; di sini Pijak ditiru "belum ada" (tes pijak.test.js menguji yang asli).
+  Menu.DAFTAR_FITUR.find((x) => x.id === "pijak").aktif = false;
   const dokumen = buatDokumenPalsu();
   const tombol = new ElemenPalsu("button");
   tombol.setAttribute("aria-expanded", "false");

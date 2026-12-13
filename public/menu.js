@@ -16,7 +16,7 @@
   const DAFTAR_FITUR = [
     { id: "mdpl", nama: "MDPL", subjudul: "Mendaki Dengan Perasaan Lega", deskripsi: "Lega karena tahu, bukan karena dijamin aman.", aktif: true },
     { id: "kata-siapa", nama: "Kata Siapa", subjudul: null, deskripsi: "Dari kata ke data.", aktif: true },
-    { id: "pijak", nama: "Pijak", subjudul: null, deskripsi: "Bijak sebelum berpijak.", aktif: false },
+    { id: "pijak", nama: "Pijak", subjudul: null, deskripsi: "Bijak sebelum berpijak.", aktif: true },
   ];
 
   // Keadaan setelah sheet Segera tertutup (fungsi murni, tanpa DOM): yang tampil peta MDPL, jadi
@@ -646,7 +646,7 @@
   // saatBukaSheet() dikabari sebelum sheet lisensi atau Segera dibuka (menutup sheet gunung).
   // saatBukaKataSiapa() dikabari sebelum Kata Siapa dibuka.
   // saatHapusData() dipanggil saat "Hapus data saya" dipilih (menu sudah tertutup).
-  function pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, sheetSegera, sheetKataSiapa, buatIsiKataSiapa, dialogHapus, scrimDialog, segmenFitur = [], pengaturanKinerja, ambilVersi, daftar = ITEM_UTILITAS, diPc = () => false, saatUbah, saatBukaSheet, saatBukaKataSiapa, saatTutupSegera, saatHapusData }) {
+  function pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, sheetSegera, sheetKataSiapa, buatIsiKataSiapa, sheetPijak, buatIsiPijak, dialogHapus, scrimDialog, segmenFitur = [], pengaturanKinerja, ambilVersi, daftar = ITEM_UTILITAS, diPc = () => false, saatUbah, saatBukaSheet, saatBukaKataSiapa, saatTutupSegera, saatHapusData }) {
     let fokusMenu = [];
     let tombolItem = []; // tombol item menu yang sedang tampil, untuk penanda aktif
     // Sheet yang sedang terbuka: { wadah, fokusan, asal, melekat }. asal = tombol yang membukanya,
@@ -747,6 +747,22 @@
       bukaSheet(sheetSegera, buatIsiSegera(dokumen, fitur, () => tutupSheet(true)), asal, false, true);
     }
 
+    // Pijak: wadah bawah bukan modal (peta tetap bisa diketuk), penutupan mengembalikan sorotan ke MDPL.
+    function bukaPijak(asal) {
+      if (sheetAktif && sheetAktif.wadah === sheetPijak) return;
+      // Detail gunung, legenda, dan layar cari ditutup oleh pemanggil, sama seperti Kata Siapa.
+      if (saatBukaKataSiapa) saatBukaKataSiapa();
+      bukaSheet(sheetPijak, buatIsiPijak(() => tutupSheet(true)), asal, false, true, true);
+      sheetPijak.setAttribute("aria-labelledby", sheetAktif.isi.idJudul);
+      if (sheetAktif.isi.pasang) sheetAktif.isi.pasang();
+    }
+
+    const pijakTerbuka = () => sheetAktif !== null && sheetAktif.wadah === sheetPijak;
+    // Data baru: isi Pijak dibangun ulang.
+    function segarkanPijak() {
+      if (pijakTerbuka()) sheetAktif.isi.segarkan();
+    }
+
     // Kata Siapa (K3): wadah bawah sendiri, dikelola seperti sheet Segera supaya penutupan mengembalikan sorotan ke MDPL.
     // Bebas (bukan modal): tanpa scrim dan tanpa jebakan Tab, peta tetap bisa dipakai. Fokus kembali ke segmen fitur.
     // Tutup Kata Siapa dengan morph balik ke pil (tombol MDPL, X, Esc). Tanpa animasi: langsung tutup.
@@ -781,17 +797,18 @@
     const LAJU_KE_SEGERA = 2; // pudar 60 ms, morph 480 ms jadi 240 ms, ditambah sheet naik 320 ms
     function bukaFitur(id, asal, halus = false) {
       if (id === "kata-siapa" && sheetKataSiapa) return bukaKataSiapa(asal, halus);
+      const buka = () => (id === "pijak" && sheetPijak ? bukaPijak(asal) : bukaSheetSegera(id, asal));
       // Dari Kata Siapa: kapsul morph balik ke pil dulu, baru sheet Segera dibuka (R9). Sorotan segmen tidak kembali ke MDPL.
       const saya = sheetAktif;
       if (halus && saya && saya.wadah === sheetKataSiapa && saya.isi.morph) {
         const lanjut = () => {
           if (sheetAktif !== saya) return;
           tutupSheet(false, true);
-          bukaSheetSegera(id, asal);
+          buka();
         };
         if (saya.isi.morph(false, lanjut, LAJU_KE_SEGERA)) return;
       }
-      bukaSheetSegera(id, asal);
+      buka();
     }
 
     // Data baru (waktu data atau laporan): kartu Kata Siapa yang tampil dibangun ulang tanpa menyentuh isi kolom.
@@ -918,7 +935,7 @@
       }
     });
 
-    return { bukaMenu, tutupMenu, menuTerbuka, bukaJendela, bukaIsi, bukaSheetLisensi, bukaSheetSegera, bukaFitur, segarkanKataSiapa, tutupKataSiapa, tutupSheet, sheetTerbuka, bukaDialogHapus, tanyaLokasi, tutupDialog, dialogTerbuka: () => dialogAktif !== null };
+    return { bukaMenu, tutupMenu, menuTerbuka, bukaJendela, bukaIsi, bukaSheetLisensi, bukaSheetSegera, bukaFitur, pijakTerbuka, segarkanPijak, segarkanKataSiapa, tutupKataSiapa, tutupSheet, sheetTerbuka, bukaDialogHapus, tanyaLokasi, tutupDialog, dialogTerbuka: () => dialogAktif !== null };
   }
 
   return { DAFTAR_FITUR, ITEM_UTILITAS, KAKI_MENU, KONTAK_DARURAT, SYARAT, PRIVASI, TEKS_LOKASI, buatKakiMenu, buatIsiKontak, buatIsiTeks, buatIsiLokasi, DAFTAR_LISENSI, TEKS_HAPUS, CARA_PAKAI, PENGATURAN, TENTANG, buatDaftarUtilitas, buatIsiLisensi, buatIsiLegendaKrb, buatIsiCaraPakai, buatIsiPengaturan, buatIsiTentang, buatIsiSegera, buatIsiHapus, buatKerangka, buatTombolTutup, rencanaTutupSegera, statusSegmen, muatVersi, pasang };

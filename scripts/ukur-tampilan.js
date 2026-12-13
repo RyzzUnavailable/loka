@@ -489,7 +489,7 @@ async function jalankanAksi(evalJs, aksi) {
       const b = document.querySelector(${JSON.stringify(aksi === "pijak" ? '.bar-fitur__segmen[data-fitur="pijak"]' : ".kabar-pil--pijak")});
       const k = b.getBoundingClientRect();
       const teks = [...b.children].map((e) => { const r = e.getBoundingClientRect(), g = getComputedStyle(e); return { atas: r.top - k.top, bawah: k.bottom - r.bottom, t: r.height, ukuran: g.fontSize, baris: g.lineHeight, bobot: g.fontWeight }; });
-      return { tombol: [k.width, k.height], radius: getComputedStyle(b).borderTopLeftRadius, teks, jarakBaris: teks[1].atas - (teks[0].atas + teks[0].t), luber: b.scrollWidth > b.clientWidth };
+      return { tombol: [k.width, k.height], radius: getComputedStyle(b).borderTopLeftRadius, teks, jarakBaris: teks[1] ? teks[1].atas - (teks[0].atas + teks[0].t) : 0, luber: b.scrollWidth > b.clientWidth };
     })()`));
   } else if (aksi === "sheet-detail") {
     await klik("#cari-hp-buka");

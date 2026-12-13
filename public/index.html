@@ -140,13 +140,11 @@
       <div id="sheet-gunung" class="sheet-gunung" role="dialog" aria-modal="false" aria-labelledby="sheet-judul" hidden></div>
 
       <!-- Bar fitur (8.6). Label dan id sama dengan DAFTAR_FITUR di menu.js (dikunci tes).
-           Tanpa disabled: fitur Segera tetap bisa difokus dan diketuk, lalu membuka sheet Segera.
-           Sublabel "Segera" disembunyikan dari pembaca layar, gantinya deskripsi "Segera hadir". -->
+           Fitur yang belum ada tetap bisa diketuk dan membuka sheet Segera (sekarang ketiganya sudah ada). -->
       <nav class="bar-fitur" aria-label="Fitur LOKA">
         <button type="button" class="bar-fitur__segmen dapat-ditekan dapat-ditekan--gelap" data-fitur="mdpl" aria-current="page"><span class="t-label">MDPL</span></button>
         <button type="button" class="bar-fitur__segmen dapat-ditekan dapat-ditekan--gelap" data-fitur="kata-siapa"><span class="t-label">Kata Siapa</span></button>
-        <button type="button" class="bar-fitur__segmen bar-fitur__segmen--segera dapat-ditekan dapat-ditekan--gelap" data-fitur="pijak" aria-describedby="label-segera"><span class="t-label">Pijak</span><span class="t-catatan" aria-hidden="true">Segera</span></button>
-        <span id="label-segera" class="info-label">Segera hadir</span>
+        <button type="button" class="bar-fitur__segmen dapat-ditekan dapat-ditekan--gelap" data-fitur="pijak"><span class="t-label">Pijak</span></button>
       </nav>
 
       <!-- Dialog konfirmasi "Hapus data saya" (alertdialog modal). Isi dibuat menu.js. -->
@@ -156,6 +154,8 @@
       <div id="sheet-lisensi" class="sheet sheet-lisensi" role="dialog" aria-modal="true" aria-labelledby="lisensi-judul" hidden></div>
       <!-- Kata Siapa (K3): wadah di dasar layar, bukan modal. Isi dibuat kata-siapa.js, dikelola menu.js seperti sheet Segera. -->
       <div id="sheet-kata-siapa" class="sheet-kabar" role="region" aria-labelledby="kata-siapa-judul" hidden></div>
+      <!-- Pijak: wadah bawah bukan modal (peta tetap bisa diketuk). Isi dibuat pijak.js, dikelola menu.js. -->
+      <div id="sheet-pijak" class="sheet sheet-pijak" role="region" aria-labelledby="pijak-judul" hidden></div>
       <!-- Sheet Segera (8.9). Isi dibuat menu.js dari DAFTAR_FITUR. -->
       <div id="sheet-segera" class="sheet sheet-segera" role="dialog" aria-modal="true" aria-labelledby="segera-judul" hidden></div>
 
@@ -225,6 +225,7 @@
   <script src="/perintah.js"></script>
   <script src="/peta-kabar.js"></script>
   <script src="/kata-siapa.js"></script>
+  <script src="/pijak.js"></script>
   <script src="/tooltip.js"></script>
   <script src="/gulir.js"></script>
   <script src="/app.js"></script>

@@ -103,6 +103,17 @@
     dialogHapus: document.getElementById("dialog-hapus"),
     scrimDialog: document.getElementById("dialog-scrim"),
     segmenFitur: Array.from(document.querySelectorAll(".bar-fitur__segmen")),
+    // Pijak: isi dari pijak.js, data dan titik lokasi yang sama dengan fitur lain.
+    sheetPijak: document.getElementById("sheet-pijak"),
+    buatIsiPijak: (tutup) =>
+      window.Pijak.buatIsi(document, {
+        tombolTutup: window.Menu.buatTombolTutup(document, tutup),
+        jarak: kendaliJarak,
+        ambilDaftar: () => titikGunung.map((t) => t.gunung),
+        ambilKonteks: () => konteksSheet(),
+        krb: kendaliPijakKrb,
+        gambar: (rencana) => gambarPijak(rencana),
+      }),
     // Sheet Segera tertutup (X, scrim, Esc, Kembali ke MDPL, atau cara lain): yang tampil peta MDPL.
     saatTutupSegera: () => selaraskanSetelahTutupSegera(),
     // PC: jendela lisensi menempel di samping menu dan menu tetap terbuka (menu.js).
@@ -136,6 +147,16 @@
       toast.tampilkan(window.Jarak.TEKS.dihapus);
     },
   });
+
+  // Tombol KRB di panel Pijak menekan tombol layer yang sama di peta, jadi keduanya selalu sejalan.
+  const tombolKrbPeta = document.getElementById("krb-tombol");
+  const kendaliPijakKrb = {
+    tersedia: () => !document.getElementById("krb").hidden,
+    aktif: () => tombolKrbPeta.getAttribute("aria-pressed") === "true",
+    alih: () => tombolKrbPeta.click(),
+    // Gambar legenda yang sama dengan yang dipasang krb.js selama layer menyala.
+    legenda: () => (document.querySelector("#krb-legenda img") || {}).src || "",
+  };
 
   // Keyboard virtual: angkat kolom ketik Kata Siapa di atasnya (CSS membaca --tumpang-keyboard).
   if (window.visualViewport) {
@@ -476,6 +497,7 @@
     if (terpilih && kendaliSheet.terbuka() && kendaliSheet.gunungAktif()) {
       kendaliSheet.perbarui(terpilih.gunung, konteksSheet(), asalMarker(terpilih));
     }
+    kendaliMenu.segarkanPijak();
   }
   // Teks pita bisa 3 baris di lebar 320 (tinggi 64). Sheet duduk di atas tinggi sebenarnya.
   if (typeof ResizeObserver === "function") {
@@ -664,6 +686,12 @@
   peta.on("click", (e) => {
     if (modePilih.pilih(e.latlng.wrap().lat, e.latlng.wrap().lng)) return;
     if (kendaliSheet.terbuka()) kendaliSheet.tutup(true);
+    // Panel Pijak terbuka: ketukan peta menaruh titik (titik manual yang sama), tanpa menggeser peta.
+    if (kendaliMenu.pijakTerbuka()) {
+      titikDariKetuk = true;
+      kendaliJarak.tetapkanManual(e.latlng.wrap().lat, e.latlng.wrap().lng);
+      titikDariKetuk = false;
+    }
   });
 
   // ---- Titik lokasi pengguna (M5) ----
@@ -844,13 +872,14 @@
     longgarkanBatas(false);
   }
 
-  function gambarKabar(rencana) {
-    const sheet = document.getElementById("sheet-kata-siapa");
+  // geser false: gambar saja, posisi dan zoom peta tidak diubah.
+  function gambarKabar(rencana, geser = true) {
+    const sheet = document.getElementById(rencana.idSheet || "sheet-kata-siapa");
     if (sheet.hidden) return;
     const gelap = token("--warna-zaitun-900");
     const sedang = token("--warna-zaitun-700");
     for (const c of rencana.cincin) {
-      L.circle(rencana.titik, { radius: c.km * 1000, pane: PANE_KABAR, renderer: perenderKabar, color: sedang, weight: 1, opacity: 0.8, fill: false, interactive: false }).addTo(lapisanKabar);
+      L.circle(c.pusat || rencana.titik, { radius: c.km * 1000, pane: PANE_KABAR, renderer: perenderKabar, color: sedang, weight: 1, opacity: 0.8, fill: false, interactive: false }).addTo(lapisanKabar);
       labelKabar(c.posisiLabel, c.label);
     }
     const garis = rencana.ruas.map((r) =>
@@ -870,6 +899,7 @@
       if (!kurangiGerak) garis.forEach(animasikanGaris);
     };
     longgarkanBatas(true);
+    if (!geser) return;
     // Pesan data di atas strip bisa muncul setelah peta dibuat: ukur ulang dulu, sebelum pendengar moveend dipasang.
     peta.invalidateSize({ pan: false });
     // Satu gunung yang sudah terlihat: zoom dan posisi peta tidak diubah.
@@ -877,6 +907,36 @@
     gambarGarisNanti = gambarGaris;
     peta.once("moveend", gambarGaris);
     peta.fitBounds(rencana.batas, Object.assign({ animate: animasiPeta, duration: LAMA_GESER_S }, opsi));
+  }
+
+  // ---- Lapisan Pijak di peta ----
+  // Garis dan cincin memakai penggambar yang sama dengan Kata Siapa. Digambar ulang hanya kalau rencananya berubah.
+  // Peta digeser saat panel dibuka atau titik diganti dari tombol, tidak saat titik diketuk di peta.
+  let titikDariKetuk = false;
+  let kunciPijak = "";
+  let titikPijak = "";
+  let perluGeser = false;
+  let tundaPijak = null;
+  function gambarPijak(rencana) {
+    clearTimeout(tundaPijak);
+    const baru = rencana ? JSON.stringify(rencana) : "";
+    if (baru === kunciPijak) return;
+    kunciPijak = baru;
+    bersihkanKabar();
+    if (!rencana) {
+      titikPijak = "";
+      perluGeser = false;
+      return;
+    }
+    const titik = String(rencana.titik);
+    if (titik !== titikPijak) perluGeser = !titikDariKetuk;
+    titikPijak = titik;
+    // Jeda yang sama dengan Kata Siapa: sheet selesai naik dulu, supaya ruang peta terukur benar. perluGeser baru
+    // dilepas setelah benar-benar digambar: laporan yang datang dalam jeda ini tidak boleh membatalkan geseran.
+    tundaPijak = setTimeout(() => {
+      gambarKabar(rencana, perluGeser);
+      perluGeser = false;
+    }, window.PetaKabar.JEDA_MS);
   }
 
   const petaKabar = window.PetaKabar.buatPengatur({ gambar: gambarKabar, bersihkan: bersihkanKabar, saring: saringMarker });
@@ -1052,6 +1112,7 @@
     pilihUlangSetelahDataBaru(kunciLama);
     kendaliMenu.segarkanKataSiapa();
     sesuaikanTampilan(hasil);
+    kendaliMenu.segarkanPijak();
 
     // Isi chip dan popover diganti, elemennya tetap (fokus dan aria-expanded tidak hilang).
     Tampilan.kosongkan(elChipLegenda);
@@ -1112,6 +1173,7 @@
   // Isi Detail yang sedang terbuka dibangun ulang dengan laporan terbaru.
   function segarkanDetailTerbuka() {
     kendaliMenu.segarkanKataSiapa();
+    kendaliMenu.segarkanPijak();
     if (!terpilih) return;
     if (panel.detailTerbuka()) panel.perbaruiDetail(terpilih.gunung);
     else if (kendaliSheet.terbuka() && kendaliSheet.gunungAktif()) {
