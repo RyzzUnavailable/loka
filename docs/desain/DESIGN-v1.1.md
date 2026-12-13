@@ -3553,3 +3553,9 @@ Cookie, sessionStorage, dan IndexedDB: tidak ditulis kode (sessionStorage hanya 
 | 1280x800 | 64 sampai 65 | 531 / 531 | 602 / 602 |
 
 Semua target ketuk di menu dan sheet Kontak minimal 48.
+
+## R18: baris kaki menu (SW VERSI 58)
+
+**Tautan GitHub.** Ikon `mark-github` 24 dan tulisan "GitHub" (jarak 8) dalam satu tautan, tinggi minimal 48, gaya teks `t-isi` seperti item menu, warna `--warna-zaitun-700`. `aria-label` dan tooltip tetap "GitHub loka".
+
+**Baris.** Tautan di kiri, logo kampus di kanan, sejajar tengah. Kalau tidak muat, logo turun ke baris berikutnya dan tetap rata kanan. Jarak dalam memakai padding 8, tanpa margin negatif.
