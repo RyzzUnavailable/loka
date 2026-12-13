@@ -347,7 +347,7 @@ const PERINTAH_R11 = {
   "kata-siapa-jumlah": "berapa gunung api",
   "kata-siapa-waktu": "data diperbarui kapan",
   "kata-siapa-takdikenal": "halo selamat pagi",
-  "kata-siapa-contoh": "",
+  "kata-siapa-contoh": "halo selamat pagi",
 };
 
 async function jalankanAksi(evalJs, aksi) {
@@ -392,14 +392,16 @@ async function jalankanAksi(evalJs, aksi) {
   } else if (aksi === "panel-tablet") {
     if (!(await klik("#cari-hp-buka"))) return "tombol cari HP tidak ada, aksi dilewati";
     await tidur(800);
-  } else if (aksi === "kata-siapa" || aksi === "kata-siapa-awal-pc" || aksi === "kata-siapa-hasil" || aksi === "kata-siapa-pc" || aksi === "kata-siapa-level" || aksi === "kata-siapa-nama" || aksi === "kata-siapa-elevasi" || aksi === "kata-siapa-provinsi" || /^kata-siapa-terdekat/.test(aksi) || PERINTAH_R11[aksi]) {
+  } else if (aksi === "kata-siapa" || aksi === "kata-siapa-awal-pc" || aksi === "kata-siapa-hasil" || aksi === "kata-siapa-pc" || aksi === "kata-siapa-level" || aksi === "kata-siapa-nama" || aksi === "kata-siapa-elevasi" || aksi === "kata-siapa-provinsi" || /^kata-siapa-terdekat/.test(aksi) || aksi in PERINTAH_R11) {
     // Buka Kata Siapa lewat segmen bar fitur. "-hasil" dan "-pc" juga mengisi contoh kabar dan menekan Cek kabar.
     if (!(await klik('.bar-fitur__segmen[data-fitur="kata-siapa"]'))) return "segmen Kata Siapa tidak ada, aksi dilewati";
     await tidur(700);
     if (aksi !== "kata-siapa" && aksi !== "kata-siapa-awal-pc") {
-      const perintah = PERINTAH_R11[aksi] ? PERINTAH_R11[aksi] : /terdekat/.test(aksi) ? "gunung api terdekat" : /level/.test(aksi) ? "gunung level siaga" : /nama/.test(aksi) ? "merapi" : /elevasi/.test(aksi) ? "gunung api tertinggi" : /provinsi/.test(aksi) ? "gunung di jawa timur" : "apakh gununh rinyani akan erupsi sore ni??";
+      const perintah = aksi in PERINTAH_R11 ? PERINTAH_R11[aksi] : /terdekat/.test(aksi) ? "gunung api terdekat" : /level/.test(aksi) ? "gunung level siaga" : /nama/.test(aksi) ? "merapi" : /elevasi/.test(aksi) ? "gunung api tertinggi" : /provinsi/.test(aksi) ? "gunung di jawa timur" : "apakh gununh rinyani akan erupsi sore ni??";
       await evalJs("(() => { document.getElementById('kata-siapa-kolom').value = " + JSON.stringify(perintah) + "; })()");
-      await klik(aksi === "kata-siapa-contoh" ? "#sheet-kata-siapa .kabar-saran__lain" : "#sheet-kata-siapa .kabar-aksi .tombol-tegas");
+      // Chip bisa disembunyikan (layar pendek), jadi "-contoh" lewat jawaban tak dikenal lalu tombol "Contoh lain".
+      await klik("#sheet-kata-siapa .kabar-aksi .tombol-tegas");
+      if (aksi === "kata-siapa-contoh") await klik("#sheet-kata-siapa .kabar-contoh__lain");
       await tidur(2200); // jeda gambar, terbang peta, lalu garis
     }
     // Ukuran penting Kata Siapa dicetak sebagai catatan.
