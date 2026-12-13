@@ -217,6 +217,7 @@
       wadah: document.getElementById("krb"),
       tombol: document.getElementById("krb-tombol"),
       info: document.getElementById("krb-info"),
+      lipat: document.getElementById("krb-lipat"),
       wadahLegenda: document.getElementById("krb-legenda"),
     });
   });

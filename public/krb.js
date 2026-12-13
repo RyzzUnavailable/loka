@@ -52,11 +52,20 @@
 
   // Memasang tombol. Tanpa konfigurasi, wadah tetap tersembunyi dan tidak ada yang dibuat.
   // Mengembalikan { aktif, nyalakan, matikan } atau null.
-  function pasang({ dokumen, peta, L, konfig, wadah, tombol, info, wadahLegenda }) {
+  function pasang({ dokumen, peta, L, konfig, wadah, tombol, info, wadahLegenda, lipat }) {
     const opsi = buatOpsiWms(konfig);
     if (!opsi) return null;
     let lapisan = null;
     wadah.hidden = false;
+
+    // HP: baris lipat membuka dan menutup isi legenda. Selalu mulai tertutup, saat layer menyala dan saat mati.
+    function aturLipat(terbuka) {
+      if (!lipat) return;
+      lipat.setAttribute("aria-expanded", terbuka ? "true" : "false");
+      if (terbuka) info.setAttribute("data-terbuka", "true");
+      else info.removeAttribute("data-terbuka");
+    }
+    if (lipat) lipat.addEventListener("click", () => aturLipat(lipat.getAttribute("aria-expanded") !== "true"));
 
     function nyalakan() {
       if (lapisan) return;
@@ -65,6 +74,7 @@
       lapisan.addTo(peta);
       peta.getContainer().classList.add(KELAS_AKTIF);
       tombol.setAttribute("aria-pressed", "true");
+      aturLipat(false);
       info.hidden = false;
       const gambar = dokumen.createElement("img");
       gambar.alt = "Legenda layer KRB";
@@ -82,6 +92,7 @@
       lapisan = null;
       peta.getContainer().classList.remove(KELAS_AKTIF);
       tombol.setAttribute("aria-pressed", "false");
+      aturLipat(false);
       info.hidden = true;
       while (wadahLegenda.firstChild) wadahLegenda.removeChild(wadahLegenda.firstChild);
     }

@@ -117,3 +117,34 @@ test("U14: kontras teks menu fitur di latar 0,88 di atas peta putih tetap di ata
   assert.ok(rasio([211, 216, 183], latar) >= 4.5, "Segera (zaitun-200)");
   assert.ok(rasio([252, 253, 245], latar) >= 4.5, "label (zaitun-50)");
 });
+
+// ---- Commit B ----
+const krbJs = baca("krb.js");
+
+test("U14-5: chevron legenda level digeser 4 supaya jarak visual kiri dan kanan chip sama (8)", () => {
+  assert.match(isi(css, ".legenda__chevron"), /margin-left:\s*calc\(var\(--jarak-8\) \/ 2\)/);
+  assert.match(isi(css, ".legenda__chip"), /padding:\s*0 var\(--jarak-8\)/);
+  assert.match(isi(css, ".legenda__chip"), /width:\s*100%/, "seluruh chip adalah tombol 272 x 48 (area ketuk chevron >= 48)");
+});
+
+test("U14-6a: legenda KRB di HP: baris lipat 48 tertutup, lebar 200, isi maksimal 40% layar, teks wajib tetap di dalam isi", () => {
+  assert.match(html, /<button id="krb-lipat" class="kontrol-krb__lipat dapat-ditekan" type="button" aria-expanded="false" aria-controls="krb-isi">/);
+  const isiHtml = /<div id="krb-isi"[\s\S]*?<div id="krb-legenda"/.exec(html)[0];
+  assert.match(isiHtml, /Arti kode dan warna mengikuti legenda resmi layer\. LOKA tidak menafsirkannya ulang\./);
+  assert.match(isiHtml, /Layer KRB: MAGMA Indonesia, PVMBG\. Bukan kanal peringatan resmi PVMBG\./);
+  assert.match(isi(hp, ".kontrol-krb__info"), /width:\s*200px/);
+  assert.match(isi(hp, ".kontrol-krb__lipat"), /height:\s*var\(--jarak-48\)/);
+  assert.match(isi(hp, ".kontrol-krb__isi"), /display:\s*none/);
+  assert.match(isi(hp, ".kontrol-krb__info[data-terbuka] .kontrol-krb__isi"), /max-height:\s*40dvh/);
+  assert.match(isi(hp, ".kontrol-krb__info[data-terbuka] .kontrol-krb__isi"), /overflow-y:\s*auto/);
+  // Tablet dan PC: baris lipat tidak tampil, kartu seperti semula.
+  assert.match(isi(css, ".kontrol-krb__lipat"), /display:\s*none/);
+  // Lapis kontrol (di bawah sheet dan jendela), jadi tidak menimpa sheet detail.
+  assert.match(isi(css, ".kontrol-krb"), /z-index:\s*var\(--z-atas\)/);
+});
+
+test("U14-6a: krb.js mengatur lipat: mulai tertutup saat layer menyala dan mati", () => {
+  assert.match(krbJs, /function aturLipat\(terbuka\)/);
+  assert.equal((krbJs.match(/aturLipat\(false\)/g) || []).length, 2);
+  assert.match(app, /lipat: document\.getElementById\("krb-lipat"\)/);
+});

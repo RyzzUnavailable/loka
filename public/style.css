@@ -662,6 +662,9 @@ body {
 
 .legenda__chevron {
   color: var(--warna-zaitun-700);
+  /* Koreksi optik (U14): garis chevron hanya mengisi 4 sampai 12 dari kotak 16, jadi tepi kanannya 12 dari tepi chip
+     sementara teks LEVEL 8 dari tepi kiri. Geser 4 ke kanan supaya kiri dan kanan sama-sama 8 secara visual. */
+  margin-left: calc(var(--jarak-8) / 2);
 }
 
 /* Legenda terbuka (8.5): wadah .legenda mengembang dari chip (272 x 48) ke 272 x 256, jangkar kiri atas,
@@ -963,6 +966,17 @@ body {
   max-width: 100%;
   height: auto;
 }
+
+.kontrol-krb__isi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jarak-8);
+}
+
+.kontrol-krb__lipat {
+  display: none;
+}
+
 
 [data-tier="hemat"] .kontrol-krb__tombol,
 [data-tier="hemat"] .kontrol-krb__info {
@@ -2146,6 +2160,67 @@ body {
     margin: auto;
     z-index: calc(var(--z-dialog) + 1);
     border-radius: var(--radius-wadah);
+  }
+
+  /* Legenda KRB ringkas di HP (U14): awalnya satu baris 48 (judul + chevron) di bawah tombol layer, lebar 200.
+  Dibuka: isi (judul, dua catatan, gambar legenda resmi) bergulir di dalam kartu, tinggi maksimal 40% layar.
+  Kartu ada di lapis kontrol (di bawah sheet dan jendela), jadi tidak pernah menimpa sheet detail. Tablet dan PC tidak berubah. */
+  .kontrol-krb__info {
+    width: 200px;
+    max-width: 200px;
+    padding: 0;
+    overflow: hidden;
+    gap: 0;
+  }
+
+  .kontrol-krb__lipat {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: var(--jarak-48);
+    margin: 0;
+    padding: 0 var(--jarak-16);
+    background: none;
+    color: var(--warna-zaitun-900);
+    border: 0;
+    border-radius: var(--radius-wadah);
+    font-family: var(--font-teks);
+    cursor: pointer;
+  }
+
+  .kontrol-krb__lipat svg {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .kontrol-krb__lipat[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+
+  .kontrol-krb__lipat:focus-visible {
+    outline: 2px solid var(--warna-fokus-cincin);
+    outline-offset: -2px;
+  }
+
+  .kontrol-krb__isi {
+    display: none;
+  }
+
+  .kontrol-krb__info[data-terbuka] .kontrol-krb__isi {
+    display: flex;
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: 40vh;
+    max-height: 40dvh;
+    padding: 0 var(--jarak-16) var(--jarak-16);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   /* Menu fitur di HP (U14): kapsul 56 (padding 8, segmen 40), sudut 28 (kapsul) dan 20 (segmen = 28 - 8), lebar maksimal 320
