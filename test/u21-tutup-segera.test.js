@@ -32,7 +32,7 @@ test("statusSegmen: tepat satu segmen disorot", () => {
 test("semua cara tutup sheet Segera lewat satu titik: tutupSheet di menu.js", () => {
   const js = baca("menu.js");
   // X dan Kembali ke MDPL: callback tutup yang diberikan ke buatIsiSegera.
-  assert.match(kodeMenuTutup(), /if \(!saya \|\| saya\.wadah !== sheetKataSiapa\) return tutupSheet\(true\);/);
+  assert.match(kodeMenuTutup(), /if \(!saya \|\| saya\.wadah !== sheetKataSiapa\) \{\s*tutupSheet\(!lalu\);/);
   assert.match(js, /buatIsiSegera\(dokumen, fitur, \(\) => tutupSheet\(true\)\)/);
   assert.match(js, /tombolTutup = buatTombolTutup\(dokumen, tutup\)/);
   assert.match(js, /kembali\.addEventListener\("click", tutupSheet\b|kembali\.addEventListener\("click", tutup\)/);

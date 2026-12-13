@@ -53,18 +53,15 @@ test("A2: tombol tutup jendela memakai SVG X simetris (24, stroke 2), bukan huru
   assert.match(aturan(".sheet-tutup svg"), /stroke-width:\s*2/);
 });
 
-test("A3: --warna-bahaya bukan warna Level IV dan lolos kontras 4,5:1 di menu, hover, dan tombol", () => {
+test("A3: aksi hapus memakai merah Level IV dan lolos kontras 4,5:1 di menu, hover, dan tombol", () => {
   const t = Audit.muatToken();
-  const bahaya = Audit.selesaikan("var(--warna-bahaya)", t).toLowerCase();
-  assert.notEqual(bahaya, Audit.selesaikan("var(--warna-level-4-latar)", t).toLowerCase());
-  assert.ok(Audit.rasio(bahaya, "#bb0916") < 1.5, "tampak berbeda?");
-  for (const nama of ["Teks bahaya di permukaan menu", "Teks bahaya di zaitun-100 (hover)", "Teks tombol bahaya"]) {
+  assert.equal(Audit.selesaikan("var(--warna-hapus)", t).toLowerCase(), "#bb0916");
+  for (const nama of ["Teks dan ikon hapus di krem", "Teks hapus di zaitun-100 (hover)", "Teks tombol hapus"]) {
     const h = Audit.hitung(t).find((x) => x.nama === nama);
     assert.ok(h, nama);
     assert.ok(h.rasio >= 4.5, `${nama}: ${h.rasio.toFixed(2)}`);
   }
-  // Bahaya tidak dipakai untuk status gunung.
-  assert.doesNotMatch(css.replace(/\.menu-utilitas-item--bahaya[^}]*\}|\.tombol-bahaya[^}]*\}/g, ""), /--warna-bahaya/);
+  assert.doesNotMatch(css, /--warna-bahaya/);
 });
 
 test("A3: 'Hapus data saya' paling bawah, setelah pemisah, gaya bahaya, ikon tempat sampah", () => {

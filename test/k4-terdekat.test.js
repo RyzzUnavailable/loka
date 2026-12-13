@@ -199,33 +199,26 @@ test("lokasi berhasil: tiga kartu terdekat dengan baris jarak, label, catatan, a
   const nilai = baris.cariKelas("baris-data__nilai")[0].textContent;
   assert.equal(nilai, Jarak.teksJarak(Jarak.hitungJarakKm(-7, 110, DAFTAR[0].lat, DAFTAR[0].lon)));
   assert.equal(nilai, "0 m");
-  assert.equal(s.kartuTerdekat()[1].cariKelas("baris-data__nilai")[0].textContent, Jarak.teksJarak(Jarak.hitungJarakKm(-7, 110, DAFTAR[1].lat, DAFTAR[1].lon)));
+  assert.equal(s.kartuTerdekat()[1].cariKelas("kabar-jarak")[0].cariKelas("baris-data__nilai")[0].textContent, Jarak.teksJarak(Jarak.hitungJarakKm(-7, 110, DAFTAR[1].lat, DAFTAR[1].lon)));
   assert.equal(ElemenPalsu.fokus, s.isi.akar.cariKelas("kabar-hasil__judul")[0]);
   assert.equal(s.tombolTerdekat(), undefined);
 });
 
-test("kartu terdekat sama bentuknya dengan kartu hasil kabar: status persis MAGMA, waktu WIB, rekomendasi utuh, Lihat di peta", () => {
+test("kartu terdekat sama bentuknya dengan kartu hasil kabar: ringkasan, jarak, waktu WIB, Lihat di MDPL", () => {
   const s = siapkan();
   s.perintah();
   berhasilGps(s.jarak.geolokasi);
   const kartu = s.kartuTerdekat()[1];
   assert.equal(kartu.cariTag("h4")[0].textContent, "Merapi");
-  assert.ok(kartu.cariKelas("kabar-kartu__wilayah")[0]);
-  const papan = kartu.cariKelas("papan-status")[0];
-  assert.equal(papan.cariKelas("papan-status__level")[0].textContent, Gunung.labelLevel(DAFTAR[1].level));
-  assert.equal(papan.cariKelas("papan-status__waktu")[0].textContent, "Data " + KONTEKS.waktuWib);
-  const rekom = kartu.cariKelas("rekomendasi")[0];
-  assert.equal(rekom.cariKelas("rekomendasi__teks")[0].textContent, "Rekomendasi Merapi");
-  assert.ok(rekom.cariKelas("baris-data__nilai").map((n) => n.textContent).includes("N-SM1"));
-  assert.match(rekom.cariKelas("rekomendasi__sumber")[0].textContent, /MAGMA Indonesia, PVMBG.*Bukan kanal peringatan resmi PVMBG/);
+  assert.equal(kartu.cariKelas("kabar-kartu__level")[0].textContent, Gunung.labelLevel(DAFTAR[1].level));
+  assert.ok(kartu.cariTag("dd").map((e) => e.textContent).includes(KONTEKS.waktuWib));
+  assert.equal(kartu.cariKelas("kabar-jarak").length, 1);
+  assert.equal(kartu.cariKelas("rekomendasi").length, 0);
+  assert.ok(s.isi.akar.textContent.includes("Bukan kanal peringatan resmi PVMBG"));
   const lihat = kartu.cariKelas("kabar-kartu__peta")[0];
-  assert.equal(lihat.textContent, "Lihat di peta");
+  assert.equal(lihat.textContent, "Lihat di MDPL");
   lihat.picu("click");
   assert.equal(s.catatan.peta[0], DAFTAR[1]);
-  // Jarak ada di antara papan status dan rekomendasi, bukan di dalam papan status.
-  const anak = kartu.children;
-  assert.ok(anak.indexOf(kartu.cariKelas("kabar-jarak")[0]) > anak.indexOf(papan) && anak.indexOf(kartu.cariKelas("kabar-jarak")[0]) < anak.indexOf(rekom));
-  assert.equal(papan.cariKelas("kabar-jarak").length, 0);
 });
 
 test("lokasi ditolak, tidak tersedia, dan tidak didukung memakai teks Jarak.TEKS; Coba lagi memakai pengendali yang sama", () => {
@@ -289,12 +282,12 @@ test("data baru: segarkan membangun ulang blok terdekat dengan data dan waktu te
   const isi = KataSiapa.buatIsi(buatDokumenPalsu(), { tutup() {}, ambilDaftar: () => daftar, ambilKonteks: () => konteks, lihatDiPeta() {}, jarak: s.jarak.pengendali });
   s.jarak.pengendali.tetapkanManual(-7, 110);
   isi.akar.cariKelas("kabar-saran__tombol")[0].picu("click");
-  assert.equal(isi.akar.cariKelas("papan-status__waktu")[0].textContent, "Data " + KONTEKS.waktuWib);
+  assert.equal(isi.akar.cariTag("dd")[2].textContent, KONTEKS.waktuWib);
   konteks.waktuWib = "11 Des 2026, 11.05 WIB";
   daftar = DAFTAR.map((g) => (g.nama === "Rinjani" ? { ...g, level: 4 } : g));
   isi.segarkan();
-  assert.equal(isi.akar.cariKelas("papan-status__waktu")[0].textContent, "Data 11 Des 2026, 11.05 WIB");
-  assert.equal(isi.akar.cariKelas("papan-status__level")[0].textContent, Gunung.labelLevel(4));
+  assert.equal(isi.akar.cariTag("dd")[2].textContent, "11 Des 2026, 11.05 WIB");
+  assert.equal(isi.akar.cariKelas("kabar-kartu__level")[0].textContent, Gunung.labelLevel(4));
   isi.lepas();
 });
 
@@ -429,7 +422,7 @@ test("kata-siapa.js: tidak menyentuh lokasi, jaringan, atau penyimpanan; hanya l
   assert.doesNotMatch(kode, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\s*\(/);
   assert.doesNotMatch(kode, /console\./);
   assert.equal((kode.match(/jarak\.minta\(\)/g) || []).length, 2, "dua tempat: perintah terdekat dan tombol Coba lagi");
-  assert.equal((kode.match(/kolom\.value/g) || []).length, 3, "dibaca saat kirim, diisi saran, dikosongkan saat Hapus isi");
+  assert.equal((kode.match(/kolom\.value/g) || []).length, 4, "dibaca saat kirim, cek kosong tombol Kirim, diisi saran, dikosongkan saat Hapus isi");
 });
 
 test("app.js: panel Kata Siapa menerima kendaliJarak yang sama, tanpa penyimpanan baru", () => {

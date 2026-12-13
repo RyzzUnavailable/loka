@@ -49,10 +49,12 @@ test("rencanaGunung: satu gunung berpusat di gunung dengan zoom 11, banyak gunun
   assert.equal(PetaKabar.rencanaGunung([{ nama: "Tanpa Titik" }]), null);
 });
 
-test("rencanaJawaban: level lebih dari 10 gunung tidak menggerakkan peta", () => {
+test("rencanaJawaban: lebih dari 10 gunung tetap menggeser peta, tanpa titik penanda tambahan", () => {
   const banyak = Array.from({ length: 11 }, (_, i) => ({ lat: -7 - i * 0.1, lon: 110 }));
-  assert.equal(PetaKabar.rencanaJawaban({ jenis: "level", gunung: banyak }), null);
-  assert.ok(PetaKabar.rencanaJawaban({ jenis: "level", gunung: banyak.slice(0, 10) }));
+  const r = PetaKabar.rencanaJawaban({ jenis: "level", gunung: banyak });
+  assert.ok(r.batas);
+  assert.equal(r.tujuan.length, 0);
+  assert.equal(PetaKabar.rencanaJawaban({ jenis: "level", gunung: banyak.slice(0, 10) }).tujuan.length, 10);
   assert.equal(PetaKabar.rencanaJawaban(null), null);
 });
 

@@ -501,8 +501,8 @@ test("paddingTampilanAwal dengan panel: kiri 440 (24 + 400 + 16), kanan 24; tanp
 
 test("app.js: pilih baris dan ketuk marker memakai bukaGunung yang sama; marker terpilih menandai baris", () => {
   assert.match(app, /marker\.on\("click",\s*\(\)\s*=>\s*bukaGunung\(t\)\)/);
-  assert.match(app, /function pilihDariDaftar\(g\)[\s\S]*?bukaGunung\(t\)/);
-  assert.match(app, /saatPilih:\s*pilihDariDaftar/);
+  assert.match(app, /function pilihDariDaftar\(g, penuh = false\)[\s\S]*?bukaGunung\(t, penuh\)/);
+  assert.match(app, /saatPilih:\s*\(g\) => pilihDariDaftar\(g\)/);
   assert.match(app, /if \(panel\) panel\.tandai\(t \? kunciGunung\(t\.gunung\) : null\)/);
   assert.match(app, /saatTutup:\s*\(\)\s*=>\s*pilihMarker\(null\)/, "sheet ditutup melepas pilihan, dan pilihan di daftar ikut hilang");
   assert.match(app, /gerakHalus:\s*\(\)\s*=>\s*animasiPeta/, "tanpa smooth di Hemat dan reduced motion");
@@ -522,7 +522,7 @@ test("app.js: geser ke gunung dan tampilan awal memberi ruang untuk panel di PC"
 
 test("app.js: marker di dalam klaster diperbesar dulu supaya terlihat sebelum sheet dibuka", () => {
   assert.match(app, /!lapisanMarker\.hasLayer\(t\.marker\) && peta\.getZoom\(\) <= ZOOM_KLASTER_MAKS/);
-  assert.match(app, /peta\.once\("moveend",\s*\(\)\s*=>\s*bukaGunung\(t\)\)/);
+  assert.match(app, /peta\.once\("moveend",\s*\(\)\s*=>\s*bukaGunung\(t, penuh\)\)/);
 });
 
 test("sw.js: panel.js masuk app shell dan versi shell dinaikkan", () => {

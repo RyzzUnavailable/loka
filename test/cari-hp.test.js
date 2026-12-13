@@ -265,7 +265,7 @@ test("bolehBuka false menahan pembukaan (mode pilih titik)", () => {
 test("app.js: memilih baris menutup layar lalu memakai pilihDariDaftar (berujung di bukaGunung); instans id berbeda", () => {
   assert.match(app, /awalanId: "cari-hp-"/);
   assert.match(app, /saatPilih: \(g\) => \{\s*cariHp\.tutup\(false\);[^\n]*\s*pilihDariDaftar\(g\);\s*\}/);
-  assert.match(app, /function pilihDariDaftar\(g\)[\s\S]*?bukaGunung\(t\);\s*\}/);
+  assert.match(app, /function pilihDariDaftar\(g, penuh = false\)[\s\S]*?bukaGunung\(t, penuh\);\s*\}/);
   // Data yang sama dengan marker, tanpa panggilan API baru.
   assert.match(app, /panelHp\.setData\(hasil\.gunung\)/);
   // Layar ditutup dan lapisan lain ditutup saat dibuka; di PC dialog tidak ada.
