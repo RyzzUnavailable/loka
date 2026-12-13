@@ -42,7 +42,7 @@ LOKA menampilkan data resmi gunung api dalam satu peta yang ringan di layar HP, 
 
 ## 2. Fitur
 
-Bar fitur memuat tiga bagian: **MDPL** dan **Kata Siapa** sudah berjalan, **Pijak** berlabel "Segera".
+Bar fitur memuat tiga bagian: **MDPL**, **Kata Siapa**, dan **Pijak** (versi minimal).
 
 ### MDPL (Mendaki Dengan Perasaan Lega)
 
@@ -72,6 +72,30 @@ Pengguna mengetik pertanyaan singkat atau menempel kabar, lalu LOKA mencocokkann
 | Peta menyaring | Peta hanya menampilkan gunung yang cocok dengan jawaban |
 
 Pertanyaan soal prakiraan dijawab bahwa LOKA tidak memprediksi.
+
+### Pijak ("Bijak sebelum berpijak.")
+
+Satu titik lokasi, lalu data resmi di sekitarnya apa adanya. LOKA tidak menilai lokasi. Semuanya dihitung di perangkat: tanpa endpoint baru, tanpa layanan pihak ketiga baru, tanpa AI.
+
+```mermaid
+flowchart LR
+    T[Titik: ketuk peta, GPS, atau titik tersimpan] --> J[jarak.js: jarak lurus]
+    G[(Data gunung dari server LOKA)] --> J
+    J --> D[3 gunung terdekat + garis di peta]
+    L[(Laporan resmi dari server LOKA)] --> K[Kutipan utuh, cincin bila ada angka]
+    D --> K
+```
+
+| Bagian | Cara kerja | Berkas |
+| --- | --- | --- |
+| 3 gunung terdekat | Jarak haversine ke semua gunung, diurutkan, diambil tiga | `public/pijak.js` (`tigaTerdekat`) |
+| Cincin | Hanya angka yang menempel pada kata "radius" di rekomendasi. Angka sektoral, berarah, atau dari tepi sungai tidak digambar | `public/pijak.js` (`jarakResmi`) |
+| Garis dan cincin di peta | Penggambar yang sama dengan Kata Siapa | `public/peta-kabar.js`, `public/app.js` |
+| Titik | Titik manual memakai kunci `loka-titik-manual` yang sudah ada; titik GPS tidak disimpan | `public/jarak.js` |
+
+**Cara pakai:** ketuk **Pijak**, ketuk peta (atau "Pakai lokasiku"), baca daftar, buka "Rekomendasi resmi", dan nyalakan layer KRB bila perlu. Tutup dengan X atau Esc.
+
+**Cara mengetes:** `npm test`, lalu `npm run arsip` dan buka `/pijak`.
 
 ### Menu
 
@@ -335,11 +359,15 @@ Tabel lengkap, disalin dari [PEMAKAIAN-AI.md](PEMAKAIAN-AI.md):
 | 2026-12-13 | Claude Code (Sonnet 5.5) | R17: ikon GitHub dari Octicons di kaki menu, ukuran teks pembuat, perbaikan dokumentasi (`public/`, `test/`, `docs/`, `README.md`) | Menulis draf perubahan, mengunduh `@primer/octicons` untuk mengambil satu berkas SVG, mengukur tepi logo, menjalankan tes dan audit kontras, memotret di Chrome headless dalam mode arsip, membuat commit. AI tidak membuka `.env`, tanpa MAGMA | Menentukan isi dan batasan, menjalankan pemeriksaan riwayat git, mengecek hasil |
 | 2026-12-13 | Claude Code (Sonnet 5.5) | R18: tautan GitHub berlabel dan logo kampus rata kanan di kaki menu, SW 58 (`public/`, `test/`, `docs/`) | Menulis draf perubahan, menjalankan tes dan audit kontras, memotret di Chrome headless dalam mode arsip, membuat commit, memindai pola rahasia di berkas yang dilacak git. AI tidak membuka `.env`, tanpa MAGMA | Menentukan isi dan batasan, mengecek hasil |
 | 2026-12-13 | Claude Code (Sonnet 5.5) | R19: perbaikan tampilan HP v2.0.1: saran Kata Siapa saat jawaban tampil, bar fitur lebih kecil, header saat keyboard terbuka, SW 59 (`public/`, `test/`, `docs/`, `README.md`) | Mereproduksi bug keyboard di Chrome headless (mode arsip), menulis draf perbaikan, tes, dan dokumentasi, memotret sebelum dan sesudah, menjalankan tes dan audit kontras, membuat commit. AI tidak membuka `.env`, tanpa MAGMA | Melaporkan bug, menentukan perbaikan dan batasan, mengecek hasil |
+| 2026-12-13 | Claude Code (Sonnet 5.5) | P1: fitur Pijak versi minimal: satu titik, 3 gunung terdekat, rekomendasi resmi, cincin, layer KRB, SW 60 (`public/`, `scripts/`, `test/`, `docs/`, `README.md`) | Menulis draf kode, tes, dan dokumentasi, memotret di Chrome headless (mode arsip, alamat KRB tiruan), menjalankan tes dan audit kontras, membuat commit. AI tidak membuka `.env`, tanpa MAGMA | Menentukan konsep, aturan kata, dan batasan; memeriksa hasil |
 
 ## 9. Batasan dan rencana pengembangan
 
 - Di layar sangat pendek (misalnya 360x640), panel Kata Siapa dapat menutupi tombol lapisan peta. Menutup panel mengembalikannya.
 - Di layar 320x568, menu perlu digulir sedikit selama pita "Data mungkin tertinggal" tampil.
+- Pijak versi minimal: cincin hanya untuk angka jarak yang ditulis sebagai "radius" di rekomendasi. Angka lain hanya terbaca di kutipan.
+- Di HP kecil, daftar gunung di panel Pijak perlu digulir.
+- Jendela Cara Pakai di aplikasi belum memuat langkah Pijak; petunjuknya ada di panel Pijak.
 - Data mengikuti MAGMA dan bisa tertunda.
 - Gambar peta dasar memakai server ubin OpenStreetMap yang ditujukan untuk pemakaian ringan.
 

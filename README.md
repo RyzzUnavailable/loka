@@ -71,7 +71,7 @@ LOKA adalah aplikasi web (PWA) yang dirancang mobile-first dan tetap nyaman di P
 | --- | --- | --- |
 | 🥾 **MDPL** (Mendaki Dengan Perasaan Lega) | Lega karena tahu, bukan karena dijamin aman. | ✅ Tersedia sejak v1.0.0 |
 | 🗣️ **Kata Siapa** | Dari kata ke data. | ✅ Tersedia di v2.0.0 |
-| 📍 **Pijak** | Bijak sebelum berpijak. | ⏳ Segera |
+| 📍 **Pijak** | Bijak sebelum berpijak. | ✅ Versi minimal (v3.0.0) |
 
 ### Yang sudah berjalan di MDPL
 
@@ -106,19 +106,32 @@ Tanya singkat atau tempel kabar yang kamu terima, lalu cocokkan dengan data resm
 
 Teks yang kamu ketik tidak dikirim ke server dan tidak disimpan.
 
+### Yang sudah berjalan di Pijak
+
+Di mana kita berpijak, kita harus bijak. Taruh satu titik (misalnya calon kos, kontrakan, atau lahan), lalu lihat data resmi di sekitarnya, apa adanya. **LOKA tidak menilai lokasi.**
+
+| | Fitur | Keterangan |
+| --- | --- | --- |
+| 📍 | **Satu titik** | Ketuk peta, "Pakai lokasiku", atau titik manual yang tersimpan di perangkat |
+| 🌋 | **3 gunung terdekat** | Jarak lurus, level persis seperti MAGMA, waktu data WIB, dan garis di peta |
+| 📋 | **Rekomendasi resmi** | Kutipan utuh dengan nomor dan tanggal laporan. Cincin digambar hanya kalau angka jaraknya (ke segala arah) tertulis di kutipan |
+| 🗺️ | **Layer KRB** | Bisa dinyalakan dari panel. LOKA tidak menyatakan titik ada di dalam atau di luar kawasan |
+
+Segera: tsunami, retakan, dan fasilitas umum terdekat.
+
 ### Batasan yang diketahui
 
 - Di layar sangat pendek (misalnya 360x640), panel Kata Siapa dapat menutupi tombol lapisan peta; menutup panel mengembalikannya.
 - Di layar 320x568, menu perlu digulir sedikit selama pita "Data mungkin tertinggal" tampil.
 
-**Alamat:** `/mdpl` adalah fitur MDPL. `/kata-siapa` adalah fitur Kata Siapa. `/pijak` membuka halaman Segera. Alamat yang tidak dikenal mendapat halaman 404 yang sama.
+**Alamat:** `/mdpl` adalah fitur MDPL. `/kata-siapa` adalah fitur Kata Siapa. `/pijak` adalah fitur Pijak. Alamat yang tidak dikenal mendapat halaman 404 yang sama.
 
 ## Rencana pengembangan
 
 | Versi | Rencana | Catatan |
 | --- | --- | --- |
-| v3.0.0 | Fitur Tapak | Dikerjakan di cabang sendiri, dirilis setelah masa penilaian. Rincian menyusul |
-| v3.1.0 | Peta medan: tombol Terrain dan DEM | Ubin terbuka berlisensi jelas, tanpa layanan yang butuh kunci rahasia. Atribusi dan lisensi dicatat di [docs/KOMPONEN.md](docs/KOMPONEN.md) |
+| v3.0.0 | Pijak (minimal) | Satu titik, 3 gunung terdekat, rekomendasi resmi, dan layer KRB |
+| v3.1.0 | Tsunami, retakan, fasilitas umum, dan peta medan (tombol Terrain dan DEM) | Ubin terbuka berlisensi jelas, tanpa layanan yang butuh kunci rahasia. Atribusi dan lisensi dicatat di [docs/KOMPONEN.md](docs/KOMPONEN.md) |
 | Berikutnya | Kontak BPBD per wilayah administrasi di sekitar gunung | Perlu sumber kontak yang terverifikasi |
 | Berikutnya | Fasilitas kesehatan, titik kumpul, dan jalur evakuasi | MAGMA tidak menyediakan data ini. Sumber yang dijajaki: Satu Data Bencana BNPB, OpenStreetMap, portal data daerah. Diberi label bukan data PVMBG dan hanya ditampilkan bila sumbernya jelas dan terbaru |
 | Berikutnya | Bagikan dengan gambar | Sekarang teks ringkas |
