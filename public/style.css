@@ -1526,9 +1526,6 @@ body {
 
 .bar-fitur__segmen--segera {
   color: var(--warna-teks-terbalik-redup);
-  /* PC (segmen 48): blok dua baris (label + "Segera") naik 1 px dari tengah optis (atas 7, bawah 9). Turunkan dengan token
-     bersama. Di HP (segmen 40) sudah seimbang, jadi dikembalikan ke 0 di blok HP. */
-  padding-top: calc(var(--koreksi-teks-vertikal) * 2 * 1.5);
 }
 
 .bar-fitur__segmen:focus-visible {
@@ -2256,10 +2253,6 @@ body {
     position: relative;
     height: var(--jarak-40);
     border-radius: var(--radius-20);
-  }
-
-  .bar-fitur__segmen--segera {
-    padding-top: 0;
   }
 
   /* Area ketuk 48 (U18): tampilan tetap 40, area ketuk meluber 4 ke atas dan bawah lewat ::after. Meluber ke dalam
