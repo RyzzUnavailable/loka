@@ -51,7 +51,7 @@ test("teks di level: semua tempat memakai token --warna-teks-di-level-N, tanpa w
 test("chip legenda: romawi dan jumlah bertumpuk dengan garis pemisah, ukuran tile sama", () => {
   const tile = /\.legenda__tile\s*\{([^}]*)\}/.exec(css)[1];
   assert.match(tile, /flex-direction:\s*column/);
-  assert.match(tile, /width:\s*var\(--jarak-40\)/);
+  assert.match(tile, /width:\s*var\(--jarak-32\)/, "persegi 1:1");
   assert.match(tile, /height:\s*var\(--jarak-32\)/);
   assert.match(css, /\.legenda__tile:has\(\.legenda__jumlah-tile\)::after\s*\{[^}]*height:\s*1px/);
 });

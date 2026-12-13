@@ -137,7 +137,7 @@ test("legenda: satu wadah berisi chip <button> (aria-expanded, aria-controls) da
   assert.deepEqual([...urut].sort((a, b) => a - b), urut);
 });
 
-test("legenda CSS: chip 272 x 48 (224 di bawah 360), x sama dengan plakat, tile 40 x 32 sudut 8", () => {
+test("legenda CSS: chip 248 x 48 (200 di bawah 360), x sama dengan plakat, tile 32 x 32 sudut 8", () => {
   const w = aturan(".legenda");
   assert.match(w, /top:\s*calc\(var\(--jarak-tepi\) \+ var\(--jarak-56\)\);\s*left:\s*var\(--jarak-tepi\)/);
   assert.match(w, /height:\s*var\(--jarak-48\)/);
@@ -147,11 +147,11 @@ test("legenda CSS: chip 272 x 48 (224 di bawah 360), x sama dengan plakat, tile 
   assert.match(aturan(".legenda__isi"), /gap:\s*var\(--jarak-8\)/);
   assert.match(aturan(".legenda__label"), /width:\s*var\(--jarak-40\)/);
   const tile = aturan(".legenda__tile");
-  assert.match(tile, /width:\s*var\(--jarak-40\);\s*height:\s*var\(--jarak-32\)/);
+  assert.match(tile, /width:\s*var\(--jarak-32\);\s*height:\s*var\(--jarak-32\)/);
   assert.match(tile, /border-radius:\s*var\(--radius-8\)/, "16 - padding 8 = 8");
-  // 8 + 40 + 5 x 8 + 4 x 40 + 16 + 8 = 272. Tanpa label: 8 + 4 x 8 + 4 x 40 + 16 + 8 = 224.
-  assert.equal(8 + 40 + 5 * 8 + 4 * 40 + 16 + 8, 272);
-  assert.equal(8 + 4 * 8 + 4 * 40 + 16 + 8, 224);
+  // 16 + 40 + 8 + (4 x 32 + 3 x 8) + 8 + 16 + 8 = 248. Tanpa label: 16 + (4 x 32 + 3 x 8) + 8 + 16 + 8 = 200.
+  assert.equal(16 + 40 + 8 + (4 * 32 + 3 * 8) + 8 + 16 + 8, 248);
+  assert.equal(16 + (4 * 32 + 3 * 8) + 8 + 16 + 8, 200);
   const blok320 = [...css.matchAll(/@media\s*\(max-width:\s*359\.98px\)\s*\{([\s\S]*?)\n\}/g)].map((m) => m[1]).join("\n");
   assert.match(blok320, /\.legenda__label\s*\{\s*display:\s*none/);
   for (const level of [1, 2, 3, 4]) {
@@ -159,10 +159,10 @@ test("legenda CSS: chip 272 x 48 (224 di bawah 360), x sama dengan plakat, tile 
   }
 });
 
-test("legenda CSS: morph satu wadah 272 x 48 ke 272 x 256, sudut 16, hanya ukuran yang bergerak", () => {
+test("legenda CSS: morph satu wadah 248 x 48 ke 272 x 256, sudut 16, hanya ukuran yang bergerak", () => {
   const w = aturan(".legenda");
   assert.match(w, /overflow:\s*hidden/, "isi terpotong mengikuti ukuran wadah");
-  assert.match(w, /width:\s*272px/);
+  assert.match(w, /width:\s*var\(--lebar-legenda\)/);
   const t = aturan(".legenda[data-terbuka]");
   assert.match(t, /width:\s*272px/);
   assert.match(t, /height:\s*256px/, "8 + 48 + 4 x 48 + 8");
@@ -181,7 +181,7 @@ test("legenda CSS: morph satu wadah 272 x 48 ke 272 x 256, sudut 16, hanya ukura
   // Panel tidak memakai animasi popover lama dan tidak ada opacity yang dianimasikan untuk isinya.
   assert.doesNotMatch(css, /\.legenda__panel:not\(\[hidden\]\)|\.legenda__panel\[hidden\]/);
   assert.doesNotMatch(p, /opacity|transition|animation/);
-  assert.match(css, /@media\s*\(max-width:\s*359\.98px\)\s*\{\s*\.legenda\s*\{\s*width:\s*224px/, "di bawah 360 chip 224, melebar ke 272 saat terbuka");
+  assert.match(css, /@media\s*\(max-width:\s*359\.98px\)\s*\{\s*\.legenda\s*\{\s*width:\s*var\(--lebar-legenda-sempit\)/, "di bawah 360 chip 200, melebar ke 272 saat terbuka");
 });
 
 test("legenda CSS: transisi memakai token gerak dan kurva yang sama dengan kartu PC (gerak-panel, kurva-standar)", () => {

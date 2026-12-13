@@ -71,5 +71,5 @@ test("U13-2: pesan data lama (#info-pesan) tidak pernah disembunyikan atau dipot
 
 test("U13: versi service worker 31 (U15)", () => {
   const sw = require("../public/sw.js");
-  assert.ok(Number(sw.VERSI) >= 31, "versi service worker harus naik");
+  assert.ok(Number(sw.VERSI) >= 33, "versi service worker harus naik");
 });

@@ -91,6 +91,7 @@
   --kurva-tekan: cubic-bezier(0.3, 0, 0.3, 1);
 
   /* Ukuran panel */
+  --lebar-legenda: 248px;  --lebar-legenda-sempit: 200px;  /* chip legenda tertutup: dengan dan tanpa label Level (< 360) */
   --lebar-plakat: 144px;  /* plakat atas: hamburger 48 + pembatas 4 + LOKA, tinta simetris */
   --tinggi-cari-pc: var(--jarak-40);  /* kolom cari, tombol ciutkan, dan tombol hapus di kartu PC (HP tetap 48) */
   --lebar-label-data: 112px;  /* kolom label baris DATA, tetap supaya semua baris sejajar */

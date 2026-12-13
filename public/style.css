@@ -526,8 +526,10 @@ body {
 }
 
 /* Chip legenda (DESIGN v1.1, 8.4): x sama dengan plakat, y = tepi + plakat 48 + jarak 8
-   (72 di HP, 80 di 768+). 272 x 48: padding 8 + "Level" 40 + 4 tile 40 + chevron 16, jarak 8.
-   Di bawah 360 label "Level" disembunyikan, chip jadi 224 (blok 320 di bawah).
+   (72 di HP, 80 di 768+). 248 x 48: padding kiri 16 + "Level" 40 + 4 tile 32 x 32 + chevron 16 + padding kanan 8,
+   jarak 8. Padding kiri 16 (bukan 8) menaruh tulisan Level di x 32 dari tepi wadah, garis visual yang sama dengan
+   tiga garis ikon hamburger di plakat (kotak ikon x 12 + garis mulai 5 - ujung bulat 1 = 16 dari tepi plakat).
+   Di bawah 360 label "Level" disembunyikan, chip jadi 200 (blok 320 di bawah).
    Wadah memegang latar, garis (::after, seperti plakat), sudut 16, dan bayangan; tombol di
    dalamnya mengisi penuh supaya area tekan 272 x 48. */
 .legenda {
@@ -535,7 +537,7 @@ body {
   top: calc(var(--jarak-tepi) + var(--jarak-56));
   left: var(--jarak-tepi);
   z-index: var(--z-atas);
-  width: 272px;
+  width: var(--lebar-legenda);
   height: var(--jarak-48);
   /* clip, bukan hidden: wadah tidak pernah jadi kontainer gulir, jadi fokus ke tombol tutup tidak bisa
      menggeser isi 8px ke atas selagi wadah mengembang (isi "ketinggalan" lalu jatuh). */
@@ -571,7 +573,7 @@ body {
   width: 100%;
   height: var(--jarak-48);
   margin: 0;
-  padding: 0 var(--jarak-8);
+  padding: 0 var(--jarak-8) 0 var(--jarak-16);
   background: none;
   color: var(--warna-teks-utama);
   border: 0;
@@ -602,7 +604,7 @@ body {
   text-align: left;
 }
 
-/* Tile level: 40 x 32 di chip, 32 x 32 di popover. Sudut 8 (16 - 8). Warna penuh walau
+/* Tile level: persegi 32 x 32 (1:1) di chip dan di popover. Sudut 8 (16 - 8, padding atas dan bawah chip 8). Warna penuh walau
    jumlahnya 0. Di chip, romawi (w800) di atas dan jumlah (w600) di bawah, dipisah garis tipis
    inset 8 di tengah, masing-masing satu baris 16. Dua baris 16 = tinggi tile 32, jadi ukuran
    tile sama untuk semua level dan angka tidak pernah menempel pada romawi. Ukuran teks dikunci
@@ -615,7 +617,7 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: var(--jarak-40);
+  width: var(--jarak-32);
   height: var(--jarak-32);
   border-radius: var(--radius-8);
   font-variant-numeric: tabular-nums;
@@ -640,10 +642,6 @@ body {
   pointer-events: none;
 }
 
-.legenda__tile--baris {
-  width: var(--jarak-32);
-}
-
 .legenda__tile--1 { background: var(--warna-level-1-latar); color: var(--warna-teks-di-level-1); }
 .legenda__tile--2 { background: var(--warna-level-2-latar); color: var(--warna-teks-di-level-2); }
 .legenda__tile--3 { background: var(--warna-level-3-latar); color: var(--warna-teks-di-level-3); }
@@ -663,10 +661,10 @@ body {
 .legenda__chevron {
   color: var(--warna-zaitun-700);
   /* U16: tanpa geseran. Semua jarak di chip satu nilai (8): padding wadah, label ke tile, antar tile, tile ke chevron.
-     Lebar wadah = 8 + isi + 8 persis (272 dengan label, 224 tanpa), jadi tidak ada sisa ruang kosong. */
+     Lebar wadah = 16 + isi + 8 persis (248 dengan label, 200 tanpa), jadi tidak ada sisa ruang kosong. */
 }
 
-/* Legenda terbuka (8.5): wadah .legenda mengembang dari chip (272 x 48) ke 272 x 256, jangkar kiri atas,
+/* Legenda terbuka (8.5): wadah .legenda mengembang dari chip (248 x 48) ke 272 x 256, jangkar kiri atas,
    sudut 16, padding 8. Hanya ukuran yang dianimasikan (height, dan width di bawah 360 yang chip-nya 224),
    dengan token gerak dan kurva yang sama dengan kartu PC. Isi panel berada di dalam wadah, tidak
    diberi opacity: visibility hidden selagi tertutup dan atribut inert (dipasang kontrol.js) menutup
@@ -2285,10 +2283,10 @@ body {
   }
 }
 
-/* Lebar di bawah 360: label "Level" disembunyikan, chip 224 (5.1, 5.3). Ke zoom tersisa 16. */
+/* Lebar di bawah 360: label "Level" disembunyikan, chip 200 (5.1, 5.3). Ke zoom tersisa 16. */
 @media (max-width: 359.98px) {
   .legenda {
-    width: 224px;
+    width: var(--lebar-legenda-sempit);
   }
 
   .legenda[data-terbuka] {
