@@ -168,7 +168,15 @@
     for (const [elemen, id, awal] of [[bagian.mdpl, "mdpl", 0], [bagian.pijak, "pijak", 0.7]]) {
       jalan(elemen, { transform: dariSegmen(elemen, segmen(id), naik), opacity: awal }, { transform: geser(0, 0), opacity: 1 }, 0, 0.75);
     }
-    jalan(bagian.judul, { transform: dariSegmen(bagian.judul, segmen("kata-siapa"), 0) }, { transform: geser(0, 0) }, 0, 0.75);
+    // Tab judul satu permukaan dengan kapsul (R9): kakinya selalu di tepi atas kapsul yang sedang tumbuh, dan tingginya
+    // keluar dari tepi itu. Geser dan potongan memakai waktu dan kurva yang sama dengan kapsul, jadi tidak pernah lepas.
+    const tinggiTab = kotak(bagian.judul).height;
+    jalan(
+      bagian.judul,
+      { transform: geser(0, k.height - p.height + naik + tinggiTab), clipPath: "inset(0px -16px " + piksel(tinggiTab) + " -16px)" },
+      { transform: geser(0, 0), clipPath: "inset(0px -16px 0px -16px)" },
+      0, 0.75
+    );
     // Permukaan terang (penanda aktif di segmen MDPL) meluncur dan melebar jadi kolom ketik.
     const a = kotak(bagian.aksi);
     const m = segmen("mdpl");

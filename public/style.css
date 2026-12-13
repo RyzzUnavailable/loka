@@ -3549,9 +3549,30 @@ body {
 
   /* Wadah Kata Siapa selebar area peta, jadi kartu daftar gunung menyingkir selama terbuka (keadaannya tidak diubah). */
   /* Anak kartu memasang visibility: visible sendiri (.panel-isi), jadi ikut disembunyikan satu per satu. */
-  .area-peta:has(.sheet-kabar:not([hidden])) .panel-gunung,
-  .area-peta:has(.sheet-kabar:not([hidden])) .panel-gunung * {
+  /* R9: memudar dan bergeser di garis waktu morph (360 ms, kurva sama). Mulai kembali begitu kapsul menutup
+     (data-morph="tutup"), jadi tidak menunggu wadahnya hilang. */
+  .area-peta .panel-gunung {
+    transition-property: height, opacity, visibility, transform;
+  }
+
+  .area-peta:has(.sheet-kabar:not([hidden]) .kabar-isi:not([data-morph="tutup"])) .panel-gunung {
     visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(calc(-1 * var(--jarak-16)));
+    transition-duration: calc(var(--gerak-panel) * 1.5);
+    transition-timing-function: cubic-bezier(0.3, 1.2, 0.4, 1);
+  }
+
+  .area-peta:has(.sheet-kabar:not([hidden]) .kabar-isi:not([data-morph="tutup"])) .panel-gunung * {
+    visibility: hidden;
+    pointer-events: none;
+    transition: visibility calc(var(--gerak-panel) * 1.5) step-end;
+  }
+
+  .area-peta:has(.kabar-isi[data-morph="tutup"]) .panel-gunung {
+    transition-duration: calc(var(--gerak-panel) * 1.5);
+    transition-delay: var(--gerak-tekan);
   }
 }
 
@@ -4519,4 +4540,25 @@ body.menu-terbuka .area-peta #panel-gunung * {
 /* Kata Siapa tetap terbuka di belakang menu (R9): scrim menu di atasnya, jadi ketukan di kapsul menutup menu saja. */
 .area-peta:has(.sheet-kabar:not([hidden])) .scrim-menu {
   z-index: calc(var(--z-sheet) + 1);
+}
+
+/* R9: lengkung kecil di kaki tab, supaya tab dan kapsul terbaca sebagai satu bentuk. */
+.kabar-judul::before,
+.kabar-judul::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: var(--jarak-8);
+  height: var(--jarak-8);
+  pointer-events: none;
+}
+
+.kabar-judul::before {
+  right: 100%;
+  background: radial-gradient(circle at 0 0, transparent var(--jarak-8), var(--warna-permukaan-gelap) var(--jarak-8));
+}
+
+.kabar-judul::after {
+  left: 100%;
+  background: radial-gradient(circle at 100% 0, transparent var(--jarak-8), var(--warna-permukaan-gelap) var(--jarak-8));
 }

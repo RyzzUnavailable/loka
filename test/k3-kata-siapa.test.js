@@ -553,7 +553,7 @@ test("R8 A1: app.js menutup detail panel, legenda, layar cari, dan mode pilih; C
   const blok = app.slice(app.indexOf("saatBukaKataSiapa:"), app.indexOf("// \"Hapus data saya\""));
   for (const t of ["modePilih.batal(false)", "legenda.tutup(false)", "cariHp.tutup(false)", "panel.kembali({ fokus: false })"]) assert.ok(blok.includes(t), t);
   const css = fs.readFileSync(path.join(__dirname, "..", "public", "style.css"), "utf8");
-  assert.match(css, /:has\(\.sheet-kabar:not\(\[hidden\]\)\) \.panel-gunung \*\s*\{\s*visibility: hidden;/);
+  assert.match(css, /:has\(\.sheet-kabar:not\(\[hidden\]\) \.kabar-isi:not\(\[data-morph="tutup"\]\)\) \.panel-gunung \*\s*\{\s*visibility: hidden;/);
 });
 
 test("R8 A2: jawaban gunung menggantikan jawaban terdekat, garisnya dibuang dan tidak ada garis baru", () => {
