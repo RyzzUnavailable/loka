@@ -133,7 +133,7 @@
       { judul: "Baca level", isi: "Warna dan angka romawi di penanda sama dengan level dari MAGMA Indonesia. Ketuk kotak Level di kiri atas untuk melihat nama level dan jumlah gunung tiap level." },
       { judul: "Cari gunung", isi: "Ketik nama gunung di kotak cari, lalu pilih dari daftar. Di HP, ketuk ikon kaca pembesar di samping LOKA." },
       { judul: "Buka detail dan jarak", isi: "Ketuk gunung untuk melihat detail dan rekomendasi resmi. Ketuk Lihat jarak untuk jarak dari lokasimu. Kalau izin lokasi ditolak, pilih titik di peta. Titik itu hanya tersimpan di perangkatmu." },
-      { judul: "Nyalakan layer KRB", isi: "Tombol berikon lapisan di sisi kanan menyalakan peta Kawasan Rawan Bencana gunung api. Arti warnanya mengikuti legenda resmi." },
+      { judul: "Nyalakan layer KRB", isi: "Tombol berikon peta lipat di sisi kanan menyalakan peta Kawasan Rawan Bencana gunung api. Arti warnanya mengikuti legenda resmi." },
     ],
     penutup: ["Bukan kanal peringatan resmi PVMBG.", "Untuk keputusan keselamatan, rujuk MAGMA Indonesia, PVMBG."],
   };
