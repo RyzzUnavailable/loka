@@ -5,7 +5,7 @@
    League Spartan hanya untuk tulisan LOKA. Plus Jakarta Sans untuk yang lain. */
 @font-face {
   font-family: "Plus Jakarta Sans";
-  src: url("fonts/pjs-400-latin.woff2") format("woff2");
+  src: url("/fonts/pjs-400-latin.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -13,7 +13,7 @@
 
 @font-face {
   font-family: "Plus Jakarta Sans";
-  src: url("fonts/pjs-600-latin.woff2") format("woff2");
+  src: url("/fonts/pjs-600-latin.woff2") format("woff2");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
@@ -21,7 +21,7 @@
 
 @font-face {
   font-family: "Plus Jakarta Sans";
-  src: url("fonts/pjs-800-latin.woff2") format("woff2");
+  src: url("/fonts/pjs-800-latin.woff2") format("woff2");
   font-weight: 800;
   font-style: normal;
   font-display: swap;
@@ -30,7 +30,7 @@
 /* League Spartan: dihapus saat wordmark SVG dibuat (DESIGN 4.1, P1 nomor 17) */
 @font-face {
   font-family: "League Spartan";
-  src: url("fonts/league-spartan-latin-700-normal.woff2") format("woff2");
+  src: url("/fonts/league-spartan-latin-700-normal.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -3835,4 +3835,43 @@ body {
 .pengaturan-opsi__rinci {
   color: var(--warna-teks-redup);
   text-wrap: pretty;
+}
+
+/* Halaman 404 statis (404.html). Tanpa skrip dan tanpa gaya inline. */
+.laman-404 {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: max(var(--jarak-64), var(--aman-atas)) var(--isi-kanan) max(var(--jarak-24), var(--aman-bawah)) var(--isi-kiri);
+}
+
+.laman-404__isi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jarak-16);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 400px;
+  padding: var(--jarak-24);
+  background: var(--warna-permukaan-dasar);
+  border-radius: var(--radius-wadah);
+  box-shadow: var(--bayang-1);
+}
+
+.laman-404__isi > * {
+  margin: 0;
+}
+
+.laman-404__logo {
+  color: var(--warna-teks-redup);
+  letter-spacing: 0.08em;
+}
+
+.laman-404__tombol {
+  text-decoration: none;
+  /* Sudut dalam = sudut luar (16) - padding (24) tidak mungkin, jadi tombol memakai sudut 16 sendiri. */
+  border-radius: var(--radius-16);
+  margin-top: var(--jarak-8);
 }

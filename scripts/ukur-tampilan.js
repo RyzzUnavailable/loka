@@ -47,6 +47,7 @@ const UKUR_DI_HALAMAN = `(() => {
     ["menu-fitur", ".bar-fitur"], ["pita-data", "#info-baris"], ["strip", ".strip"],
     ["sheet-gunung", "#sheet-gunung"], ["sheet-lisensi", "#sheet-lisensi"], ["sheet-segera", "#sheet-segera"],
     ["dialog-hapus", "#dialog-hapus"], ["petunjuk-titik", "#petunjuk-titik"], ["toast", "#toast"],
+    ["tombol-404", ".laman-404__tombol"],
   ];
   // Layar cari HP terbuka menutupi semua yang lain (jendela modal): hanya kartunya yang diukur.
   const cariTerbuka = !!document.querySelector('#cari-hp[data-buka="true"]');
@@ -289,11 +290,16 @@ async function ukurSatu(chrome, port, vp, aksi, inset) {
     if (inset.atas || inset.kanan || inset.bawah || inset.kiri) {
       await kirim("Emulation.setSafeAreaInsetsOverride", { insets: { top: inset.atas, right: inset.kanan, bottom: inset.bawah, left: inset.kiri } });
     }
-    await kirim("Page.navigate", { url: "http://127.0.0.1:" + port + "/" });
+    // Aksi halaman-404: buka jalur yang tidak ada, jadi yang diukur halaman 404 statis (tanpa peta).
+    const ke404 = aksi === "halaman-404";
+    await kirim("Page.navigate", { url: "http://127.0.0.1:" + port + (ke404 ? "/halaman-tidak-ada" : "/") });
     let siap = false;
+    const cekSiap = ke404
+      ? "document.readyState === 'complete' && !!document.querySelector('.laman-404__tombol')"
+      : "document.readyState === 'complete' && !!document.getElementById('legenda') && !document.getElementById('legenda').hidden";
     for (let i = 0; i < 100 && !siap; i++) {
       await tidur(150);
-      try { siap = await evalJs("document.readyState === 'complete' && !!document.getElementById('legenda') && !document.getElementById('legenda').hidden"); } catch { /* halaman belum siap */ }
+      try { siap = await evalJs(cekSiap); } catch { /* halaman belum siap */ }
     }
     await tidur(500);
     const catatan = [];
