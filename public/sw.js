@@ -64,6 +64,7 @@
     "/kabar.js",
     "/sheet.js",
     "/perintah.js",
+    "/peta-kabar.js",
     "/kata-siapa.js",
     "/tooltip.js",
     "/gulir.js",
