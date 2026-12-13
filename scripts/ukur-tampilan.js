@@ -7,7 +7,7 @@
 //   node scripts/ukur-tampilan.js --rinci                 (semua angka dalam JSON)
 //   node scripts/ukur-tampilan.js --kontras "#414833,#fff" (rasio WCAG dua warna, tanpa Chrome)
 //
-// Aksi: kata-siapa, kata-siapa-hasil, kata-siapa-pc, kata-siapa-terdekat, kata-siapa-terdekat-pc (titik manual palsu), default, krb-nyala, sheet-detail, menu-terbuka, legenda-terbuka, cari-hp-terbuka, panel-pc, panel-tablet,
+// Aksi: kata-siapa, kata-siapa-awal-pc (keadaan awal dengan mouse), kata-siapa-hasil, kata-siapa-pc, kata-siapa-terdekat, kata-siapa-terdekat-pc (titik manual palsu), default, krb-nyala, sheet-detail, menu-terbuka, legenda-terbuka, cari-hp-terbuka, panel-pc, panel-tablet,
 // legenda-pc dan legenda-pc-panel (mouse; legenda dibuka saat kartu gunung ciut atau terbuka, mencetak irisannya)
 // (panel-pc dan panel-tablet membuka panel gunung dan mencetak tabel letak kolom cari, judul, jumlah, grup, tile,
 // scrollbar, dan margin tinta judul/jumlah. panel-pc memakai mouse, panel-tablet memakai sentuh.)
@@ -128,6 +128,7 @@ const UKUR_DI_HALAMAN = `(() => {
   return {
     titikPeta,
     cariHp,
+    kataSiapaAwal: !!document.querySelector('.kabar-isi[data-keadaan="awal"]') && innerHeight >= 480,
     innerW: innerWidth, innerH: innerHeight,
     scrollH: document.documentElement.scrollHeight, scrollW: document.documentElement.scrollWidth,
     komponen: hasil,
@@ -138,6 +139,8 @@ const UKUR_DI_HALAMAN = `(() => {
 function periksa(ukur, rinciKelipatan = true) {
   const masalah = [];
   const k = ukur.komponen;
+  // Kartu Kata Siapa di keadaan awal dipusatkan, jadi jaraknya ke tepi dan ke kontrol di balik scrim bukan angka kisi.
+  const diTengah = (c) => c.nama === "sheet-kata-siapa" && ukur.kataSiapaAwal;
   const bulat = (n) => Math.round(n * 100) / 100;
 
   for (let i = 0; i < k.length; i++) {
@@ -154,7 +157,7 @@ function periksa(ukur, rinciKelipatan = true) {
     for (const c of k) {
       const letak = M.letakSesuai(c, ukur.innerW, ukur.innerH, ukur.inset, k);
       const cek = [["x", letak.x, c.x], ["y", letak.y, c.y]];
-      for (const [p, ok, v] of cek) if (!ok && !KELIPATAN_DIIZINKAN[c.nama + "." + p]) masalah.push({ jenis: "kelipatan8", teks: c.nama + "." + p + " = " + bulat(v) + " (jarak ke tepi bukan kelipatan 8)" });
+      for (const [p, ok, v] of cek) if (!ok && !diTengah(c) && !KELIPATAN_DIIZINKAN[c.nama + "." + p]) masalah.push({ jenis: "kelipatan8", teks: c.nama + "." + p + " = " + bulat(v) + " (jarak ke tepi bukan kelipatan 8)" });
       const ukuran = M.ukuranSesuai(c, ukur.innerW, ukur.innerH);
       for (const p of ["w", "h"]) {
         // Pengecualian: garis 1px (tinggi 49 = 48 + 1), lebar penuh layar, dan komponen yang membentang di antara jarak tepi kelipatan 8.
@@ -166,7 +169,7 @@ function periksa(ukur, rinciKelipatan = true) {
     for (let i = 0; i < k.length; i++) {
       for (let j = i + 1; j < k.length; j++) {
         const g = M.jarakAntar(k[i], k[j]);
-        if (g && g.jarak > 0.01 && g.jarak < 48 && !M.kelipatan8(g.jarak)) {
+        if (g && !diTengah(k[i]) && !diTengah(k[j]) && g.jarak > 0.01 && g.jarak < 48 && !M.kelipatan8(g.jarak)) {
           masalah.push({ jenis: "jarak", teks: "jarak " + k[i].nama + " ke " + k[j].nama + " (" + g.sumbu + ") = " + bulat(g.jarak) });
         }
       }
@@ -371,11 +374,11 @@ async function jalankanAksi(evalJs, aksi) {
   } else if (aksi === "panel-tablet") {
     if (!(await klik("#cari-hp-buka"))) return "tombol cari HP tidak ada, aksi dilewati";
     await tidur(800);
-  } else if (aksi === "kata-siapa" || aksi === "kata-siapa-hasil" || aksi === "kata-siapa-pc" || aksi === "kata-siapa-level" || aksi === "kata-siapa-nama" || /^kata-siapa-terdekat/.test(aksi)) {
+  } else if (aksi === "kata-siapa" || aksi === "kata-siapa-awal-pc" || aksi === "kata-siapa-hasil" || aksi === "kata-siapa-pc" || aksi === "kata-siapa-level" || aksi === "kata-siapa-nama" || /^kata-siapa-terdekat/.test(aksi)) {
     // Buka Kata Siapa lewat segmen bar fitur. "-hasil" dan "-pc" juga mengisi contoh kabar dan menekan Cek kabar.
     if (!(await klik('.bar-fitur__segmen[data-fitur="kata-siapa"]'))) return "segmen Kata Siapa tidak ada, aksi dilewati";
     await tidur(700);
-    if (aksi !== "kata-siapa") {
+    if (aksi !== "kata-siapa" && aksi !== "kata-siapa-awal-pc") {
       const perintah = /terdekat/.test(aksi) ? "gunung api terdekat" : /level/.test(aksi) ? "gunung level siaga" : /nama/.test(aksi) ? "merapi" : "apakh gununh rinyani akan erupsi sore ni??";
       await evalJs("(() => { document.getElementById('kata-siapa-kolom').value = " + JSON.stringify(perintah) + "; })()");
       await klik("#sheet-kata-siapa .kabar-aksi .tombol-tegas");
@@ -412,6 +415,9 @@ async function jalankanAksi(evalJs, aksi) {
           hasil.kolomTerhadapJarak = kartuT.length ? { jarakKeTepiKanan: Math.round(sheet.getBoundingClientRect().right - kartuT[0].getBoundingClientRect().right) } : null;
           return hasil;
         })(),
+        keadaan: sheet.querySelector('.kabar-isi').dataset.keadaan,
+        tengah: (() => { const s = sheet.getBoundingClientRect(), a = q('.area-peta').getBoundingClientRect(); return { dx: Math.round(s.left + s.width / 2 - a.left - a.width / 2), dy: Math.round(s.top + s.height / 2 - a.top - a.height / 2) }; })(),
+        saran: (() => { const w = sheet.querySelector('.kabar-saran'); if (getComputedStyle(w).display === 'none') return 'disembunyikan'; const s = sheet.getBoundingClientRect(); const t = [...w.children].map((b) => b.getBoundingClientRect()); return { baris: new Set(t.map((b) => Math.round(b.top))).size, meluberMendatar: w.scrollWidth > w.clientWidth, terpotong: t.filter((b) => b.left < s.left || b.right > s.right + 0.5 || b.bottom > s.bottom + 0.5).length }; })(),
         alamat: location.pathname,
         lebarDokumen: document.documentElement.scrollWidth, tinggiDokumen: document.documentElement.scrollHeight, tinggiJendela: innerHeight,
         sheetMenimpaStrip: (() => { const a = sheet.getBoundingClientRect(), b = q('.strip').getBoundingClientRect(); return a.bottom > b.top; })(),
@@ -452,7 +458,7 @@ async function ukurSatu(chrome, port, vp, aksi, inset) {
   try {
     await kirim("Page.enable");
     // panel-pc: mouse (hover dan pointer halus), bukan emulasi ponsel. panel-tablet: sentuh (pointer kasar).
-    const pakaiMouse = aksi === "kata-siapa-pc" || aksi === "kata-siapa-terdekat-pc" || aksi === "panel-pc" || aksi === "legenda-pc" || aksi === "legenda-pc-panel";
+    const pakaiMouse = aksi === "kata-siapa-awal-pc" || aksi === "kata-siapa-pc" || aksi === "kata-siapa-terdekat-pc" || aksi === "panel-pc" || aksi === "legenda-pc" || aksi === "legenda-pc-panel";
     await kirim("Emulation.setDeviceMetricsOverride", { width: vp.w, height: vp.h, deviceScaleFactor: 1, mobile: !pakaiMouse });
     if (aksi === "panel-tablet") await kirim("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
     if (inset.atas || inset.kanan || inset.bawah || inset.kiri) {
