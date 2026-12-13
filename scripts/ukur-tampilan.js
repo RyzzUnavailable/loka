@@ -389,7 +389,17 @@ async function jalankanAksi(evalJs, aksi) {
       const gulir = sheet.querySelector('.kabar-hasil');
       const tombol = [...sheet.querySelectorAll('button')].map((b) => ({ t: (b.textContent || b.getAttribute('aria-label')).slice(0, 18), h: Math.round(b.getBoundingClientRect().height), w: Math.round(b.getBoundingClientRect().width) }));
       const pesan = q('#info-baris');
+      // R7: kapsul satu baris, tab judul terhadap kolom, dan chip terhadap tab.
+      const kotakKolom = q('#sheet-kata-siapa .kabar-aksi').getBoundingClientRect();
+      const tab = q('#kata-siapa-judul').getBoundingClientRect();
+      const kapsul = q('#sheet-kata-siapa .kabar-bar').getBoundingClientRect();
+      const pil = [...sheet.querySelectorAll('.kabar-pil')].map((b) => b.getBoundingClientRect());
+      const teksKolom = q('#kata-siapa-kolom');
       return {
+        susunan: { kapsul: r(q('#sheet-kata-siapa .kabar-bar')), tab: r(q('#kata-siapa-judul')), kolomKotak: r(q('#sheet-kata-siapa .kabar-aksi')),
+          tabKiriMinusKolom: Math.round((tab.left - kotakKolom.left) * 10) / 10, tabBawahMinusKapsul: Math.round((tab.bottom - kapsul.top) * 10) / 10,
+          satuBaris: pil.every((b) => Math.abs(b.bottom - kotakKolom.bottom) < 0.5), lebarTeksKolom: Math.round(teksKolom.clientWidth), tinggiTeksKolom: Math.round(teksKolom.clientHeight),
+          pil: pil.map((b) => Math.round(b.width) + 'x' + Math.round(b.height)) },
         barTurun: Number(getComputedStyle(q('.bar-fitur')).opacity) === 0 && q('.bar-fitur').getBoundingClientRect().top >= q('.area-peta').getBoundingClientRect().bottom,
         panel: (() => { const p = sheet.querySelector('.kabar-hasil'); return p.hidden ? 'tersembunyi' : { h: Math.round(p.getBoundingClientRect().height), persenArea: Math.round(p.getBoundingClientRect().height / q('.area-peta').clientHeight * 1000) / 10 }; })(),
         fokusKolom: document.activeElement.id === 'kata-siapa-kolom',

@@ -107,6 +107,8 @@ const PASANGAN = [
   ["Bar fitur tidak aktif", "--warna-teks-terbalik", "--warna-permukaan-gelap", TEKS],
   ["Bar fitur Segera (redup)", "--warna-teks-terbalik-redup", "--warna-permukaan-gelap", TEKS],
   ["Bar fitur aktif", "--warna-teks-utama", "--warna-permukaan-dasar", TEKS],
+  ["Kata Siapa pil", "--warna-teks-terbalik", "--warna-permukaan-gelap-tekan", TEKS],
+  ["Kata Siapa pil Segera (redup)", "--warna-teks-terbalik-redup", "--warna-permukaan-gelap-tekan", TEKS],
   ["Pita data usang", "--warna-teks-terbalik", "--warna-zaitun-800", TEKS],
   ["Pesan galat (merah)", "--galat", "--permukaan", TEKS],
   ["Tautan sumber di strip", "--warna-teks-utama", "--warna-permukaan-dasar", TEKS],
