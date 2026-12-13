@@ -4064,6 +4064,7 @@ body {
 .kabar-aksi {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   gap: var(--jarak-8);
   margin-top: var(--jarak-8);
 }
@@ -4131,6 +4132,17 @@ body {
 
 .kabar-kartu__peta {
   margin-top: var(--jarak-16);
+}
+
+/* Tombol buka rekomendasi resmi: tombol sekunder selebar kartu, minimal 48, boleh dua baris di kartu sempit. */
+.kabar-rekomendasi__tombol {
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  margin-top: var(--jarak-16);
+  padding: 0 var(--jarak-8);
+  text-wrap: balance;
 }
 
 /* Gunung terdekat dari kamu: blok terpisah di bawah hasil kabar, dipisah garis halus. Kartunya sama dengan kartu hasil

@@ -34,6 +34,8 @@
     lihatDiPeta: "Lihat di peta",
     kartu: "Hasil per gunung",
     kartuTerdekat: "Tiga gunung terdekat",
+    lihatRekomendasi: "Lihat rekomendasi resmi",
+    tutupRekomendasi: "Tutup rekomendasi",
     jarakLabel: "Jarak garis lurus",
     jarakCatatan: "Jarak garis lurus ke titik gunung, bukan jarak tempuh.",
   });
@@ -107,8 +109,33 @@
     return dl;
   }
 
-  // Kartu satu gunung: nama dan wilayah, papan status (level persis MAGMA, waktu data), rekomendasi resmi utuh
-  // (nomor, tanggal, pembuat, teks, sumber), lalu tombol "Lihat di peta". Komponen sama dengan sheet gunung.
+  // Teks rekomendasi resmi disembunyikan di balik satu tombol, khusus kartu Kata Siapa (bagian dari Sheet tidak diubah).
+  // Teksnya tetap utuh di DOM; hanya hidden yang berganti. Nomor, tanggal, pembuat, dan sumber selalu tampil.
+  // Mengembalikan tombolnya, atau null kalau laporannya belum ada.
+  let nomorTeks = 0;
+  function pasangLipatan(dokumen, bagian, namaGunung) {
+    const teks = Array.from(bagian.children).find((e) => e.className.split(" ").includes("rekomendasi__teks"));
+    if (!teks) return null;
+    const id = "kata-siapa-rekomendasi-" + ++nomorTeks;
+    teks.setAttribute("id", id);
+    const tombol = el(dokumen, "button", "tombol-sekunder dapat-ditekan t-isi-tebal kabar-rekomendasi__tombol");
+    tombol.setAttribute("type", "button");
+    tombol.setAttribute("aria-controls", id);
+    const atur = (buka) => {
+      const label = buka ? TEKS.tutupRekomendasi : TEKS.lihatRekomendasi;
+      teks.hidden = !buka;
+      tombol.textContent = label;
+      tombol.setAttribute("aria-expanded", String(buka));
+      tombol.setAttribute("aria-label", label + ": " + namaGunung);
+    };
+    atur(false);
+    tombol.addEventListener("click", () => atur(teks.hidden));
+    bagian.insertBefore(tombol, teks);
+    return tombol;
+  }
+
+  // Kartu satu gunung: nama dan wilayah, papan status (level persis MAGMA, waktu data), rekomendasi resmi
+  // (nomor, tanggal, pembuat, tombol buka teks, sumber), lalu tombol "Lihat di peta". Komponen sama dengan sheet gunung.
   // jarakKm (opsional): bila ada, baris "Jarak garis lurus" tampil di bawah papan status.
   function buatKartu(dokumen, g, konteks, lihatDiPeta, jarakKm) {
     const li = el(dokumen, "li", "kabar-kartu");
@@ -117,13 +144,16 @@
     li.appendChild(Sheet.buatPapanStatus(dokumen, g, konteks.waktuWib));
     const barisJarak = jarakKm === undefined ? null : buatBarisJarak(dokumen, jarakKm);
     if (barisJarak) li.appendChild(barisJarak);
-    li.appendChild(Sheet.buatBagianRekomendasi(dokumen, g, konteks));
+    const rekomendasi = Sheet.buatBagianRekomendasi(dokumen, g, konteks);
+    const tombolRekomendasi = pasangLipatan(dokumen, rekomendasi, g.nama);
+    li.appendChild(rekomendasi);
     const tombol = el(dokumen, "button", "tombol-tegas dapat-ditekan dapat-ditekan--gelap t-isi-tebal kabar-kartu__peta", TEKS.lihatDiPeta);
     tombol.setAttribute("type", "button");
     tombol.setAttribute("aria-label", TEKS.lihatDiPeta + ": " + g.nama);
     tombol.addEventListener("click", () => lihatDiPeta(g));
     li.appendChild(tombol);
-    return { li, tombol };
+    // fokusan: tombol kartu dalam urutan Tab.
+    return { li, tombol, fokusan: tombolRekomendasi ? [tombolRekomendasi, tombol] : [tombol] };
   }
 
   // Isi sheet Kata Siapa. opsi: { tutup, ambilDaftar(), ambilKonteks(), lihatDiPeta(gunung), jarak }.
@@ -222,7 +252,7 @@
         for (const g of hasil.gunung) {
           const kartu = buatKartu(dokumen, g, konteks, opsi.lihatDiPeta, kmKe(g));
           daftar.appendChild(kartu.li);
-          fokusKabar.push(kartu.tombol);
+          fokusKabar.push(...kartu.fokusan);
         }
         hasilWadah.appendChild(daftar);
       }
@@ -305,7 +335,7 @@
           for (const t of h.item) {
             const kartu = buatKartu(dokumen, t.gunung, konteks, opsi.lihatDiPeta, t.jarakKm);
             daftarT.appendChild(kartu.li);
-            fokusTerdekat.push(kartu.tombol);
+            fokusTerdekat.push(...kartu.fokusan);
           }
         } else if (h.status === "memuat") {
           pesan(Jarak.TEKS.memuat);

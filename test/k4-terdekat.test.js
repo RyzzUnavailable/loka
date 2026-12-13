@@ -218,7 +218,7 @@ test("kartu terdekat sama bentuknya dengan kartu hasil kabar: status persis MAGM
   assert.equal(rekom.cariKelas("rekomendasi__teks")[0].textContent, "Rekomendasi Merapi");
   assert.ok(rekom.cariKelas("baris-data__nilai").map((n) => n.textContent).includes("N-SM1"));
   assert.match(rekom.cariKelas("rekomendasi__sumber")[0].textContent, /MAGMA Indonesia, PVMBG.*Bukan kanal peringatan resmi PVMBG/);
-  const lihat = kartu.cariTag("button")[0];
+  const lihat = kartu.cariKelas("kabar-kartu__peta")[0];
   assert.equal(lihat.textContent, "Lihat di peta");
   lihat.picu("click");
   assert.equal(s.catatan.peta[0], DAFTAR[1]);
@@ -226,7 +226,7 @@ test("kartu terdekat sama bentuknya dengan kartu hasil kabar: status persis MAGM
   const anak = kartu.children;
   assert.ok(anak.indexOf(kartu.cariKelas("kabar-jarak")[0]) > anak.indexOf(papan) && anak.indexOf(kartu.cariKelas("kabar-jarak")[0]) < anak.indexOf(rekom));
   assert.equal(papan.cariKelas("kabar-jarak").length, 0);
-  assert.deepEqual(s.isi.fokusan.slice(4), s.kartuTerdekat().map((k) => k.cariTag("button")[0]), "Tab: kartu terdekat setelah empat tombol utama");
+  assert.deepEqual(s.isi.fokusan.slice(4), s.kartuTerdekat().flatMap((k) => k.cariTag("button")), "Tab: kartu terdekat setelah empat tombol utama");
 });
 
 test("lokasi ditolak, tidak tersedia, dan tidak didukung memakai teks Jarak.TEKS; Coba lagi memakai pengendali yang sama", () => {
@@ -357,15 +357,15 @@ test("urutan Tab: tutup, kolom, cek, hapus, tombol kartu kabar, lalu blok terdek
   const s = siapkan();
   s.kolom.value = "gunung semeru";
   s.cek.picu("click");
-  const kabar = s.isi.akar.cariKelas("kabar-hasil")[0].cariKelas("kabar-kartu")[0].cariTag("button")[0];
-  assert.deepEqual(s.isi.fokusan, [s.tombolTutup, s.kolom, s.cek, s.hapus, kabar, s.tombolTerdekat()]);
+  const kabar = s.isi.akar.cariKelas("kabar-hasil")[0].cariKelas("kabar-kartu")[0].cariTag("button");
+  assert.deepEqual(s.isi.fokusan, [s.tombolTutup, s.kolom, s.cek, s.hapus, ...kabar, s.tombolTerdekat()]);
   s.jarak.pengendali.tetapkanManual(-7, 110);
-  const nanti = s.isi.fokusan.slice(5);
-  assert.equal(s.isi.fokusan[4], s.isi.akar.cariKelas("kabar-hasil")[0].cariKelas("kabar-kartu")[0].cariTag("button")[0]);
-  assert.deepEqual(nanti, s.kartuTerdekat().map((k) => k.cariTag("button")[0]));
+  const nanti = s.isi.fokusan.slice(6);
+  assert.deepEqual(s.isi.fokusan.slice(4, 6), s.isi.akar.cariKelas("kabar-hasil")[0].cariKelas("kabar-kartu")[0].cariTag("button"));
+  assert.deepEqual(nanti, s.kartuTerdekat().flatMap((k) => k.cariTag("button")));
   s.hapus.picu("click");
   assert.deepEqual(s.isi.fokusan.slice(0, 4), [s.tombolTutup, s.kolom, s.cek, s.hapus]);
-  assert.equal(s.isi.fokusan.length, 7, "Hapus isi hanya mengosongkan kabar, terdekat tetap");
+  assert.equal(s.isi.fokusan.length, 10, "Hapus isi hanya mengosongkan kabar, terdekat tetap");
 });
 
 // ---- Buka tutup berulang ----
