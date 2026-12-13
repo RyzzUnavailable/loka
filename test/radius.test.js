@@ -127,9 +127,14 @@ test("isi wadah tidak melebihi radius wadah - padding", () => {
   assert.equal(radius(".lokasi-tips__isi .tombol-sekunder"), popup);
 
   // Sheet dan lapis gunung (padding 16) dan kartu PC (padding 8 + isi 8): isi langsung = 0.
-  for (const s of [".tombol-tegas", ".tombol-sekunder", ".sheet-gunung__ikon", ".papan-status", ".sheet-tutup", ".cari-hp__tutup", ".panel-baris"]) {
+  for (const s of [".tombol-tegas", ".tombol-sekunder", ".sheet-gunung__ikon", ".papan-status", ".cari-hp__tutup", ".panel-baris"]) {
     assert.equal(radius(s), 0, s);
   }
+
+  // Tombol tutup sheet duduk 8 dari tepi wadah (kepala ditarik 8 ke dalam padding 16): 16 - 8 = 8.
+  assert.equal(radius(".sheet-tutup"), 8);
+  assert.equal(radius(".dialog-hapus"), 16);
+  assert.equal(radius(".tombol-bahaya"), 0, "dialog: wadah 16 - padding 16");
 
   // Baris atas Detail PC sejajar kolom cari (tepi padding kartu 8): radius = 16 - 8 = 8.
   assert.equal(radius(".panel-kembali"), radius(".panel-gunung") - padding(".panel-gunung"));

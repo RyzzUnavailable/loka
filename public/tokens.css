@@ -13,6 +13,10 @@
   --warna-aksen-dekor: #BC6C25;
   --warna-aksen-tombol: #B16217;
   --warna-dasar-putih: #FFFFFF;
+  /* Bahaya (aksi hapus): merah bata, sengaja BUKAN warna Level IV (#BB0916, dipakai untuk Awas). Kontras 7,3:1 di zaitun-50,
+     6,2:1 di zaitun-100, dan teks zaitun-50 di atasnya 7,3:1 (scripts/audit-kontras.js). */
+  --warna-bahaya: #9E2A1F;
+  --warna-teks-di-bahaya: var(--warna-zaitun-50);
 
   --warna-level-1-latar: #137738;
   --warna-level-2-latar: #FBD530;

@@ -265,7 +265,8 @@ test("buatIsiSegera: kapital Segera, judul 'LOKA: nama', tagline persis DAFTAR_F
 
     assert.ok(!akar.textContent.includes(EM_DASH), "tanpa em-dash");
     assert.doesNotMatch(akar.textContent, /\baman\b|dibuka|ditutup/i);
-    assert.equal(akar.cariTag("img").length + akar.cariTag("svg").length, 0, "tanpa ikon atau logo");
+    assert.equal(akar.cariTag("img").length, 0, "tanpa logo");
+    assert.equal(akar.cariTag("svg").length, 1, "hanya ikon X di tombol tutup");
   }
 });
 

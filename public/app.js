@@ -72,6 +72,8 @@
     scrimSheet: document.getElementById("sheet-scrim"),
     // Bar fitur (8.6): ketuk Kata Siapa atau Pijak membuka sheet Segera.
     sheetSegera: document.getElementById("sheet-segera"),
+    dialogHapus: document.getElementById("dialog-hapus"),
+    scrimDialog: document.getElementById("dialog-scrim"),
     segmenFitur: Array.from(document.querySelectorAll(".bar-fitur__segmen")),
     // PC: jendela lisensi menempel di samping menu dan menu tetap terbuka (menu.js).
     diPc: () => layarPc.matches,

@@ -23,6 +23,8 @@
   const IKON = {
     info: ["M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z", "M12 11v5", "M12 8h.01"],
     hapus: ["M4 7h16", "M10 11v6", "M14 11v6", "M6 7l1 13h10l1-13", "M9 7V4h6v3"],
+    // X simetris di sekitar (12, 12): satu bentuk untuk semua tombol tutup (sama dengan ikon tutup di sheet.js).
+    tutup: ["M6 6l12 12M18 6L6 18"],
   };
 
   // Isi menu, urutan di sini = urutan di layar. Item lain (Panduan, Tampilan, Lokasi dan
@@ -33,7 +35,7 @@
   const ITEM_UTILITAS = [
     { id: "lisensi", label: "Sumber data dan lisensi", ikon: "info" },
     { pemisah: true },
-    { id: "hapus-data", label: "Hapus data saya", ikon: "hapus" },
+    { id: "hapus-data", label: "Hapus data saya", ikon: "hapus", bahaya: true },
   ];
 
   // Isi sheet "Sumber data dan lisensi". Nama, versi, dan lisensi diambil dari docs/KOMPONEN.md.
@@ -49,10 +51,20 @@
     { nama: "64 paket turunan", rinci: "Dibawa express dan dotenv. Lisensi MIT, ISC, dan BSD-3-Clause. Daftar lengkap di docs/KOMPONEN.md." },
   ];
 
-  function buatIkon(dokumen, nama) {
+  // Teks dialog hapus. Sesuai isi saatHapusData (app.js): lokasi yang sedang dipakai di aplikasi, titik manual,
+  // dan semua kunci "loka-" di penyimpanan browser (sekarang: titik manual dan pilihan Kinerja peta). Cache data
+  // publik dan data MAGMA tidak disentuh. Server tidak menyimpan data pengguna.
+  const TEKS_HAPUS = {
+    judul: "Hapus data di perangkat ini?",
+    isi: "Titik lokasi manual, lokasi yang sedang dipakai, dan pilihan Kinerja peta akan dihapus dari perangkat ini. Data gunung dari MAGMA tidak berubah.",
+    batal: "Batal",
+    hapus: "Hapus",
+  };
+
+  function buatIkon(dokumen, nama, kelas = "menu-utilitas-ikon") {
     const svg = dokumen.createElementNS(NS_SVG, "svg");
     // Di SVG, className bukan string biasa, jadi kelas dipasang lewat setAttribute.
-    svg.setAttribute("class", "menu-utilitas-ikon");
+    svg.setAttribute("class", kelas);
     svg.setAttribute("width", "24");
     svg.setAttribute("height", "24");
     svg.setAttribute("viewBox", "0 0 24 24");
@@ -79,7 +91,7 @@
         continue;
       }
       const li = el(dokumen, "li", "");
-      const b = el(dokumen, "button", "menu-utilitas-item dapat-ditekan");
+      const b = el(dokumen, "button", "menu-utilitas-item dapat-ditekan" + (item.bahaya ? " menu-utilitas-item--bahaya" : ""));
       b.setAttribute("type", "button");
       b.setAttribute("data-item", item.id);
       b.appendChild(buatIkon(dokumen, item.ikon));
@@ -95,7 +107,8 @@
 
   // Tombol X 48 di pojok kanan atas sheet. Dipakai sheet lisensi dan sheet Segera.
   function buatTombolTutup(dokumen, tutup) {
-    const b = el(dokumen, "button", "sheet-tutup", "×");
+    const b = el(dokumen, "button", "sheet-tutup dapat-ditekan");
+    b.appendChild(buatIkon(dokumen, "tutup", "sheet-tutup-ikon"));
     b.setAttribute("type", "button");
     b.setAttribute("aria-label", "Tutup");
     b.setAttribute("data-tip", "Tutup");
@@ -161,6 +174,28 @@
     return { akar, fokusan: [tombolTutup, kembali] };
   }
 
+  // Isi dialog konfirmasi hapus data. Mengembalikan { akar, fokusan }: Batal dulu (fokus awal), lalu Hapus.
+  function buatIsiHapus(dokumen, { batal, hapus }) {
+    const akar = el(dokumen, "div", "dialog-hapus__isi-wadah");
+    const judul = el(dokumen, "h2", "dialog-hapus__judul t-subjudul", TEKS_HAPUS.judul);
+    judul.setAttribute("id", "hapus-judul");
+    akar.appendChild(judul);
+    const isi = el(dokumen, "p", "dialog-hapus__isi t-isi", TEKS_HAPUS.isi);
+    isi.setAttribute("id", "hapus-isi");
+    akar.appendChild(isi);
+    const aksi = el(dokumen, "div", "dialog-hapus__aksi");
+    const tBatal = el(dokumen, "button", "tombol-sekunder dapat-ditekan t-isi-tebal", TEKS_HAPUS.batal);
+    tBatal.setAttribute("type", "button");
+    tBatal.addEventListener("click", batal);
+    const tHapus = el(dokumen, "button", "tombol-bahaya dapat-ditekan dapat-ditekan--gelap t-isi-tebal", TEKS_HAPUS.hapus);
+    tHapus.setAttribute("type", "button");
+    tHapus.addEventListener("click", hapus);
+    aksi.appendChild(tBatal);
+    aksi.appendChild(tHapus);
+    akar.appendChild(aksi);
+    return { akar, fokusan: [tBatal, tHapus] };
+  }
+
   // Trap fokus: Tab dan Shift+Tab berputar di dalam daftar elemen.
   function jebakFokus(dokumen, e, daftar) {
     if (e.key !== "Tab" || daftar.length === 0) return;
@@ -208,13 +243,15 @@
   // saatUbah(terbuka) dikabari tiap menu membuka atau menutup.
   // saatBukaSheet() dikabari sebelum sheet lisensi atau Segera dibuka (menutup sheet gunung).
   // saatHapusData() dipanggil saat "Hapus data saya" dipilih (menu sudah tertutup).
-  function pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, sheetSegera, segmenFitur = [], daftar = ITEM_UTILITAS, diPc = () => false, saatUbah, saatBukaSheet, saatHapusData }) {
+  function pasang({ dokumen, tombol, menu, scrimMenu, sheet, scrimSheet, sheetSegera, dialogHapus, scrimDialog, segmenFitur = [], daftar = ITEM_UTILITAS, diPc = () => false, saatUbah, saatBukaSheet, saatHapusData }) {
     let fokusMenu = [];
     let tombolItem = []; // tombol item menu yang sedang tampil, untuk penanda aktif
     // Sheet yang sedang terbuka: { wadah, fokusan, asal, melekat }. asal = tombol yang membukanya,
     // tempat fokus kembali saat sheet ditutup. melekat = jendela di samping menu (PC), menu tetap
     // terbuka. Hanya satu sheet yang boleh terbuka.
     let sheetAktif = null;
+    // Dialog konfirmasi hapus: { fokusan, asal } selagi terbuka. Modal: Tab berputar di dalamnya, Esc atau klik di luar membatalkan.
+    let dialogAktif = null;
 
     const menuTerbuka = () => !menu.hidden;
     const sheetTerbuka = () => sheetAktif !== null;
@@ -283,13 +320,48 @@
     // Memilih item selalu menutup menu dulu, lalu membuka isinya.
     function pilih(id) {
       // Di PC jendela lisensi membuka tanpa menutup menu (bukaSheetLisensi memutuskan sendiri).
+      if (id === "hapus-data") return bukaDialogHapus();
       if (id === "lisensi" && diPc()) return bukaSheetLisensi();
       tutupMenu(false);
       if (id === "lisensi") bukaSheetLisensi();
-      else if (id === "hapus-data") {
+      else tombol.focus();
+    }
+
+    // Hapus data saya: selalu lewat dialog konfirmasi. Menu tetap terbuka di belakang scrim dialog; Batal mengembalikan
+    // fokus ke item menu, Hapus menutup semuanya lalu menjalankan saatHapusData (app.js menampilkan toast).
+    function bukaDialogHapus() {
+      if (!dialogHapus) {
+        tutupMenu(false);
         tombol.focus();
         if (saatHapusData) saatHapusData();
-      } else tombol.focus();
+        return;
+      }
+      const item = tombolItem.find((b) => b.getAttribute("data-item") === "hapus-data");
+      const isi = buatIsiHapus(dokumen, { batal: () => tutupDialog(true), hapus: konfirmasiHapus });
+      kosongkan(dialogHapus);
+      dialogHapus.appendChild(isi.akar);
+      dialogHapus.hidden = false;
+      if (scrimDialog) scrimDialog.hidden = false;
+      dialogAktif = { fokusan: isi.fokusan, asal: item || tombol };
+      isi.fokusan[0].focus();
+    }
+
+    function tutupDialog(kembaliKeAsal) {
+      if (!dialogAktif) return;
+      const { asal } = dialogAktif;
+      dialogAktif = null;
+      dialogHapus.hidden = true;
+      if (scrimDialog) scrimDialog.hidden = true;
+      kosongkan(dialogHapus);
+      if (kembaliKeAsal) asal.focus();
+    }
+
+    function konfirmasiHapus() {
+      tutupDialog(false);
+      tutupSheet(false);
+      tutupMenu(false);
+      tombol.focus();
+      if (saatHapusData) saatHapusData();
     }
 
     function bukaMenu() {
@@ -317,7 +389,14 @@
     tombol.addEventListener("click", () => (menuTerbuka() ? tutupMenu(true) : bukaMenu()));
     scrimMenu.addEventListener("click", () => tutupMenu(true));
     scrimSheet.addEventListener("click", () => tutupSheet(true));
+    if (scrimDialog) scrimDialog.addEventListener("click", () => tutupDialog(true));
     dokumen.addEventListener("keydown", (e) => {
+      if (dialogAktif) {
+        // Dialog modal menang atas menu dan sheet: Esc membatalkan, Tab berputar di dalamnya.
+        if (e.key === "Escape") tutupDialog(true);
+        else jebakFokus(dokumen, e, dialogAktif.fokusan);
+        return;
+      }
       if (e.key === "Escape") {
         if (sheetTerbuka()) tutupSheet(true);
         else tutupMenu(true);
@@ -330,8 +409,8 @@
       }
     });
 
-    return { bukaMenu, tutupMenu, menuTerbuka, bukaSheetLisensi, bukaSheetSegera, tutupSheet, sheetTerbuka };
+    return { bukaMenu, tutupMenu, menuTerbuka, bukaSheetLisensi, bukaSheetSegera, tutupSheet, sheetTerbuka, bukaDialogHapus, tutupDialog, dialogTerbuka: () => dialogAktif !== null };
   }
 
-  return { DAFTAR_FITUR, ITEM_UTILITAS, DAFTAR_LISENSI, buatDaftarUtilitas, buatIsiLisensi, buatIsiSegera, pasang };
+  return { DAFTAR_FITUR, ITEM_UTILITAS, DAFTAR_LISENSI, TEKS_HAPUS, buatDaftarUtilitas, buatIsiLisensi, buatIsiSegera, buatIsiHapus, pasang };
 });

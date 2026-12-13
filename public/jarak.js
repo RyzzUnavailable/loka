@@ -54,7 +54,7 @@
     tidakDidukung: "Browser ini tidak mendukung lokasi.",
     tidakTerhitung: "Jarak tidak dapat dihitung.",
     catatan: "Jarak garis lurus dari titik lokasimu ke titik gunung. Bukan tingkat bahaya.",
-    dihapus: "Data lokal LOKA di browser ini sudah dihapus. LOKA tidak menyimpan lokasi atau data pribadi di server.",
+    dihapus: "Data di perangkat ini sudah dihapus",
   };
 
   // ---- Fungsi murni ----

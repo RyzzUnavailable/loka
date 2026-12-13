@@ -280,7 +280,7 @@ test("hapusPenyimpanan: hanya kunci 'loka-' dihapus, penyimpanan rusak atau koso
 });
 
 test("pesan setelah hapus data", () => {
-  assert.equal(Jarak.TEKS.dihapus, "Data lokal LOKA di browser ini sudah dihapus. LOKA tidak menyimpan lokasi atau data pribadi di server.");
+  assert.equal(Jarak.TEKS.dihapus, "Data di perangkat ini sudah dihapus");
 });
 
 test("menu: 'Hapus data saya' menutup menu lalu memanggil saatHapusData sekali", () => {

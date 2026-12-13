@@ -488,6 +488,12 @@ body {
   flex: 1;
 }
 
+/* Item bahaya (Hapus data saya): teks dan ikon --warna-bahaya, bukan warna level. */
+.menu-utilitas-item--bahaya,
+.menu-utilitas-item--bahaya .menu-utilitas-ikon {
+  color: var(--warna-bahaya);
+}
+
 /* Nilai sekarang di kanan item (misalnya "Otomatis" di Tampilan). */
 .menu-utilitas-nilai {
   flex: none;
@@ -1282,13 +1288,16 @@ body {
   min-height: 0;
 }
 
-/* Kepala tetap di atas, hanya daftar yang bergulir. */
+/* Kepala tetap di atas, hanya daftar yang bergulir. Aturan bersama semua jendela dan sheet berjudul (U11): kepala
+   ditarik 8 ke atas dan ke kanan (margin negatif ke dalam padding wadah 16), jadi kotak judul tepat 16 dari tepi atas
+   (8 + setengah dari 48 - 32) dan 16 dari tepi kiri, dan tombol tutup 48 duduk 8 dari tepi atas dan kanan, simetris di sudut. */
 .sheet-kepala {
   display: flex;
   flex: none;
   align-items: center;
   justify-content: space-between;
   min-height: var(--sentuh);
+  margin: calc(-1 * var(--jarak-8)) calc(-1 * var(--jarak-8)) 0 0;
 }
 
 .sheet-judul {
@@ -1296,9 +1305,10 @@ body {
   text-wrap: balance;
 }
 
-/* Tombol tutup: area ketuk 48px di pojok kanan atas sheet. */
+/* Tombol tutup: 48 x 48, ikon X SVG 24 yang sama dengan semua tombol tutup lain (bukan huruf "×", yang duduk
+   rendah dan agak kiri karena baseline font). Sudut 8 = wadah 16 - jarak 8 dari tepi wadah. */
 .sheet-tutup {
-  display: inline-flex;
+  display: flex;
   flex: none;
   align-items: center;
   justify-content: center;
@@ -1307,21 +1317,24 @@ body {
   margin: 0;
   padding: 0;
   background: none;
-  color: var(--teks-redup);
+  color: var(--warna-zaitun-900);
   border: 0;
-  border-radius: 0;
-  font: 400 32px/1 var(--font-sans);
+  border-radius: var(--radius-8);
   cursor: pointer;
 }
 
-.sheet-tutup:hover {
-  background: var(--latar);
-  color: var(--teks);
+.sheet-tutup svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .sheet-tutup:focus-visible {
-  outline: 3px solid var(--utama);
-  outline-offset: -3px;
+  outline: 2px solid var(--warna-fokus-cincin);
+  outline-offset: -2px;
 }
 
 .sheet-daftar {
@@ -1460,10 +1473,12 @@ body {
   gap: 0;
 }
 
+/* Padding atas 8: kepala bersama ditarik 8 ke atas, jadi "Segera" tetap 16 dari tepi atas sheet. */
 .segera-kepala-teks {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  padding-top: var(--jarak-8);
 }
 
 .segera-kapital {
@@ -2210,10 +2225,12 @@ body {
 .pita-data__muat {
   position: relative;
   flex: none;
-  width: var(--jarak-48);
+  min-width: var(--jarak-48);
   height: var(--jarak-48);
   margin: 0;
-  padding: 0;
+  padding: 0 var(--jarak-8);
+  /* Tombol tidak pernah patah: lebar mengikuti isi, teks di kirinya yang membungkus. */
+  white-space: nowrap;
   background: transparent;
   color: var(--warna-teks-terbalik);
   border: 0;
@@ -3420,4 +3437,75 @@ body {
   flex: none;
   padding: 0 var(--jarak-16);
   white-space: nowrap;
+}
+
+/* Dialog konfirmasi hapus data (U11). Wadah 16, padding 16, jadi isi langsung (tombol) bersudut 0.
+   Di tengah area peta, lebar maksimal 320, di atas semua sheet dan menu. */
+.scrim-dialog {
+  z-index: var(--z-dialog);
+}
+
+.dialog-hapus {
+  position: absolute;
+  top: 50%;
+  right: var(--jarak-16);
+  left: var(--jarak-16);
+  z-index: calc(var(--z-dialog) + 1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--jarak-16);
+  max-width: 320px;
+  margin: 0 auto;
+  padding: var(--jarak-16);
+  background: var(--warna-permukaan-dasar);
+  color: var(--warna-teks-utama);
+  border-radius: var(--radius-wadah);
+  box-shadow: var(--bayang-2);
+  transform: translateY(-50%);
+}
+
+.dialog-hapus[hidden] {
+  display: none;
+}
+
+.dialog-hapus__isi-wadah {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jarak-16);
+}
+
+.dialog-hapus__judul,
+.dialog-hapus__isi {
+  margin: 0;
+}
+
+.dialog-hapus__aksi {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--jarak-8);
+}
+
+.dialog-hapus__aksi > button {
+  min-width: 0;
+  padding: 0 var(--jarak-8);
+}
+
+/* Tombol bahaya: latar --warna-bahaya, teks zaitun-50 (7,3:1). Sudut 0 (16 - padding 16). */
+.tombol-bahaya {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--jarak-48);
+  margin: 0;
+  background: var(--warna-bahaya);
+  color: var(--warna-teks-di-bahaya);
+  border: 0;
+  border-radius: 0;
+  font-family: var(--font-teks);
+  cursor: pointer;
+}
+
+.tombol-bahaya:focus-visible {
+  outline: 2px solid var(--warna-fokus-cincin);
+  outline-offset: 2px;
 }
