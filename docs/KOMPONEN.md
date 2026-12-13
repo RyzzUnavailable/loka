@@ -105,11 +105,12 @@ Berkas ada di `public/fonts/` dan dimuat lewat `@font-face` di `public/style.css
 | Favicon | `public/favicon.svg` | Berkas SVG di repo ini | Bagian dari karya LOKA |
 | Ikon antarmuka | Path SVG di `public/index.html` dan `public/*.js` | Ditulis langsung di kode, tanpa memasang pustaka ikon | Bagian dari karya LOKA |
 | Ikon GitHub (Octicons `mark-github`, `@primer/octicons` 19.43.0) | `public/ikon/mark-github.svg` | Salinan `build/svg/mark-github-24.svg` dari <https://www.npmjs.com/package/@primer/octicons>, aset statis, bukan dependensi runtime | MIT, teks di `public/ikon/LICENSE-octicons.txt`. Dipakai hanya untuk menaut ke repositori GitHub tim, mengikuti pedoman merek GitHub |
+| Logo Politeknik Sinar Mas Berau Coal | `public/assets/logo-kampus.png` | Berkas dari kampus, hanya diperkecil jadi tinggi 80 piksel | Milik Politeknik Sinar Mas Berau Coal, dipakai untuk atribusi pembuat. Bukan bagian lisensi karya LOKA |
 
 Penanda hak atas karya LOKA mengikuti bagian "Hak kekayaan intelektual" di README.
 
 ## Lingkungan
-| Logo Politeknik Sinar Mas Berau Coal | `public/assets/logo-kampus.png` | Berkas dari kampus, hanya diperkecil jadi tinggi 80 piksel | Milik Politeknik Sinar Mas Berau Coal, dipakai untuk atribusi pembuat. Bukan bagian lisensi karya LOKA |
+
 
 | Nama | Versi | Lisensi |
 | --- | --- | --- |
