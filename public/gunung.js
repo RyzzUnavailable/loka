@@ -41,6 +41,14 @@
     return LABEL_LEVEL[level] || null;
   }
 
+  // Nama di dalam kurung pada label ("Level II (Waspada)" jadi "Waspada"). Dipakai legenda
+  // ringkas. Tidak menulis nama baru: tetap satu sumber, yaitu LABEL_LEVEL.
+  function namaPendek(level) {
+    const label = LABEL_LEVEL[level];
+    const cocok = label && /\(([^)]+)\)$/.exec(label);
+    return cocok ? cocok[1] : null;
+  }
+
   // Koordinat valid: angka hingga, lintang -90..90, bujur -180..180.
   // Pasangan tepat (0, 0) dianggap tidak valid (biasanya pengisi kosong).
   function normalisasiKoordinat(lat, lon) {
@@ -142,6 +150,15 @@
     };
   }
 
+  // Umur data sebagai teks yang mudah dibaca. Hanya format: di bawah 60 menit "N menit lalu",
+  // 1 sampai 47 jam "N jam lalu", 48 jam ke atas "N hari lalu". Dibulatkan ke bawah.
+  function teksUmur(menit) {
+    const m = Number.isFinite(menit) ? Math.max(0, Math.floor(menit)) : 0;
+    if (m < 60) return m + " menit lalu";
+    if (m < 48 * 60) return Math.floor(m / 60) + " jam lalu";
+    return Math.floor(m / (24 * 60)) + " hari lalu";
+  }
+
   // Ringkasan data yang tidak ditampilkan, untuk catatan di halaman.
   function ringkasDilewati(dilewati) {
     const jumlah = { koordinat: 0, level: 0, bentuk: 0 };
@@ -162,12 +179,14 @@
     ubahAngka,
     normalisasiLevel,
     labelLevel,
+    namaPendek,
     normalisasiKoordinat,
     normalisasiGunung,
     prosesDaftar,
     teksElevasi,
     formatWaktuWib,
     usiaData,
+    teksUmur,
     ringkasDilewati,
   };
 });

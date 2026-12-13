@@ -23,7 +23,7 @@ const DAFTAR_CONTOH = [
   gunung("CT4", "Gunung Contoh D", 1.2, 124.8, 1784, 3),
 ];
 
-// Daftar untuk dilihat di browser lewat "npm run contoh". Memuat semua level,
+// Daftar lengkap untuk tes (bukan untuk aplikasi). Memuat semua level,
 // serta beberapa data rusak untuk menguji penanganan kondisi khusus.
 const DAFTAR_DEMO = [
   gunung("DM01", "Gunung Contoh Satu", 3.2, 98.5, 2460, 1),
@@ -48,4 +48,26 @@ const DAFTAR_DEMO = [
   gunung("XS01", "<img src=x onerror=alert(1)> Gunung Uji HTML", -4.0, 122.0, 900, 2),
 ];
 
-module.exports = { DAFTAR_CONTOH, DAFTAR_DEMO };
+// Laporan aktivitas terakhir per gunung (karangan, berlabel sample).
+const LAPORAN_CONTOH = [
+  {
+    gunung_api: { code: "CT1" },
+    laporan_terakhir: {
+      noticenumber: "SAMPLE-001",
+      tanggal: "2026-12-10",
+      dibuat_oleh: "Petugas Contoh (sample)",
+      rekomendasi: "Rekomendasi contoh untuk tes (sample).",
+    },
+  },
+  {
+    gunung_api: { code: "CT3" },
+    laporan_terakhir: {
+      noticenumber: "SAMPLE-002",
+      tanggal: "2026-12-11",
+      dibuat_oleh: "Petugas Contoh (sample)",
+      rekomendasi: "Rekomendasi contoh kedua (sample).",
+    },
+  },
+];
+
+module.exports = { DAFTAR_CONTOH, DAFTAR_DEMO, LAPORAN_CONTOH };

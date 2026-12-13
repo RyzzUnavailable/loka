@@ -17,6 +17,12 @@ test("label level persis seperti MAGMA", () => {
   assert.deepEqual(Gunung.DAFTAR_LEVEL, [1, 2, 3, 4]);
 });
 
+test("nama pendek level diambil dari label MAGMA, tidak ditulis ulang", () => {
+  assert.deepEqual(Gunung.DAFTAR_LEVEL.map(Gunung.namaPendek), ["Normal", "Waspada", "Siaga", "Awas"]);
+  assert.equal(Gunung.namaPendek(0), null);
+  assert.equal(Gunung.namaPendek(5), null);
+});
+
 test("ubahAngka: angka dan teks angka diterima, selain itu null", () => {
   assert.equal(Gunung.ubahAngka(5), 5);
   assert.equal(Gunung.ubahAngka(-7.54), -7.54);
@@ -146,6 +152,19 @@ test("formatWaktuWib: UTC+7 dengan zona waktu tertulis", () => {
   for (const buruk of ["bukan tanggal", "", null, undefined, 123]) {
     assert.equal(Gunung.formatWaktuWib(buruk), null, String(buruk));
   }
+});
+
+test("teksUmur: menit, jam, dan hari dengan batas yang tepat", () => {
+  assert.equal(Gunung.teksUmur(0), "0 menit lalu");
+  assert.equal(Gunung.teksUmur(1), "1 menit lalu");
+  assert.equal(Gunung.teksUmur(59), "59 menit lalu");
+  assert.equal(Gunung.teksUmur(60), "1 jam lalu");
+  assert.equal(Gunung.teksUmur(390), "6 jam lalu");
+  assert.equal(Gunung.teksUmur(47 * 60 + 59), "47 jam lalu");
+  assert.equal(Gunung.teksUmur(48 * 60), "2 hari lalu");
+  assert.equal(Gunung.teksUmur(72 * 60 + 30), "3 hari lalu");
+  assert.equal(Gunung.teksUmur(-5), "0 menit lalu");
+  assert.equal(Gunung.teksUmur(NaN), "0 menit lalu");
 });
 
 test("usiaData: tertinggal hanya kalau lebih dari 15 menit", () => {

@@ -1,0 +1,39 @@
+# LOKA - konfigurasi Fly.io untuk pre-live (data arsip, tanpa kredensial MAGMA).
+# Dockerfile SAMA dengan live. Beda hanya di berkas ini: LOKA_MODE=arsip
+# membuat server tidak login dan tidak memanggil MAGMA.
+# HANYA SATU mesin dan volume sendiri. Jangan dipakai bersama app live.
+# Tidak ada nilai rahasia di berkas ini. Peta KRB (opsional) diisi lewat perintah fly terpisah.
+
+app = "loka-velography-prelive"
+primary_region = "sin"
+
+[build]
+
+[env]
+  LOKA_MODE = "arsip"
+  TRUST_PROXY = "1"
+  PORT = "8080"
+  DATA_DIR = "/data"
+
+[mounts]
+  source = "loka_prelive_data"
+  destination = "/data"
+
+# Arsip hanya dibaca, jadi aman berhenti saat sepi dan menyala lagi saat ada tamu.
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/api/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

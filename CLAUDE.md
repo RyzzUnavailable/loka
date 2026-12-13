@@ -5,7 +5,7 @@ Baca file ini sebelum mengerjakan apa pun di repo.
 ## Proyek
 
 - **LOKA**: webapp (PWA) info bahaya geologi untuk masyarakat, memakai data MAGMA Indonesia.
-- LOKA punya menu tiga fitur: **MDPL** (Mendaki Dengan Perasaan Lega, tagline "Lega karena tahu, bukan karena dijamin aman."), **Kata Siapa** ("Dengar kabar soal gunung? Cek data resminya."), dan **Pijak** ("Cek lokasi sebelum kamu menetap."). Yang dibangun sekarang MDPL. Dua lainnya tampil di menu dengan label "Segera".
+- LOKA punya menu tiga fitur: **MDPL** (Mendaki Dengan Perasaan Lega, tagline "Lega karena tahu, bukan karena dijamin aman."), **Kata Siapa** ("Dari kata ke data."), dan **Pijak** ("Bijak sebelum berpijak."). Yang dibangun sekarang MDPL. Dua lainnya tampil di menu dengan label "Segera".
 - Aplikasi memakai data asli. Data contoh hanya untuk tes otomatis.
 - Lomba: MAGMA API Hackathon 2026, tim **Velography**.
 - Batas kumpul: 13 Desember 2026, 23.59 WIB. Target selesai Minggu siang untuk rekam video.
@@ -41,10 +41,13 @@ Baca file ini sebelum mengerjakan apa pun di repo.
 | Versi | Isi |
 | --- | --- |
 | v0.1.0 | Kerangka server, login API dari server, cache |
-| v0.2.0 | Peta fullscreen dan layer bahaya |
+| v0.2.0 | Peta dan desain v1.1 |
 | v0.3.0 | Lokasi otomatis atau pin manual, jarak ke bahaya, hapus data saya |
 | v0.4.0 | Notifikasi |
 | v0.5.0 | Tur izin dan panduan pengguna |
+| v1.0.0 | LOKA: MDPL matang |
+| v2.0.0 | LOKA: Kata Siapa |
+| v3.0.0 | LOKA: Pijak |
 
 Kerjakan berurutan. Jangan menambah fitur di luar daftar tanpa diminta.
 
@@ -58,7 +61,7 @@ Sisipan sebelum v0.3.0: rombak tampilan sesuai `docs/desain/` (cabang `feat/desa
 - Prompt izin lokasi dan notifikasi baru muncul setelah peta tampil dan user mengetuk tombol.
 - Izin bersifat opsional. Kalau ditolak, pin manual tetap bisa dipakai dan ada panduan mengaktifkannya (beda untuk iPhone, Android, PC).
 - Penanda wilayah user melayang di layar, bisa diketuk untuk ganti lokasi.
-- Tanpa login. Simpan di perangkat. Server hanya menyimpan koordinat dan alamat notifikasi, dengan persetujuan dan tombol hapus.
+- Tanpa login. Simpan di perangkat. Server hanya menyimpan koordinat dan alamat notifikasi, dengan persetujuan dan tombol hapus. Titik GPS tidak pernah disimpan. Titik manual disimpan hanya di perangkat (localStorage, kunci `loka-titik-manual`, isi `{v,lat,lon}`) dan bisa dihapus lewat "Hapus data saya".
 - Jangan pakai em-dash di teks aplikasi dan dokumentasi.
 
 ## Aturan data (wajib, syarat lomba)

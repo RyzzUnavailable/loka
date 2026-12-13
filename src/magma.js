@@ -242,7 +242,13 @@ function buatMagma({
     return ambil("/api/v2/volcano/list", "ambil daftar gunung", daftarValid);
   }
 
-  return { login, ambilStatus, ambilDaftarGunung };
+  // Laporan aktivitas terakhir per gunung (dipakai untuk rekomendasi resmi).
+  // Valid kalau array tidak kosong. Isi disimpan apa adanya.
+  function ambilLaporan() {
+    return ambil("/api/v2/volcano/var", "ambil laporan", daftarValid);
+  }
+
+  return { login, ambilStatus, ambilDaftarGunung, ambilLaporan };
 }
 
 module.exports = { buatMagma, punyaIsi, daftarValid, hitungBerlakuSampai };

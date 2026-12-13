@@ -1,8 +1,8 @@
-// Server MAGMA tiruan lokal, dipakai tes dan "npm run contoh".
+// Server MAGMA tiruan lokal, hanya dipakai tes otomatis.
 // Semua data karangan. Tidak ada kredensial atau respons asli di sini.
 
 const http = require("node:http");
-const { DAFTAR_CONTOH } = require("./data-contoh");
+const { DAFTAR_CONTOH, LAPORAN_CONTOH } = require("./data-contoh");
 
 // Bentuk balasan status gunung (nilai karangan, semuanya berlabel sample).
 const DATA_CONTOH = {
@@ -23,10 +23,12 @@ function buatServerTiruan() {
     hitLogin: 0,
     hitData: 0, // status gunung
     hitDaftar: 0, // daftar gunung
+    hitLaporan: 0, // laporan aktivitas terakhir
+    authLaporan: [],
     permintaanLogin: [],
     authData: [],
     authDaftar: [],
-    urutan: [], // urutan panggilan: "login", "status", "daftar"
+    urutan: [], // urutan panggilan: "login", "status", "daftar", "laporan"
     saatLogin: null,
     // Token berurutan: token-palsu-1, token-palsu-2, ...
     perilakuLogin: () => ({
@@ -40,6 +42,7 @@ function buatServerTiruan() {
     }),
     perilakuData: () => ({ status: 200, body: DATA_CONTOH }),
     perilakuDaftar: () => ({ status: 200, body: DAFTAR_CONTOH }),
+    perilakuLaporan: () => ({ status: 200, body: LAPORAN_CONTOH }),
   };
 
   const server = http.createServer(async (req, res) => {
@@ -64,6 +67,11 @@ function buatServerTiruan() {
       tiruan.urutan.push("daftar");
       tiruan.authDaftar.push(req.headers.authorization || null);
       balasan = tiruan.perilakuDaftar();
+    } else if (req.method === "GET" && url.pathname === "/api/v2/volcano/var") {
+      tiruan.hitLaporan++;
+      tiruan.urutan.push("laporan");
+      tiruan.authLaporan.push(req.headers.authorization || null);
+      balasan = tiruan.perilakuLaporan();
     } else {
       balasan = { status: 404, body: {} };
     }

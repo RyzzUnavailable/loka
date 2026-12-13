@@ -4,33 +4,223 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>LOKA</title>
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#414833">
+  <link rel="apple-touch-icon" href="/ikon/apple-touch-180.png">
+  <script src="/tier.js"></script>
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/tipografi.css">
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <div class="aplikasi">
     <main class="area-peta">
       <div id="peta" aria-label="Peta gunung api di Indonesia"></div>
-      <div class="lapisan-atas">
+
+      <!-- Panel kiri PC (DESIGN v1.1, 21.2). Hanya tampil di PC (CSS); di HP dan tablet display none.
+           Letaknya sebelum scrim supaya scrim (lapis sama) tetap menutupinya saat dialog modal terbuka.
+           Isi baris dibuat panel.js. Fokus tetap di kolom Cari, baris dipilih lewat aria-activedescendant. -->
+      <aside id="panel-gunung" class="panel-gunung" aria-label="Daftar gunung api">
+        <!-- Kepala kartu: tetap di atas, tidak ikut bergerak saat kartu mengembang atau menciut.
+             Ciut: kotak cari tampil sebagai tombol (ikon + label). Terbuka: kolom Cari + tombol ciutkan. -->
+        <div class="panel-kepala">
+          <div class="panel-cari">
+            <svg class="panel-cari__ikon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>
+            <button id="panel-cari-buka" class="panel-cari__buka t-isi" type="button" aria-controls="panel-isi">Cari gunung</button>
+            <label class="info-label" for="panel-cari-input">Cari gunung</label>
+            <input id="panel-cari-input" class="panel-cari__input t-isi" type="search" role="combobox" aria-expanded="true" aria-controls="daftar-gunung" aria-autocomplete="list" aria-activedescendant="" placeholder="Cari nama gunung" autocomplete="off" spellcheck="false">
+            <button id="panel-cari-hapus" class="panel-cari__hapus dapat-ditekan" type="button" aria-label="Hapus pencarian" data-tip="Hapus pencarian" data-tip-sisi="bawah" hidden>
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+          <!-- Tombol ciutkan ada di dalam kartu. Keadaan (awal ciut) hanya di memori halaman (app.js), tidak disimpan. -->
+          <button id="panel-ciut" class="panel-ciut dapat-ditekan" type="button" aria-label="Buka panel gunung" data-tip="" data-tip-sisi="bawah" aria-expanded="false" aria-controls="panel-isi">
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 15l6-6 6 6"/></svg>
+          </button>
+        </div>
+        <!-- Isi kartu: awalnya inert (ciut). app.js melepas inert saat kartu terbuka. -->
+        <div id="panel-isi" class="panel-isi" inert>
+          <div class="panel-gunung__kepala">
+            <h2 class="panel-gunung__judul t-subjudul">Gunung api</h2>
+            <span id="panel-jumlah" class="panel-gunung__jumlah t-subjudul"></span>
+          </div>
+          <div class="panel-gulir">
+            <div id="daftar-gunung" class="panel-daftar" role="listbox" aria-label="Daftar gunung api"></div>
+            <div id="panel-kosong" class="panel-kosong" hidden></div>
+          </div>
+          <!-- Keadaan Detail (21.2): isi sheet penuh dibuat sheet.js. Judul, daftar, dan gulir disembunyikan CSS selama Detail. -->
+          <div id="panel-detail" class="panel-detail" hidden></div>
+        </div>
+      </aside>
+
+      <!-- Scrim ada di dalam <main>, jadi tidak pernah menutupi strip sumber (di luar <main>). -->
+      <button id="menu-scrim" class="scrim scrim-menu" type="button" aria-label="Tutup menu" tabindex="-1" hidden></button>
+      <button id="sheet-scrim" class="scrim" type="button" aria-label="Tutup" tabindex="-1" hidden></button>
+
+      <!-- Plakat atas (DESIGN v1.1, 8.1): hamburger 48, pembatas, tulisan LOKA. 136 x 48. -->
+      <header class="plakat">
+        <button id="tombol-menu" class="plakat-menu dapat-ditekan" type="button" aria-label="Buka menu" data-tip="Menu" data-tip-sisi="bawah" aria-expanded="false" aria-controls="menu-utilitas">
+          <svg class="plakat-ikon plakat-ikon-buka" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 6h14M5 12h14M5 18h14"/></svg>
+          <svg class="plakat-ikon plakat-ikon-tutup" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <span class="plakat-pembatas" aria-hidden="true"></span>
+        <!-- Sementara masih teks League Spartan karena wordmark SVG belum ada (P1 langkah 17).
+             Bukan tombol: ketuk tulisan LOKA tidak melakukan apa-apa. -->
         <h1 class="merek">LOKA</h1>
-        <div id="legenda"></div>
+      </header>
+
+      <!-- Tombol pembuka pencarian (HP dan tablet). Di kanan plakat, sebaris dengan plakat; di PC tidak ada
+           (display none) karena kartu PC sudah punya kotak cari. Gayanya meminjam tombol Lokasiku. -->
+      <button id="cari-hp-buka" class="cari-buka kontrol-lokasiku__tombol dapat-ditekan" type="button" aria-label="Cari gunung" aria-haspopup="dialog" aria-expanded="false" aria-controls="cari-hp" data-tip="Cari gunung" data-tip-sisi="bawah">
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>
+      </button>
+
+      <!-- Menu utilitas (8.2). Isi <ul> dibuat menu.js dari ITEM_UTILITAS. -->
+      <nav id="menu-utilitas" class="menu-utilitas" aria-label="Menu utilitas" hidden></nav>
+
+      <!-- Legenda (8.4, 8.5): satu wadah yang mengembang dari chip (morph). Tertutup: chip 272 x 48.
+           Terbuka: isi panel, 272 x 256. Disembunyikan sampai data pertama masuk, supaya tidak tampil
+           jumlah 0 seolah data. Isi chip dan aria-label dibuat tampilan.js. Ketuk di luar menutup. -->
+      <div id="legenda" class="legenda" hidden>
+        <button id="legenda-chip" class="legenda__chip dapat-ditekan" type="button" aria-expanded="false" aria-controls="legenda-panel" aria-label="Legenda level" data-tip="Legenda level aktivitas" data-tip-sisi="bawah"></button>
+        <div id="legenda-panel" class="legenda__panel" role="dialog" aria-labelledby="legenda-judul" inert>
+          <div class="legenda__kepala">
+            <h2 id="legenda-judul" class="legenda__judul t-kapital">Level aktivitas</h2>
+            <button id="legenda-tutup" class="legenda__tutup dapat-ditekan" type="button" aria-label="Tutup legenda" data-tip="Tutup" data-tip-sisi="bawah">
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 15l6-6 6 6"/></svg>
+            </button>
+          </div>
+          <ul id="legenda-daftar" class="legenda__daftar"></ul>
+        </div>
       </div>
+
+      <!-- Kontrol zoom (8.3): pengganti kontrol bawaan Leaflet. 48 x 96, kanan atas. -->
+      <div class="kontrol-zoom" role="group" aria-label="Zoom peta">
+        <button id="zoom-masuk" class="kontrol-zoom__tombol dapat-ditekan" type="button" aria-label="Perbesar peta" data-tip="Perbesar peta" data-tip-sisi="kiri" aria-disabled="false">
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button id="zoom-keluar" class="kontrol-zoom__tombol dapat-ditekan" type="button" aria-label="Perkecil peta" data-tip="Perkecil peta" data-tip-sisi="kiri" aria-disabled="false">
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg>
+        </button>
+      </div>
+
+      <!-- Tombol Lokasiku: tepat di bawah kontrol zoom. Mengetuk meminta lokasi satu kali (jarak.js). -->
+      <div class="kontrol-lokasiku">
+        <button id="lokasiku-tombol" class="kontrol-lokasiku__tombol dapat-ditekan" type="button" aria-label="Lokasi kamu" data-tip="Lokasi kamu" data-tip-sisi="kiri">
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+        </button>
+      </div>
+
+      <!-- Layer KRB (WMS publik). Disembunyikan sampai /api/konfigurasi memberi alamat dan nama layer.
+           Default mati. Layer dan gambar legenda baru dibuat krb.js saat tombol dinyalakan. -->
+      <div id="krb" class="kontrol-krb" hidden>
+        <button id="krb-tombol" class="kontrol-krb__tombol dapat-ditekan" type="button" aria-pressed="false" aria-label="Layer KRB gunung api" data-tip="Layer KRB" data-tip-sisi="kiri">
+          <svg class="krb-ikon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="krb-ikon__atas" d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 16l9 5 9-5"/></svg>
+        </button>
+        <!-- Hanya HP (U16): tombol ikon info 48 tepat di bawah tombol layer, tampil selama layer menyala. Membuka jendela legenda
+             di tengah layar (menu.js). Di tablet dan PC disembunyikan CSS, kartu di bawah yang dipakai. -->
+        <button id="krb-legenda-tombol" class="kontrol-krb__info-tombol dapat-ditekan" type="button" aria-label="Legenda layer KRB" data-tip="Legenda KRB" data-tip-sisi="kiri" hidden>
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></svg>
+        </button>
+        <div id="krb-info" class="kontrol-krb__info" role="group" aria-labelledby="krb-judul" hidden>
+          <div id="krb-isi" class="kontrol-krb__isi">
+            <h2 id="krb-judul" class="kontrol-krb__judul t-label">Kawasan Rawan Bencana gunung api</h2>
+            <p class="kontrol-krb__catatan t-catatan-tetap">Arti kode dan warna mengikuti legenda resmi layer. LOKA tidak menafsirkannya ulang.</p>
+            <p class="kontrol-krb__catatan t-catatan-tetap">Layer KRB: MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi PVMBG.</p>
+            <div id="krb-legenda" class="kontrol-krb__legenda"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sheet gunung terpilih (8.8): ringkas dan penuh, dibuat sheet.js. Bukan modal: peta tetap
+           bisa diketuk (ketuk peta menutup sheet). Letaknya di DOM setelah zoom dan sebelum bar fitur,
+           jadi urutan Tab: marker, sheet, bar (11.3). Fokus pindah ke judul saat dibuka. -->
+      <div id="sheet-gunung" class="sheet-gunung" role="dialog" aria-modal="false" aria-labelledby="sheet-judul" hidden></div>
+
+      <!-- Bar fitur (8.6). Label dan id sama dengan DAFTAR_FITUR di menu.js (dikunci tes).
+           Tanpa disabled: fitur Segera tetap bisa difokus dan diketuk, lalu membuka sheet Segera.
+           Sublabel "Segera" disembunyikan dari pembaca layar, gantinya deskripsi "Segera hadir". -->
+      <nav class="bar-fitur" aria-label="Fitur LOKA">
+        <button type="button" class="bar-fitur__segmen dapat-ditekan dapat-ditekan--gelap" data-fitur="mdpl" aria-current="page"><span class="t-label">MDPL</span></button>
+        <button type="button" class="bar-fitur__segmen bar-fitur__segmen--segera dapat-ditekan dapat-ditekan--gelap" data-fitur="kata-siapa" aria-describedby="label-segera"><span class="t-label">Kata Siapa</span><span class="t-catatan" aria-hidden="true">Segera</span></button>
+        <button type="button" class="bar-fitur__segmen bar-fitur__segmen--segera dapat-ditekan dapat-ditekan--gelap" data-fitur="pijak" aria-describedby="label-segera"><span class="t-label">Pijak</span><span class="t-catatan" aria-hidden="true">Segera</span></button>
+        <span id="label-segera" class="info-label">Segera hadir</span>
+      </nav>
+
+      <!-- Dialog konfirmasi "Hapus data saya" (alertdialog modal). Isi dibuat menu.js. -->
+      <button id="dialog-scrim" class="scrim scrim-dialog" type="button" aria-label="Batal" tabindex="-1" hidden></button>
+      <div id="dialog-hapus" class="dialog-hapus" role="alertdialog" aria-modal="true" aria-labelledby="hapus-judul" aria-describedby="hapus-isi" hidden></div>
+
+      <div id="sheet-lisensi" class="sheet sheet-lisensi" role="dialog" aria-modal="true" aria-labelledby="lisensi-judul" hidden></div>
+      <!-- Sheet Segera (8.9). Isi dibuat menu.js dari DAFTAR_FITUR. -->
+      <div id="sheet-segera" class="sheet sheet-segera" role="dialog" aria-modal="true" aria-labelledby="segera-judul" hidden></div>
+
+      <!-- Layar pencarian HP dan tablet: panel mengambang hampir layar penuh di atas sheet gunung. Isi daftar dibuat
+           panel.js (instans kedua, awalan id "cari-hp-"). Terlihat hanya saat data-buka="true" (cari-hp.js). -->
+      <div id="cari-hp" class="cari-hp" role="dialog" aria-modal="true" aria-labelledby="cari-hp-judul">
+        <div class="cari-hp__baris">
+          <div class="panel-cari">
+            <svg class="panel-cari__ikon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>
+            <label class="info-label" for="cari-hp-input">Cari gunung</label>
+            <input id="cari-hp-input" class="panel-cari__input t-isi" type="search" role="combobox" aria-expanded="true" aria-controls="cari-hp-daftar" aria-autocomplete="list" aria-activedescendant="" placeholder="Cari nama gunung" autocomplete="off" spellcheck="false">
+            <button id="cari-hp-hapus" class="panel-cari__hapus dapat-ditekan" type="button" aria-label="Hapus pencarian" data-tip="Hapus pencarian" data-tip-sisi="bawah" hidden>
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+          <button id="cari-hp-tutup" class="cari-hp__tutup dapat-ditekan" type="button" aria-label="Tutup pencarian" data-tip="Tutup pencarian" data-tip-sisi="bawah">
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="panel-gunung__kepala">
+          <h2 id="cari-hp-judul" class="panel-gunung__judul t-subjudul">Gunung api</h2>
+          <span id="cari-hp-jumlah" class="panel-gunung__jumlah t-subjudul"></span>
+        </div>
+        <div class="panel-gulir">
+          <div id="cari-hp-daftar" class="panel-daftar" role="listbox" aria-label="Daftar gunung api"></div>
+          <div id="cari-hp-kosong" class="panel-kosong" hidden></div>
+        </div>
+      </div>
+
+      <!-- Petunjuk mode pilih titik lokasi (M5). Teks diisi app.js saat mode mulai supaya diumumkan pembaca layar. -->
+      <div id="petunjuk-titik" class="petunjuk-titik" hidden>
+        <p id="petunjuk-titik-teks" class="petunjuk-titik__teks t-isi" role="status"></p>
+        <button id="petunjuk-titik-batal" class="petunjuk-titik__batal tombol-sekunder dapat-ditekan t-isi-tebal" type="button">Batal</button>
+      </div>
+
+      <!-- Toast (8.15): kabar singkat, misalnya setelah teks status disalin. Tidak pernah untuk status gunung. -->
+      <p id="toast" class="toast t-kecil" role="status" aria-live="polite" hidden></p>
     </main>
 
-    <footer class="info" aria-label="Sumber dan waktu data">
-      <p class="info-baris"><strong>Sumber:</strong> MAGMA Indonesia, PVMBG</p>
-      <p id="info-waktu" class="info-baris">Memuat data gunung...</p>
-      <p class="info-baris info-resmi">Bukan kanal peringatan resmi PVMBG</p>
-      <p id="info-pesan" class="info-pesan" role="status"></p>
-      <div id="info-dilewati"></div>
-      <noscript><p class="info-pesan">LOKA memerlukan JavaScript untuk menampilkan peta.</p></noscript>
+    <!-- Pita data di atas strip (U14): pesan di kiri, tombol Muat ulang di kanan, satu baris. Disembunyikan app.js kalau tidak ada pesan. -->
+    <div id="info-baris" class="info-baris" hidden>
+      <p id="info-pesan" class="info-pesan t-catatan" role="status"></p>
+      <button id="info-muat" class="info-muat t-catatan-tebal dapat-ditekan" type="button" aria-label="Muat ulang data" hidden><span class="info-muat__teks">Muat ulang</span></button>
+    </div>
+    <div id="info-dilewati" class="info-dilewati"></div>
+    <noscript><p class="info-pesan">LOKA memerlukan JavaScript untuk menampilkan peta.</p></noscript>
+
+    <footer class="strip" role="contentinfo" aria-label="Sumber dan waktu data">
+      <p class="strip-baris strip-sumber t-catatan-tebal"><span class="info-label">Sumber: </span>MAGMA Indonesia, PVMBG<span class="strip-titik" aria-hidden="true"> · </span><span id="info-waktu" class="strip-waktu">memuat waktu data</span></p>
+      <p class="strip-baris strip-redup t-catatan">Bukan kanal peringatan resmi PVMBG</p>
+      <p class="strip-baris strip-redup t-catatan"><a class="strip-osm" href="https://www.openstreetmap.org/copyright" rel="noopener">© OpenStreetMap contributors (ODbL)</a></p>
     </footer>
   </div>
 
   <script src="/vendor/leaflet/leaflet.js"></script>
-  <script src="gunung.js"></script>
-  <script src="tampilan.js"></script>
-  <script src="app.js"></script>
+  <script src="/gunung.js"></script>
+  <script src="/tampilan.js"></script>
+  <script src="/panel.js"></script>
+  <script src="/cari-hp.js"></script>
+  <script src="/klaster.js"></script>
+  <script src="/menu.js"></script>
+  <script src="/kontrol.js"></script>
+  <script src="/krb.js"></script>
+  <script src="/jarak.js"></script>
+  <script src="/sheet.js"></script>
+  <script src="/tooltip.js"></script>
+  <script src="/gulir.js"></script>
+  <script src="/app.js"></script>
 </body>
 </html>

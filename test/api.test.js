@@ -3,19 +3,20 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { buatApp } = require("../src/app");
-const { buatLingkungan, DATA_CONTOH, DAFTAR_CONTOH } = require("./pembantu/lingkungan");
+const { buatLingkungan, DATA_CONTOH, DAFTAR_CONTOH, LAPORAN_CONTOH } = require("./pembantu/lingkungan");
 
 async function jalankan(env, t) {
   const magma = env.buatMagma();
   const cacheStatus = env.buatCache(magma);
   const cacheGunung = env.buatCacheGunung(magma);
-  const server = buatApp({ cacheStatus, cacheGunung }).listen(0, "127.0.0.1");
+  const cacheLaporan = env.buatCacheLaporan(magma);
+  const server = buatApp({ cacheStatus, cacheGunung, cacheLaporan }).listen(0, "127.0.0.1");
   await new Promise((selesai) => server.once("listening", selesai));
   t.after(() => new Promise((selesai) => {
     server.closeAllConnections();
     server.close(selesai);
   }));
-  return { cacheStatus, cacheGunung, alamat: "http://127.0.0.1:" + server.address().port };
+  return { cacheStatus, cacheGunung, cacheLaporan, alamat: "http://127.0.0.1:" + server.address().port };
 }
 
 test("/api/status-gunung saat cache kosong: 503 dan tidak memanggil MAGMA", async (t) => {
@@ -94,6 +95,46 @@ test("/api/gunung membaca cache: sumber, diambil_pada, data, tanpa memicu MAGMA"
 
   assert.equal(env.tiruan.hitLogin, hitLogin);
   assert.equal(env.tiruan.hitDaftar, hitDaftar);
+});
+
+test("/api/laporan-gunung saat cache kosong: 503 dan tidak memanggil MAGMA", async (t) => {
+  const env = await buatLingkungan();
+  t.after(env.tutup);
+  const { alamat } = await jalankan(env, t);
+
+  const res = await fetch(alamat + "/api/laporan-gunung");
+  const body = await res.json();
+
+  assert.equal(res.status, 503);
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  assert.equal(body.sumber, "MAGMA Indonesia, PVMBG");
+  assert.equal(body.diambil_pada, null);
+  assert.equal(body.data, null);
+  assert.equal(env.tiruan.hitLogin, 0);
+  assert.equal(env.tiruan.hitLaporan, 0);
+});
+
+test("/api/laporan-gunung membaca cache: bentuk benar, tanpa memicu MAGMA", async (t) => {
+  const env = await buatLingkungan();
+  t.after(env.tutup);
+  const { cacheLaporan, alamat } = await jalankan(env, t);
+  await cacheLaporan.perbarui();
+  const hitLogin = env.tiruan.hitLogin;
+  const hitLaporan = env.tiruan.hitLaporan;
+
+  for (let i = 0; i < 5; i++) {
+    const res = await fetch(alamat + "/api/laporan-gunung");
+    const body = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("cache-control"), "no-store");
+    assert.deepEqual(Object.keys(body), ["sumber", "diambil_pada", "data"]);
+    assert.equal(body.sumber, "MAGMA Indonesia, PVMBG");
+    assert.equal(body.diambil_pada, new Date(env.jam.t).toISOString());
+    assert.deepEqual(body.data, LAPORAN_CONTOH);
+  }
+
+  assert.equal(env.tiruan.hitLogin, hitLogin);
+  assert.equal(env.tiruan.hitLaporan, hitLaporan);
 });
 
 test("/api/health tetap membalas ok", async (t) => {

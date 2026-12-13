@@ -1,13 +1,13 @@
 {
   "name": "loka",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "LOKA: info bahaya geologi untuk masyarakat, memakai data MAGMA Indonesia",
   "private": true,
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test \"test/*.test.js\"",
-    "contoh": "node scripts/contoh.js"
+    "arsip": "node server.js --arsip",
+    "test": "node --test \"test/*.test.js\""
   },
   "engines": {
     "node": ">=26"

@@ -1,0 +1,16 @@
+{
+  "name": "LOKA",
+  "short_name": "LOKA",
+  "description": "Info bahaya geologi untuk masyarakat dari data MAGMA Indonesia. Bukan kanal peringatan resmi PVMBG.",
+  "lang": "id",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FCFDF5",
+  "theme_color": "#414833",
+  "icons": [
+    { "src": "/ikon/loka-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/ikon/loka-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/ikon/loka-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
