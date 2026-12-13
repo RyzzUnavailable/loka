@@ -357,11 +357,11 @@ test("index.html: skrip kata-siapa.js setelah kabar, sheet, menu dan sebelum app
   const segmen = html.match(/<button[^>]*data-fitur="kata-siapa"[^>]*>[\s\S]*?<\/button>/)[0];
   assert.doesNotMatch(segmen, /--segera|aria-describedby|Segera/);
   const pijak = html.match(/<button[^>]*data-fitur="pijak"[^>]*>[\s\S]*?<\/button>/)[0];
-  assert.match(pijak, /--segera/);
+  assert.doesNotMatch(pijak, /--segera|aria-describedby|Segera/);
 });
 
 test("sw.js: versi 52 dan kata-siapa.js masuk ASET_SHELL", () => {
-  assert.equal(SW.VERSI, "59");
+  assert.equal(SW.VERSI, "63");
   assert.ok(SW.ASET_SHELL.includes("/kata-siapa.js"));
   assert.ok(SW.ASET_SHELL.includes("/perintah.js"));
   for (const a of SW.ASET_SHELL.filter((x) => x.endsWith(".js") && !x.startsWith("/vendor"))) assert.ok(fs.existsSync(path.join(PUBLIC, a)), a);
@@ -394,6 +394,8 @@ test("CSS Kata Siapa: radius bersarang 40/32/24, kolom 64 bergaris zaitun-300, t
 // ---- menu.js: bar fitur, fokus, Esc ----
 
 function siapkanMenu(daftar = DAFTAR) {
+  // Sheet Segera tetap ada untuk fitur yang belum ada; di sini Pijak ditiru "belum ada" (tes pijak.test.js menguji yang asli).
+  Menu.DAFTAR_FITUR.find((x) => x.id === "pijak").aktif = false;
   const dokumen = buatDokumenPalsu();
   const el = (tag) => {
     const e = new ElemenPalsu(tag);

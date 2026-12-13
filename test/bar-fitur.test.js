@@ -46,20 +46,11 @@ test("bar fitur: label dan urutan sama dengan DAFTAR_FITUR, sublabel Segera hany
   });
 });
 
-test("bar fitur: MDPL aria-current=page, Pijak aria-describedby ke 'Segera hadir' tersembunyi visual", () => {
-  const [mdpl, kataSiapa, ...segera] = tombol;
+test("bar fitur: MDPL aria-current=page, tidak ada lagi segmen Segera", () => {
+  const [mdpl, ...lain] = tombol;
   assert.match(mdpl.atribut, /aria-current="page"/);
-  assert.doesNotMatch(mdpl.atribut, /aria-describedby/);
-  // Kata Siapa sudah aktif (K3): bukan Segera, jadi tanpa deskripsi "Segera hadir" dan tanpa aria-current di awal.
-  assert.doesNotMatch(kataSiapa.atribut, /aria-describedby|aria-current/);
-  assert.equal(segera.length, 1, "hanya Pijak yang masih Segera");
-  for (const b of segera) {
-    assert.match(b.atribut, /aria-describedby="label-segera"/);
-    assert.doesNotMatch(b.atribut, /aria-current/);
-  }
-  assert.equal((html.match(/aria-current=/g) || []).length, 1);
-  assert.match(html, /<span id="label-segera" class="info-label">Segera hadir<\/span>/);
-  assert.match(aturan(".info-label"), /clip-path:\s*inset\(50%\)/, "tersembunyi visual, tetap terbaca");
+  for (const b of lain) assert.doesNotMatch(b.atribut + b.isi, /aria-current|aria-describedby|Segera/);
+  assert.doesNotMatch(html, /label-segera/);
 });
 
 test("bar fitur: urutan tab setelah marker dan hamburger, sebelum link strip", () => {

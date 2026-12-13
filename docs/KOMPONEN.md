@@ -1,7 +1,7 @@
 # Daftar komponen dan lisensi
 
 Semua komponen runtime berikut open source dengan lisensi yang jelas.
-Versi diambil dari `package-lock.json` (LOKA v2.0.1). Semua paket npm bersumber dari registry npm, `https://www.npmjs.com/package/<nama>`. Kata Siapa tidak menambah komponen baru dan tidak memakai AI di dalam aplikasi.
+Versi diambil dari `package-lock.json` (LOKA v3.0.0). Semua paket npm bersumber dari registry npm, `https://www.npmjs.com/package/<nama>`. Kata Siapa tidak menambah komponen baru dan tidak memakai AI di dalam aplikasi.
 
 ## Dependensi langsung
 
@@ -123,6 +123,8 @@ Ini bukan paket yang dipasang, tetapi data dan layanan yang dipakai aplikasi.
 | --- | --- | --- | --- |
 | Data dan layer peta KRB MAGMA Indonesia, PVMBG | Data gunung api, laporan, dan layer KRB | Milik PVMBG, Badan Geologi | Dipakai sesuai ketentuan MAGMA API Hackathon 2026, dengan atribusi "MAGMA Indonesia, PVMBG" |
 | OpenStreetMap (tile peta di `tile.openstreetmap.org`) | Gambar peta dasar | ODbL 1.0 | Wajib menampilkan atribusi "© OpenStreetMap contributors" (ada di pojok peta). Server tile OSM untuk pemakaian ringan, mengikuti kebijakan pemakaian tile OSM. Kalau trafik membesar, perlu penyedia tile lain. |
+
+| OpenStreetMap lewat Overpass API | Fasilitas terdekat di Pijak: **belum tersedia** (rencana v3.1.0), dimatikan dan tidak dipanggil | ODbL 1.0 | Kalau dinyalakan: atribusi tampil di panel, hanya setelah persetujuan, titik dibulatkan. |
 
 ## Alat bantu pengembangan (tidak dibawa ke runtime)
 

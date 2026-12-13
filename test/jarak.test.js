@@ -511,16 +511,15 @@ test("titik manual tanpa penyimpanan diberikan tidak menyentuh storage global at
   }
 });
 
-test("app.js: penanda divIcon di layerGroup terpisah, M hanya titik manual, lingkaran akurasi, tanpa warna level", () => {
+test("app.js: penanda divIcon di layerGroup terpisah, M hanya titik manual, tanpa lingkaran di titik, tanpa warna level", () => {
   const app = tanpaKomentar(baca("app.js"));
   const blok = app.slice(app.indexOf("const lapisanLokasi"), app.indexOf("document.getElementById(\"lokasiku-tombol\")"));
   assert.match(blok, /const lapisanLokasi = L\.layerGroup\(\)\.addTo\(peta\)/);
   assert.match(blok, /L\.divIcon\(/);
   assert.doesNotMatch(blok, /circleMarker/);
   assert.match(blok, /if \(asal === "manual"\) isi\.textContent = "M"/, "huruf M hanya untuk titik manual, lewat textContent");
-  assert.match(blok, /L\.circle\(\[posisi\.lat, posisi\.lon\]/);
-  assert.match(blok, /radius: posisi\.akurasi/);
-  assert.match(blok, /interactive: false/);
+  // Lingkaran akurasi GPS dihapus: di peta bisa terbaca sebagai batas dari MAGMA.
+  assert.doesNotMatch(blok, /L\.circle\(|radius:/);
   assert.doesNotMatch(blok, /permanent/, "tooltip tidak pernah terbuka sendiri");
   assert.match(blok, /TEKS\.asalManual/);
   assert.match(blok, /TEKS\.lokasiGps/);
@@ -563,7 +562,7 @@ test("index.html dan css: petunjuk pilih titik role status, tombol Batal, kelipa
   assert.doesNotMatch(kode, /innerHTML/);
 });
 
-test("app.js: tooltip satu baris tanpa tombol, popup tips dengan DOM, lingkaran halus", () => {
+test("app.js: tooltip satu baris tanpa tombol, popup tips dengan DOM", () => {
   const app = tanpaKomentar(baca("app.js"));
   const blok = app.slice(app.indexOf("const OFFSET_TOOLTIP"), app.indexOf("document.getElementById(\"lokasiku-tombol\")"));
   const tooltip = blok.slice(blok.indexOf(".bindTooltip("), blok.indexOf(".bindPopup("));
@@ -584,8 +583,6 @@ test("app.js: tooltip satu baris tanpa tombol, popup tips dengan DOM, lingkaran 
   assert.match(isi, /textContent/);
   assert.doesNotMatch(blok, /innerHTML/);
   assert.match(blok, /keyboard: true/, "penanda bisa difokus, Enter membuka popup");
-  assert.match(blok, /fillOpacity: 0\.08/);
-  assert.match(blok, /weight: 1,/);
   assert.match(blok, /peta\.closePopup\(\);\s*lapisanLokasi\.eachLayer/, "ganti atau hapus titik menutup popup dan tooltip");
   const css = baca("style.css").replace(/\r\n/g, "\n");
   assert.match(css, /\.lokasi-tips__tombol \{[^}]*white-space: nowrap/);

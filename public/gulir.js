@@ -15,7 +15,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   // Semua area gulir vertikal yang bukan kartu itu sendiri. Kartu yang menggulir dirinya (menu utilitas, info KRB,
   // dialog hapus, lapis sheet gunung) tidak ikut: mask akan ikut memudarkan garis tepi dan bayangannya.
-  const SELEKTOR = ".panel-gulir, .sheet-daftar, .sheet-gunung__gulir, .sheet-gunung__atas, .panel-detail, .legenda__panel";
+  const SELEKTOR = ".panel-gulir, .sheet-daftar, .sheet-gunung__gulir, .sheet-gunung__atas, .panel-detail, .legenda__panel, .pijak-badan";
   // Selisih piksel yang dianggap sudah di ujung (pembulatan scrollTop di layar beresolusi pecahan).
   const TOLERANSI = 1;
 

@@ -83,11 +83,13 @@ test("CSP tanpa unsafe-inline dan unsafe-eval, dengan arahan yang diminta", () =
   }
 });
 
-test("connect-src hanya asal sendiri dan tile OSM, tanpa wildcard dan tanpa asal KRB", () => {
+test("connect-src hanya asal sendiri dan tile OSM selama fasilitas mati, tanpa wildcard dan tanpa asal KRB", () => {
   for (const env of [{}, ENV_KRB]) {
     const csp = keamanan.susunCsp(env);
     const connect = csp.split("; ").find((a) => a.startsWith("connect-src "));
     assert.equal(connect, "connect-src 'self' https://tile.openstreetmap.org");
+    assert.ok(!csp.includes("overpass"));
+    assert.ok(keamanan.susunCsp(env, true).includes("connect-src 'self' https://tile.openstreetmap.org https://overpass.private.coffee;"));
     assert.ok(!connect.includes("*"));
     assert.ok(!connect.includes(ASAL_KRB_SAMPLE));
   }

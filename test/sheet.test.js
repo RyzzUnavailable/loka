@@ -10,6 +10,8 @@ const Gunung = require("../public/gunung");
 const Menu = require("../public/menu");
 const Kontrol = require("../public/kontrol");
 const { ElemenPalsu, buatDokumenPalsu } = require("./pembantu/dom-palsu");
+// Sheet Segera tetap ada untuk fitur yang belum ada; di sini Pijak ditiru "belum ada" (tes pijak.test.js menguji yang asli).
+Menu.DAFTAR_FITUR.find((x) => x.id === "pijak").aktif = false;
 
 const WAKTU = "11 Des 2026, 10.05 WIB";
 

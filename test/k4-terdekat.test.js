@@ -11,6 +11,8 @@ const Jarak = require("../public/jarak");
 const Menu = require("../public/menu");
 const Gunung = require("../public/gunung");
 const { ElemenPalsu, buatDokumenPalsu } = require("./pembantu/dom-palsu");
+// Sheet Segera tetap ada untuk fitur yang belum ada; di sini Pijak ditiru "belum ada" (tes pijak.test.js menguji yang asli).
+Menu.DAFTAR_FITUR.find((x) => x.id === "pijak").aktif = false;
 
 const PUBLIC = path.join(__dirname, "..", "public");
 const baca = (n) => fs.readFileSync(path.join(PUBLIC, n), "utf8").replace(/\r/g, "");

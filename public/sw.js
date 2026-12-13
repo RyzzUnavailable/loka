@@ -19,7 +19,7 @@
 })(typeof self !== "undefined" ? self : globalThis, function () {
   "use strict";
 
-  const VERSI = "59";
+  const VERSI = "63";
   const AWALAN_SHELL = "loka-shell-v";
   const NAMA_SHELL = AWALAN_SHELL + VERSI;
   const NAMA_API = "loka-api";
@@ -52,6 +52,7 @@
     "/vendor/leaflet/leaflet.css",
     "/vendor/leaflet/leaflet.js",
     "/tier.js",
+    "/fitur.js",
     "/gunung.js",
     "/tampilan.js",
     "/panel.js",
@@ -66,6 +67,8 @@
     "/perintah.js",
     "/peta-kabar.js",
     "/kata-siapa.js",
+    "/fasilitas.js",
+    "/pijak.js",
     "/tooltip.js",
     "/gulir.js",
     "/app.js",

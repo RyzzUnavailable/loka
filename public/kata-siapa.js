@@ -29,8 +29,6 @@
     mdpl: "MDPL",
     mdplLabel: "Kembali ke MDPL",
     pijak: "Pijak",
-    segera: "Segera",
-    segeraLabel: "Segera hadir",
     label: "Kabar yang mau dicek",
     hapus: "Hapus isi",
     hapusLabel: "Hapus isi kolom kabar",
@@ -447,8 +445,6 @@
     judulUtama.setAttribute("aria-current", "page");
     akar.appendChild(judulUtama);
     const pijak = tombolPil("kabar-pil--pijak", TEKS.pijak, () => opsi.pijak && opsi.pijak());
-    pijak.appendChild(el(dokumen, "span", "t-catatan", TEKS.segera));
-    pijak.setAttribute("aria-label", TEKS.pijak + ", " + TEKS.segeraLabel);
 
     function tombolIkon(kelas, jalur) {
       const b = el(dokumen, "button", kelas);

@@ -2,7 +2,12 @@
 // Isi: header keamanan (termasuk CSP), batas laju untuk /api, pembatasan metode /api,
 // dan penangan galat akhir. Semuanya fungsi biasa supaya mudah dites.
 
+const { FASILITAS_AKTIF } = require("../public/fitur");
+
 const ASAL_TILE_OSM = "https://tile.openstreetmap.org";
+// Server Overpass untuk fasilitas terdekat di Pijak (public/fasilitas.js). Persis, tanpa wildcard. Hanya masuk CSP kalau
+// saklar FASILITAS_AKTIF (public/fitur.js) menyala.
+const ASAL_OVERPASS = "https://overpass.private.coffee";
 
 // Asal (origin) alamat WMS KRB, hanya kalau valid dan https. Selain itu null.
 // Nilainya tidak pernah dicetak ke log.
@@ -18,7 +23,7 @@ function asalKrb(env = process.env) {
 }
 
 // Susun nilai Content-Security-Policy. Tanpa 'unsafe-inline' dan 'unsafe-eval'.
-function susunCsp(env = process.env) {
+function susunCsp(env = process.env, fasilitas = FASILITAS_AKTIF) {
   const gambar = ["'self'", "data:", ASAL_TILE_OSM];
   const krb = asalKrb(env);
   if (krb) gambar.push(krb);
@@ -28,7 +33,7 @@ function susunCsp(env = process.env) {
     "style-src 'self'",
     "img-src " + gambar.join(" "),
     "font-src 'self'",
-    "connect-src 'self' " + ASAL_TILE_OSM,
+    "connect-src 'self' " + ASAL_TILE_OSM + (fasilitas ? " " + ASAL_OVERPASS : ""),
     "manifest-src 'self'",
     "worker-src 'self'",
     "frame-ancestors 'none'",
