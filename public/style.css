@@ -1827,6 +1827,9 @@ body {
   justify-content: center;
   gap: var(--jarak-8);
   height: var(--jarak-48);
+  /* Di dalam kolom jendela yang pendek (Selesai, Sumber data dan lisensi), flex-shrink 1 menekan tinggi sampai 26.
+     min-height menahan 48; yang meluap menggulir di dalam jendela. */
+  min-height: var(--jarak-48);
   margin: 0;
   padding: 0 var(--jarak-24);
   background: transparent;
@@ -2526,6 +2529,14 @@ body {
     height: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+}
+
+/* Landscape HP sempit (lebar < 768): tinggi baris OSM 16 (teks 12/16), jadi area ketuk 16 + 24 atas + 8 bawah = 48.
+   Hanya meluber ke atas (ke baris sumber dan pesan, bukan elemen ketuk) supaya dokumen tidak bisa digulir (U10). */
+@media (max-height: 479px) and (orientation: landscape) and (max-width: 767.98px) {
+  .strip-osm::before {
+    top: -24px;
   }
 }
 
