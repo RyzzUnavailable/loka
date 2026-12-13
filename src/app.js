@@ -5,6 +5,7 @@ const path = require("path");
 const express = require("express");
 const { SUMBER } = require("./cache");
 const keamanan = require("./keamanan");
+const { buatKompresi } = require("./kompres");
 
 // Balas isi cache. Tidak pernah memanggil MAGMA.
 function sajikan(cache) {
@@ -54,6 +55,8 @@ function buatApp({
   const jumlahProxy = keamanan.bacaTrustProxy(env);
   if (jumlahProxy > 0) app.set("trust proxy", jumlahProxy);
   app.use(keamanan.buatHeader(env));
+  // Kompresi gzip untuk respons teks. Hanya membungkus pengiriman, isi tidak berubah.
+  app.use(buatKompresi());
 
   // Batas laju dan pembatasan metode hanya untuk /api, bukan berkas statis.
   app.use("/api", keamanan.buatBatasLaju(batasLaju), keamanan.hanyaBaca);
