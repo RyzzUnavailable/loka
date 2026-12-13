@@ -1,7 +1,7 @@
 # Daftar komponen dan lisensi
 
 Semua komponen runtime berikut open source dengan lisensi yang jelas.
-Versi diambil dari `package-lock.json`.
+Versi diambil dari `package-lock.json` (LOKA v2.0.0). Semua paket npm bersumber dari registry npm, `https://www.npmjs.com/package/<nama>`. Kata Siapa tidak menambah komponen baru dan tidak memakai AI di dalam aplikasi.
 
 ## Dependensi langsung
 
@@ -86,15 +86,26 @@ Leaflet (pustaka peta) tidak membawa dependensi turunan. Berkasnya disajikan dar
 
 Berkas ada di `public/fonts/` dan dimuat lewat `@font-face` di `public/style.css`, bukan dari CDN.
 
-| Nama | Dipakai untuk | Berkas | Lisensi | Hak cipta |
+| Nama | Dipakai untuk | Berkas | Lisensi | Hak cipta dan sumber |
 | --- | --- | --- | --- | --- |
-| Plus Jakarta Sans | Semua teks: judul, isi, tombol, angka | `pjs-400-latin.woff2`, `pjs-600-latin.woff2`, `pjs-800-latin.woff2` (woff2 subset latin, tebal 400, 600, 800, total 35.900 B) | SIL Open Font License 1.1 | The Plus Jakarta Sans Project Authors, <https://github.com/tokotype/PlusJakartaSans> |
-| League Spartan (sementara) | Khusus tulisan LOKA, sampai diganti wordmark SVG (DESIGN v1.1 bagian 4.1) | `league-spartan-latin-700-normal.woff2` (woff2 subset latin, tebal 700) | SIL Open Font License 1.1 | The League Spartan Project Authors, <https://github.com/theleagueof/league-spartan> |
+| Plus Jakarta Sans 2.071 | Semua teks: judul, isi, tombol, angka | `pjs-400-latin.woff2`, `pjs-600-latin.woff2`, `pjs-800-latin.woff2` (woff2 subset latin, tebal 400, 600, 800, total 35.900 B) | SIL Open Font License 1.1 | The Plus Jakarta Sans Project Authors, <https://github.com/tokotype/PlusJakartaSans> |
+| League Spartan 2.002 (sementara) | Khusus tulisan LOKA, sampai diganti wordmark SVG (DESIGN v1.1 bagian 4.1) | `league-spartan-latin-700-normal.woff2` (woff2 subset latin, tebal 700) | SIL Open Font License 1.1 | The League Spartan Project Authors, <https://github.com/theleagueof/league-spartan> |
 
 - Teks lisensi lengkap ada di `public/fonts/OFL-PlusJakartaSans.txt` dan `public/fonts/OFL-LeagueSpartan.txt`. Keduanya diambil dari repo sumber masing-masing, bukan ditulis ulang. Pernyataan hak cipta di berkas itu tidak memuat "Reserved Font Name".
 - Berkas Plus Jakarta Sans diambil dari paket npm `@fontsource/plus-jakarta-sans` versi 5.3.1 (OFL-1.1), berkas `plus-jakarta-sans-latin-{400,600,800}-normal.woff2`, lalu diganti nama. Paket hanya diunduh dengan `npm pack` untuk diambil berkasnya, tidak dipasang sebagai dependensi. Isinya sudah dicek dengan fontTools: fitur `kern` dan `tnum` ada, dan glyph "·", "©", "−", "€" ada.
 - Berkas League Spartan diterima apa adanya dari `docs/desain/fonts/` dan belum dicek terhadap rilis resminya.
+- Salinan font di `docs/desain/fonts/` hanya acuan desain dan memakai lisensi yang sama.
 - OFL mengizinkan font dipakai, disalin, dan disajikan dengan syarat teks lisensi dan hak ciptanya ikut disertakan, dan font tidak dijual berdiri sendiri.
+
+## Aset
+
+| Aset | Berkas | Sumber | Lisensi |
+| --- | --- | --- | --- |
+| Ikon aplikasi | `public/ikon/` | Dibuat sendiri oleh `scripts/buat-ikon.js` | Bagian dari karya LOKA |
+| Favicon | `public/favicon.svg` | Berkas SVG di repo ini | Bagian dari karya LOKA |
+| Ikon antarmuka | Path SVG di `public/index.html` dan `public/*.js` | Ditulis langsung di kode, tanpa memasang pustaka ikon | Bagian dari karya LOKA |
+
+Penanda hak atas karya LOKA mengikuti bagian "Hak kekayaan intelektual" di README.
 
 ## Lingkungan
 
@@ -104,10 +115,11 @@ Berkas ada di `public/fonts/` dan dimuat lewat `@font-face` di `public/style.css
 
 ## Layanan dan data eksternal
 
-Ini bukan paket yang dipasang, tetapi layanan yang dipakai browser pengguna saat halaman dibuka.
+Ini bukan paket yang dipasang, tetapi data dan layanan yang dipakai aplikasi.
 
 | Nama | Dipakai untuk | Lisensi data | Syarat |
 | --- | --- | --- | --- |
+| Data dan layer peta KRB MAGMA Indonesia, PVMBG | Data gunung api, laporan, dan layer KRB | Milik PVMBG, Badan Geologi | Dipakai sesuai ketentuan MAGMA API Hackathon 2026, dengan atribusi "MAGMA Indonesia, PVMBG" |
 | OpenStreetMap (tile peta di `tile.openstreetmap.org`) | Gambar peta dasar | ODbL 1.0 | Wajib menampilkan atribusi "© OpenStreetMap contributors" (ada di pojok peta). Server tile OSM untuk pemakaian ringan, mengikuti kebijakan pemakaian tile OSM. Kalau trafik membesar, perlu penyedia tile lain. |
 
 ## Alat bantu pengembangan (tidak dibawa ke runtime)
