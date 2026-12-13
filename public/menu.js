@@ -303,9 +303,7 @@
     return { akar: k.akar, fokusan: [k.tombolTutup, k.badan, tautan], idJudul: k.idJudul };
   }
 
-  // Isi sheet Segera (8.9) untuk satu fitur dari DAFTAR_FITUR. Tinggi 240:
-  // padding 16 + kepala 48 (SEGERA 16 di atas judul 32, tombol X 48 di kanan) + 8 + tagline 48
-  // + 16 + catatan 24 + 16 + tombol 48 + padding 16.
+  // Isi sheet Segera (8.9, R9) untuk satu fitur dari DAFTAR_FITUR: chip status, judul, satu kalimat (tagline), tombol.
   // Mengembalikan { akar, fokusan }. Tombol "Kembali ke MDPL" menutup sheet seperti tombol X.
   function buatIsiSegera(dokumen, fitur, tutup) {
     const akar = el(dokumen, "div", "sheet-isi segera-isi");
@@ -323,7 +321,6 @@
     akar.appendChild(kepala);
 
     akar.appendChild(el(dokumen, "p", "segera-tagline t-isi", fitur.deskripsi));
-    akar.appendChild(el(dokumen, "p", "segera-catatan t-kecil", "Untuk sekarang, pakai MDPL dulu."));
 
     const kembali = el(dokumen, "button", "tombol-tegas dapat-ditekan dapat-ditekan--gelap t-isi-tebal", "Kembali ke MDPL");
     kembali.setAttribute("type", "button");

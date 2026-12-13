@@ -1549,6 +1549,7 @@ body {
   bottom: calc(var(--jarak-tepi) + var(--tinggi-menu-fitur) + var(--jarak-8));
   max-width: var(--lebar-panel);
   border-radius: var(--radius-wadah);
+  padding: var(--jarak-8);
   box-shadow: var(--bayang-1);
 }
 
@@ -1565,16 +1566,29 @@ body {
   gap: 0;
 }
 
-/* Padding atas 8: kepala bersama ditarik 8 ke atas, jadi "Segera" tetap 16 dari tepi atas sheet. */
+/* R9. Sheet Segera memakai padding 8 (bukan 16), jadi isinya bersarang: wadah 16 - 8 = tombol X dan tombol utama 8.
+   Teks tetap 16 dari tepi (8 + 8). Susunan: chip status 32, judul 32, satu kalimat, tombol 48. */
+.segera-isi .sheet-kepala {
+  align-items: flex-start;
+  margin: 0;
+}
+
 .segera-kepala-teks {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  gap: var(--jarak-8);
   min-width: 0;
   padding-top: var(--jarak-8);
+  padding-left: var(--jarak-8);
 }
 
 .segera-kapital {
-  color: var(--warna-teks-redup);
+  margin: 0;
+  padding: var(--jarak-8) var(--jarak-16);
+  background: var(--warna-permukaan-gelap);
+  color: var(--warna-teks-terbalik);
+  border-radius: var(--radius-pil);
 }
 
 .segera-judul {
@@ -1582,15 +1596,10 @@ body {
 }
 
 .segera-tagline {
-  min-height: var(--jarak-48);
-  margin-top: var(--jarak-8);
+  margin: var(--jarak-8) 0 var(--jarak-24);
+  padding: 0 var(--jarak-8);
   color: var(--warna-teks-utama);
   text-wrap: pretty;
-}
-
-.segera-catatan {
-  margin: var(--jarak-16) 0;
-  color: var(--warna-teks-redup);
 }
 
 /* Tombol tegas: lebar penuh, tinggi 48, sudut 16, latar zaitun-700, teks zaitun-50. */
@@ -1614,6 +1623,11 @@ body {
 .tombol-tegas:focus-visible {
   outline: 2px solid var(--warna-fokus-cincin);
   outline-offset: 2px;
+}
+
+/* Sheet Segera berpadding 8, jadi tombolnya bersarang 16 - 8 = 8 (R9). */
+.segera-isi .tombol-tegas {
+  border-radius: var(--radius-8);
 }
 
 /* Sheet gunung terpilih (DESIGN v1.1, 8.8). Pengganti popup Leaflet.
@@ -3524,6 +3538,8 @@ body {
     width: auto;
     max-width: var(--lebar-panel);
     margin: 0 auto;
+    /* R9: di PC sheet berada di tengah, jadi duduk 8 di atas bar fitur (bukan di bottom 16 seperti tablet). */
+    bottom: calc(var(--jarak-tepi) + var(--tinggi-menu-fitur) + var(--jarak-8));
   }
 
   /* Jendela "Sumber data dan lisensi" (8.2): popover di kanan menu. Sisi atas sejajar menu, 16 dari

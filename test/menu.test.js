@@ -258,9 +258,7 @@ test("buatIsiSegera: kapital Segera, judul 'LOKA: nama', tagline persis DAFTAR_F
     const tagline = akar.cariKelas("segera-tagline")[0];
     assert.equal(tagline.textContent, fitur.deskripsi, "tagline identik dengan DAFTAR_FITUR");
     assert.ok(tagline.className.includes("t-isi"));
-    const catatan = akar.cariKelas("segera-catatan")[0];
-    assert.equal(catatan.textContent, "Untuk sekarang, pakai MDPL dulu.");
-    assert.ok(catatan.className.includes("t-kecil"));
+    assert.equal(akar.cariKelas("segera-catatan").length, 0, "satu kalimat saja (R9)");
 
     const [tutup, kembali] = fokusan;
     assert.equal(fokusan.length, 2);
