@@ -1,6 +1,6 @@
 {
   "name": "loka",
-  "version": "2.0.1",
+  "version": "3.0.0",
   "description": "LOKA: info bahaya geologi untuk masyarakat, memakai data MAGMA Indonesia",
   "private": true,
   "main": "server.js",
