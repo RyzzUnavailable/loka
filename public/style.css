@@ -3972,12 +3972,13 @@ body {
   margin-top: var(--jarak-8);
 }
 
-/* ===== Kata Siapa (K3) =====
-   Satu wadah di dasar area peta, menggantikan bar fitur. Bukan modal: tanpa scrim, peta di atasnya tetap bisa dipakai.
-   Urutan di layar dari atas: panel hasil, saran, baris judul, kolom ketik (urutan DOM mengikuti Tab, di layar diatur
-   order). Radius wadah 32, padding 8, anak 24. --bawah-kabar naik di atas keyboard virtual (--tumpang-keyboard). */
+/* Kata Siapa (K3, R7). Satu kapsul gelap di tempat bar fitur, isinya satu baris: MDPL, kolom ketik (Kirim di dalamnya),
+   Pijak. Judul jadi tab di tepi atas kapsul. Di atas tab: saran, lalu panel hasil. #sheet-kata-siapa hanya pembungkus
+   transparan yang tidak menangkap ketukan. Radius bersarang: kapsul 40 = isi 32 + padding 8, Kirim 24 = kolom 32 - 8.
+   --bawah-kabar naik di atas keyboard virtual (--tumpang-keyboard). */
 .sheet-kabar {
   --bawah-kabar: max(var(--jarak-tepi), calc(var(--tumpang-keyboard, 0px) + var(--jarak-8)));
+  --lebar-pil: var(--jarak-56);
   position: absolute;
   right: var(--tepi-kanan);
   bottom: var(--bawah-kabar);
@@ -3986,21 +3987,22 @@ body {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+  max-width: 880px;
+  margin: 0 auto;
   /* Atas dibatasi di bawah plakat (tepi atas + 48 + 8). */
   max-height: calc(100% - var(--tepi-atas) - var(--jarak-48) - var(--jarak-8) - var(--bawah-kabar));
-  padding: var(--jarak-8);
-  background: var(--warna-permukaan-dasar);
-  border-radius: var(--radius-32);
-  box-shadow: var(--bayang-1);
-  animation: kabar-naik var(--gerak-sheet) var(--kurva-standar);
+  pointer-events: none;
+  animation: kabar-naik var(--gerak-popup) var(--kurva-standar);
 }
 
 .sheet-kabar[hidden] {
   display: none;
 }
 
-[data-tier="hemat"] .sheet-kabar {
-  box-shadow: var(--bayang-hemat);
+@media (min-width: 480px) {
+  .sheet-kabar {
+    --lebar-pil: calc(var(--jarak-48) * 2);
+  }
 }
 
 @keyframes kabar-naik {
@@ -4040,86 +4042,113 @@ body:not(.gunung-terbuka) .area-peta .bar-fitur {
   min-height: 0;
 }
 
-.kabar-kepala,
-.kabar-aksi,
-.kabar-saran,
+.kabar-bar,
+.kabar-saran__tombol,
+.kabar-judul,
 .kabar-hasil {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
+  pointer-events: auto;
 }
 
-/* Baris judul: MDPL kiri, judul tengah, Pijak kanan. */
-.kabar-kepala {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+/* Satu baris. Permukaan dan token sama dengan bar fitur. */
+.kabar-bar {
+  position: relative;
+  z-index: 1; /* tab muncul dari balik tepi atas kapsul */
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: var(--jarak-8);
+  padding: var(--jarak-8);
+  background: var(--warna-permukaan-gelap);
+  border-radius: calc(var(--radius-32) + var(--jarak-8));
+  box-shadow: var(--bayang-1);
+}
+
+[data-tier="penuh"] .kabar-bar {
+  box-shadow: var(--bayang-2);
+}
+
+[data-tier="hemat"] .kabar-bar {
+  box-shadow: var(--bayang-hemat);
+}
+
+/* Tab judul: menempel di tepi atas kapsul (margin bawah meniadakan gap), tepi kirinya rata dengan kolom ketik. */
+.kabar-judul {
+  display: flex;
   flex: none;
   align-items: center;
-  gap: var(--jarak-8);
+  align-self: flex-start;
+  height: var(--jarak-32);
+  margin: 0 0 calc(-1 * var(--jarak-8)) calc(var(--lebar-pil) + var(--jarak-16));
+  padding: 0 var(--jarak-16);
+  background: var(--warna-permukaan-gelap);
+  color: var(--warna-teks-terbalik);
+  border-radius: var(--radius-16) var(--radius-16) 0 0;
+  white-space: nowrap;
+  animation: kabar-tab var(--gerak-isi) var(--kurva-standar) var(--gerak-popup) both;
 }
 
-.kabar-judul {
-  margin: 0;
-  color: var(--warna-teks-utama);
-  white-space: nowrap;
+@keyframes kabar-tab {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-kabar,
+  .kabar-judul {
+    animation: none;
+  }
 }
 
 .kabar-pil {
   display: flex;
+  flex: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: var(--jarak-48);
+  width: var(--lebar-pil);
+  height: var(--jarak-64);
   min-width: 0;
-  padding: 0 var(--jarak-16);
-  background: var(--warna-permukaan-gelap);
+  padding: 0;
+  background: var(--warna-permukaan-gelap-tekan);
   color: var(--warna-teks-terbalik);
   border: 0;
-  border-radius: var(--radius-24);
+  border-radius: var(--radius-32);
   font-family: var(--font-teks);
   cursor: pointer;
-}
-
-.kabar-pil--mdpl {
-  justify-self: start;
-}
-
-.kabar-pil--pijak {
-  justify-self: end;
 }
 
 .kabar-pil--pijak .t-catatan {
   color: var(--warna-teks-terbalik-redup);
 }
 
-/* Panel hasil: paling atas, digulir di dalam. Tinggi maksimal dipasang kata-siapa.js (38,2% area peta).
-   Padding 16, jadi tombol dan papan di dalamnya bersudut 8 (24 - 16). */
-.kabar-hasil {
-  order: -2;
-  flex: 0 1 auto;
-  min-height: 0;
-  padding: var(--jarak-8) var(--jarak-16);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-bottom: 1px solid var(--warna-garis-kuat);
+.kabar-pil:focus-visible {
+  outline: 2px solid var(--warna-fokus-cincin-terbalik);
+  outline-offset: -2px;
 }
 
-.kabar-hasil[hidden] {
-  display: none;
+/* Kolom ketik: permukaan terang berisi textarea dan Kirim, padding 8, tinggi 64. */
+.kabar-aksi {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  gap: var(--jarak-8);
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: var(--jarak-64);
+  padding: var(--jarak-8);
+  background: var(--warna-permukaan-dasar);
+  border-radius: var(--radius-32);
+  box-shadow: inset 0 0 0 1px var(--warna-garis-kuat); /* garis tanpa menambah tinggi: 48 + 8 + 8 = 64 */
 }
 
-.kabar-hasil:not([hidden]) {
-  animation: kabar-naik var(--gerak-popup) var(--kurva-standar);
+.kabar-aksi:has(.kabar-kolom:focus-visible) {
+  outline: 2px solid var(--warna-fokus-cincin-terbalik);
+  outline-offset: 0;
 }
 
-.kabar-hasil .tombol-tegas,
-.kabar-hasil .tombol-sekunder,
-.kabar-hasil .papan-status {
-  border-radius: var(--radius-8);
-}
-
-/* Kolom ketik: 48 (satu baris), tumbuh sampai 96 bila didukung, huruf 16 supaya iOS tidak memperbesar halaman. */
+/* Satu baris 48, tumbuh sampai 96 bila didukung, huruf 16 supaya iOS tidak memperbesar halaman. */
 .kabar-kolom {
   display: block;
   box-sizing: border-box;
@@ -4129,10 +4158,10 @@ body:not(.gunung-terbuka) .area-peta .bar-fitur {
   max-height: calc(var(--jarak-48) * 2);
   field-sizing: content;
   margin: 0;
-  padding: var(--jarak-8) var(--jarak-16);
-  background: var(--warna-permukaan-dasar);
+  padding: calc((var(--jarak-48) - var(--jarak-24)) / 2) 0 calc((var(--jarak-48) - var(--jarak-24)) / 2) var(--jarak-8);
+  background: transparent;
   color: var(--warna-teks-utama);
-  border: 1px solid var(--warna-garis-kuat);
+  border: 0;
   border-radius: var(--radius-24);
   font-family: var(--font-teks);
   resize: none;
@@ -4146,16 +4175,93 @@ body:not(.gunung-terbuka) .area-peta .bar-fitur {
 }
 
 .kabar-kolom::placeholder {
+  overflow: hidden;
   color: var(--warna-teks-redup);
   opacity: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .kabar-kolom:focus-visible {
-  outline: 2px solid var(--warna-fokus-cincin);
-  outline-offset: -2px;
+  outline: none; /* cincin fokus digambar di kotak kolom (.kabar-aksi) */
 }
 
-/* Saran: di atas baris judul, dibungkus ke beberapa baris. */
+.kabar-aksi .tombol-tegas {
+  flex: none;
+  width: var(--jarak-48);
+  height: var(--jarak-48);
+  min-height: var(--jarak-48);
+  padding: 0;
+  border-radius: var(--radius-24);
+}
+
+.kabar-aksi svg,
+.kabar-hapus svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Panel hasil: kartu terang paling atas, digulir di dalam. Tinggi maksimal dipasang kata-siapa.js (38,2% area peta).
+   Padding 16, jadi tombol dan papan di dalamnya bersudut 8 (24 - 16). */
+.kabar-hasil {
+  order: -2;
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  min-height: 0;
+  padding: var(--jarak-16);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--warna-scrollbar) var(--warna-scrollbar-jalur);
+  background: var(--warna-permukaan-dasar); /* tanpa pudar gulir: mask akan memudarkan kartunya sendiri */
+  border: 1px solid var(--warna-garis-halus);
+  border-radius: var(--radius-24);
+  box-shadow: var(--bayang-1);
+}
+
+[data-tier="hemat"] .kabar-hasil {
+  box-shadow: var(--bayang-hemat);
+}
+
+.kabar-hasil[hidden] {
+  display: none;
+}
+
+.kabar-hasil:not([hidden]) {
+  animation: kabar-naik var(--gerak-popup) var(--kurva-standar);
+}
+
+.kabar-hasil__kepala {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--jarak-8);
+}
+
+.kabar-hasil__kepala .kabar-hasil__judul {
+  align-self: center;
+  min-width: 0;
+}
+
+.kabar-hasil__kepala .kabar-hapus {
+  flex: none;
+  width: var(--jarak-48);
+  height: var(--jarak-48);
+  min-height: var(--jarak-48);
+  padding: 0;
+}
+
+.kabar-hasil .tombol-tegas,
+.kabar-hasil .tombol-sekunder,
+.kabar-hasil .papan-status {
+  border-radius: var(--radius-8);
+}
+
+/* Saran: di atas tab, dibungkus ke beberapa baris. Tiap chip permukaan sendiri, garis dan bayangan seperti kontrol peta.
+   Jarak ke kapsul = tinggi tab + 8. */
 .kabar-saran {
   order: -1;
   display: flex;
@@ -4175,41 +4281,18 @@ body:not(.gunung-terbuka) .area-peta .bar-fitur {
   min-height: var(--jarak-48);
   max-width: 100%;
   padding: 0 var(--jarak-16);
+  background: var(--warna-permukaan-dasar);
+  border: 1px solid var(--warna-garis-halus);
   border-radius: var(--radius-24);
+  box-shadow: var(--bayang-1);
+}
+
+[data-tier="hemat"] .kabar-saran__tombol {
+  box-shadow: var(--bayang-hemat);
 }
 
 .kabar-saran__tombol:focus-visible {
   outline-offset: -2px;
-}
-
-/* Baris kolom ketik: kolom, Kirim, lalu Hapus isi. Semua minimal 48. */
-.kabar-aksi {
-  display: flex;
-  flex: none;
-  align-items: flex-end;
-  gap: var(--jarak-8);
-}
-
-.kabar-aksi .tombol-tegas,
-.kabar-aksi .tombol-sekunder {
-  flex: none;
-  width: var(--jarak-48);
-  height: var(--jarak-48);
-  min-height: var(--jarak-48);
-  padding: 0;
-  border-radius: var(--radius-24);
-}
-
-.kabar-aksi svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.kabar-aksi .tombol-sekunder[hidden] {
-  display: none;
 }
 
 /* Keyboard terbuka: ruang sempit, wadah boleh sampai 8 dari atas, plakat disembunyikan. */
@@ -4392,33 +4475,17 @@ body:not(.gunung-terbuka) .area-peta .bar-fitur {
     max-height: calc(100% - var(--jarak-8) - var(--bawah-kabar));
   }
 
-  .area-peta:has(.sheet-kabar:not([hidden])) :is(.plakat, #cari-hp-buka, .legenda, .kontrol-zoom, .kontrol-lokasiku, .kontrol-krb) {
-    visibility: hidden;
-  }
-}
-
-/* Landscape HP: baris judul dan kolom sejajar, supaya peta di atas wadah masih terlihat. */
-@media (max-height: 479px) and (min-width: 600px) {
-  .kabar-isi {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: minmax(0, auto) auto;
-    align-items: end;
+  /* Kolom tetap satu baris dan panel berpadding 8 (radius 16, isi 8), supaya hasil dan peta kebagian tempat. */
+  .kabar-kolom {
+    max-height: var(--jarak-48);
   }
 
   .kabar-hasil {
-    grid-row: 1;
-    grid-column: 1 / -1;
-    max-height: 100%;
+    padding: var(--jarak-8);
+    border-radius: var(--radius-wadah);
   }
 
-  .kabar-kepala {
-    grid-row: 2;
-    grid-column: 1;
-  }
-
-  .kabar-aksi {
-    grid-row: 2;
-    grid-column: 2;
+  .area-peta:has(.sheet-kabar:not([hidden])) :is(.plakat, #cari-hp-buka, .legenda, .kontrol-zoom, .kontrol-lokasiku, .kontrol-krb) {
+    visibility: hidden;
   }
 }

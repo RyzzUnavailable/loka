@@ -108,7 +108,7 @@ function siapkan(daftar = DAFTAR, konteks = KONTEKS) {
   });
   const kolom = isi.akar.cariTag("textarea")[0];
   const cek = isi.akar.cariKelas("tombol-tegas").find((b) => b.atribut["aria-label"] === "Kirim");
-  const hapus = isi.akar.cariKelas("kabar-hapus")[0];
+  const hapus = { get el() { return isi.akar.cariKelas("kabar-hapus")[0]; }, picu: (j) => hapus.el.picu(j), get className() { return hapus.el.className; }, get atribut() { return hapus.el.atribut; } };
   const saran = isi.akar.cariKelas("kabar-saran__tombol");
   return { dokumen, isi, kolom, cek, hapus, saran, catatan };
 }
@@ -124,18 +124,17 @@ test("kolom: textarea berlabel terhubung, maxlength 500, satu baris, menjadi tuj
   assert.equal(isi.awal, kolom);
   assert.equal(isi.akar.cariTag("h2")[0].textContent, "Kata Siapa");
   assert.equal(isi.idJudul, "kata-siapa-judul");
-  assert.deepEqual(isi.akar.children.map((e) => e.className), ["kabar-kepala", "kabar-aksi", "kabar-saran", "kabar-hasil"], "urutan DOM = urutan Tab");
+  assert.deepEqual(isi.akar.children.map((e) => e.className), ["kabar-judul t-subjudul", "kabar-bar", "kabar-saran", "kabar-hasil"], "urutan DOM = urutan Tab");
 });
 
-test("tombol: Kirim tombol-tegas, Hapus isi tombol-sekunder dan baru tampil setelah ada hasil", () => {
+test("tombol: Kirim tombol-tegas, Hapus isi tombol-sekunder di kepala panel, baru ada setelah ada hasil", () => {
   const { cek, hapus, kolom } = siapkan();
   assert.match(cek.className, /\btombol-tegas\b/);
-  assert.match(hapus.className, /\btombol-sekunder\b/);
-  assert.equal(hapus.atribut["aria-label"], KataSiapa.TEKS.hapusLabel);
-  assert.equal(hapus.hidden, true);
+  assert.equal(hapus.el, undefined);
   kolom.value = "gunung semeru";
   cek.picu("click");
-  assert.equal(hapus.hidden, false);
+  assert.match(hapus.className, /\btombol-sekunder\b/);
+  assert.equal(hapus.atribut["aria-label"], KataSiapa.TEKS.hapusLabel);
 });
 
 test("saran: empat tombol, mengetuk mengisi kolom lalu menjalankan", () => {
@@ -427,13 +426,16 @@ function blok(selektor) {
   return hasil.join("\n");
 }
 
-test("CSS Kata Siapa: radius 24 di wadah 32, kolom 48 dengan garis zaitun-300, tanpa line-height dan warna baru", () => {
-  assert.match(blok(".sheet-kabar"), /border-radius:\s*var\(--radius-32\)/);
-  assert.match(blok(".sheet-kabar"), /padding:\s*var\(--jarak-8\)/);
+test("CSS Kata Siapa: radius bersarang 40/32/24, kolom 64 bergaris zaitun-300, tanpa line-height dan warna baru", () => {
+  assert.match(blok(".kabar-bar"), /border-radius:\s*calc\(var\(--radius-32\) \+ var\(--jarak-8\)\)/);
+  assert.match(blok(".kabar-bar"), /padding:\s*var\(--jarak-8\)/);
+  assert.match(blok(".kabar-aksi"), /border-radius:\s*var\(--radius-32\)/);
+  assert.match(blok(".kabar-aksi"), /min-height:\s*var\(--jarak-64\)/);
   assert.match(blok(".kabar-kolom"), /border-radius:\s*var\(--radius-24\)/);
   assert.match(blok(".kabar-kolom"), /height:\s*var\(--jarak-48\)/);
-  assert.match(blok(".kabar-kolom"), /border:\s*1px solid var\(--warna-garis-kuat\)/);
-  assert.match(blok(".kabar-kolom:focus-visible"), /outline:\s*2px solid var\(--warna-fokus-cincin\)/);
+  assert.match(blok(".kabar-kolom"), /border:\s*0/);
+  assert.match(blok(".kabar-aksi"), /box-shadow:\s*inset 0 0 0 1px var\(--warna-garis-kuat\)/);
+  assert.match(css, /\.kabar-aksi:has\(\.kabar-kolom:focus-visible\) \{\s*outline:\s*2px solid var\(--warna-fokus-cincin-terbalik\)/);
   assert.match(blok(".kabar-hasil__judul:focus-visible"), /outline:\s*2px solid/);
   const blokKabar = css.slice(css.indexOf(".sheet-kabar"));
   assert.doesNotMatch(blokKabar, /line-height/);

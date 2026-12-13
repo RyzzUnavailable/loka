@@ -19,7 +19,7 @@ function siapkan(dokumen = buatDokumenPalsu(), opsi = {}) {
   ElemenPalsu.fokus = null;
   const isi = KataSiapa.buatIsi(dokumen, { ...OPSI, ...opsi });
   const cari = (kelas) => isi.akar.cariKelas(kelas)[0];
-  return { isi, kolom: cari("kabar-kolom"), kirim: cari("kabar-kirim"), hapus: cari("kabar-hapus"), saran: cari("kabar-saran"), panel: cari("kabar-hasil") };
+  return { isi, kolom: cari("kabar-kolom"), kirim: cari("kabar-kirim"), get hapus() { return cari("kabar-hapus"); }, saran: cari("kabar-saran"), panel: cari("kabar-hasil") };
 }
 
 test("panel: tersembunyi sampai ada perintah, hilang lagi setelah Hapus isi, fokus ke kolom", () => {
@@ -37,7 +37,7 @@ test("panel: tersembunyi sampai ada perintah, hilang lagi setelah Hapus isi, fok
   assert.equal(s.isi.akar.atribut["aria-live"], undefined, "pergantian keadaan tidak diumumkan");
 });
 
-test("baris judul: MDPL menutup, judul bukan tombol dan aria-current, Pijak lewat jalur Segera", () => {
+test("tab judul dan baris: MDPL menutup, judul bukan tombol dan aria-current, Pijak lewat jalur Segera", () => {
   const catatan = [];
   const s = siapkan(buatDokumenPalsu(), { tutup: () => catatan.push("tutup"), pijak: () => catatan.push("pijak") });
   const judul = s.isi.akar.cariKelas("kabar-judul")[0];
@@ -49,12 +49,12 @@ test("baris judul: MDPL menutup, judul bukan tombol dan aria-current, Pijak lewa
   assert.equal(s.isi.akar.cariKelas("sheet-tutup").length, 0, "tanpa tombol X");
 });
 
-test("urutan Tab = urutan DOM: MDPL, Pijak, kolom, Kirim, Hapus isi, saran, tombol hasil", () => {
+test("urutan Tab = urutan DOM: MDPL, kolom, Kirim, Pijak, saran, Hapus isi, tombol hasil", () => {
   const s = siapkan();
   s.kolom.value = "semeru";
   s.kirim.picu("click");
   const urut = s.isi.akar.semua().filter((e) => e.tag === "button" || e.tag === "textarea").map((e) => e.className);
-  const posisi = ["kabar-pil--mdpl", "kabar-pil--pijak", "kabar-kolom", "kabar-kirim", "kabar-hapus", "kabar-saran__tombol", "kabar-kartu__peta"].map((k) => urut.findIndex((c) => c.split(" ").includes(k)));
+  const posisi = ["kabar-pil--mdpl", "kabar-kolom", "kabar-kirim", "kabar-pil--pijak", "kabar-saran__tombol", "kabar-hapus", "kabar-kartu__peta"].map((k) => urut.findIndex((c) => c.split(" ").includes(k)));
   assert.ok(posisi.every((p) => p >= 0), String(posisi));
   assert.deepEqual(posisi, [...posisi].sort((a, b) => a - b));
 });
@@ -91,21 +91,22 @@ test("saran: disembunyikan utuh kalau wadah tidak muat atau panel terjepit", () 
 
 test("CSS: wadah di dasar selebar area, panel digulir di atas, saran dibungkus, tombol minimal 48", () => {
   const wadah = aturan(".sheet-kabar");
-  for (const r of [/left: var\(--tepi-kiri\)/, /right: var\(--tepi-kanan\)/, /bottom: var\(--bawah-kabar\)/]) assert.match(wadah, r);
+  for (const r of [/left: var\(--tepi-kiri\)/, /right: var\(--tepi-kanan\)/, /bottom: var\(--bawah-kabar\)/, /max-width: 880px/, /pointer-events: none/]) assert.match(wadah, r);
   assert.match(css, /--bawah-kabar: max\([^;]*--tumpang-keyboard/);
-  assert.doesNotMatch(wadah, /width:/);
+  assert.doesNotMatch(wadah, /(^|[^-])width:/);
+  assert.match(aturan(".kabar-judul"), /margin: 0 0 calc\(-1 \* var\(--jarak-8\)\) calc\(var\(--lebar-pil\) \+ var\(--jarak-16\)\)/);
   assert.match(css, /\n\.kabar-hasil \{\s*order: -2;[^}]*overflow-y: auto/);
   assert.match(aturan(".kabar-saran"), /flex-wrap: wrap/);
   assert.doesNotMatch(aturan(".kabar-saran"), /overflow/);
   assert.match(aturan(".kabar-saran__tombol"), /min-height: var\(--jarak-48\)/);
-  assert.match(aturan(".kabar-pil"), /height: var\(--jarak-48\)/);
+  assert.match(aturan(".kabar-pil"), /height: var\(--jarak-64\)/);
   assert.match(css, /\.area-peta\.ada-keyboard \.kabar-saran \{\s*display: none/);
   assert.match(css, /@media \(max-height: 479px\) \{\s*\.kabar-saran \{\s*display: none/);
 });
 
 test("CSS dan JS: keadaan tengah, tiruan kartu, dan panel kiri sudah tidak ada", () => {
   const js = fs.readFileSync(path.join(PUBLIC, "kata-siapa.js"), "utf8");
-  for (const lama of ["data-keadaan=\"awal\"", "kabar-bayang", "data-peta", "sheet-kabar:has"]) assert.ok(!css.includes(lama), lama);
+  for (const lama of ["kabar-kepala", "data-keadaan=\"awal\"", "kabar-bayang", "data-peta", "sheet-kabar:has"]) assert.ok(!css.includes(lama), lama);
   assert.doesNotMatch(js, /cloneNode|kabar-bayang|getAnimations|clipPath/);
 });
 

@@ -1,7 +1,7 @@
 // LOKA - tampilan Kata Siapa ("Dari kata ke data."). Satu-satunya modul tampilan yang memanggil kabar.js.
 //
-// Satu wadah di dasar layar (menggantikan bar fitur): kolom ketik, baris judul (MDPL, Kata Siapa, Pijak), saran, dan
-// panel hasil di atasnya. Bukan dialog modal: peta tetap bisa digeser. Perintah dibaca perintah.js (aturan kata, tanpa AI):
+// Satu kapsul di dasar layar (menggantikan bar fitur) berisi satu baris: MDPL, kolom ketik dengan Kirim, Pijak. Judul
+// "Kata Siapa" jadi tab di tepi atasnya. Di atas tab: saran, lalu panel hasil (kepalanya memuat tombol Hapus isi). Bukan dialog modal: peta tetap bisa digeser. Perintah dibaca perintah.js (aturan kata, tanpa AI):
 // gunung terdekat, gunung per level, nama gunung, atau kabar yang ditempel. Yang tampil data resmi MAGMA.
 // LOKA tidak menilai kabarnya. Teks pengguna hanya dibaca lewat .value saat tombol ditekan:
 // tidak dikirim ke server, tidak disimpan (tanpa localStorage, cookie, atau log), dan tidak masuk DOM sebagai HTML.
@@ -239,7 +239,8 @@
   // membersihkan peta.
   // Membuka tidak pernah meminta lokasi: lokasi hanya diminta saat perintah terdekat dijalankan.
   // Mengembalikan { akar, awal, idJudul, pasang, segarkan, lepas }. awal: kolom ketik, difokus saat dibuka.
-  // Urutan DOM = urutan Tab: MDPL, Pijak, kolom, Kirim, Hapus isi, saran, tombol hasil. Urutan di layar diatur CSS.
+  // Urutan DOM = urutan Tab: MDPL, kolom, Kirim, Pijak, saran, lalu panel (Hapus isi, tombol hasil). Saran dan panel
+  // ditaruh di atas baris lewat CSS (order).
   function buatIsi(dokumen, opsi) {
     const akar = el(dokumen, "div", "kabar-isi");
     const jarak = opsi.jarak && typeof opsi.jarak.posisi === "function" ? opsi.jarak : null;
@@ -251,19 +252,16 @@
       b.addEventListener("click", aksi);
       return b;
     };
-    const kepala = el(dokumen, "div", "kabar-kepala");
+    const bar = el(dokumen, "div", "kabar-bar");
     const mdpl = tombolPil("kabar-pil--mdpl", TEKS.mdpl, () => opsi.tutup());
     mdpl.setAttribute("aria-label", TEKS.mdplLabel);
     const judulUtama = el(dokumen, "h2", "kabar-judul t-subjudul", TEKS.judul);
     judulUtama.setAttribute("id", ID_JUDUL);
     judulUtama.setAttribute("aria-current", "page");
+    akar.appendChild(judulUtama);
     const pijak = tombolPil("kabar-pil--pijak", TEKS.pijak, () => opsi.pijak && opsi.pijak());
     pijak.appendChild(el(dokumen, "span", "t-catatan", TEKS.segera));
     pijak.setAttribute("aria-label", TEKS.pijak + ", " + TEKS.segeraLabel);
-    kepala.appendChild(mdpl);
-    kepala.appendChild(judulUtama);
-    kepala.appendChild(pijak);
-    akar.appendChild(kepala);
 
     function tombolIkon(kelas, jalur) {
       const b = el(dokumen, "button", kelas);
@@ -308,12 +306,15 @@
     cek.setAttribute("aria-label", TEKS.kirim);
     const hapus = tombolIkon("tombol-sekunder dapat-ditekan kabar-hapus", IKON_HAPUS);
     hapus.setAttribute("aria-label", TEKS.hapusLabel);
-    hapus.hidden = true;
     aksi.appendChild(label);
     aksi.appendChild(kolom);
     aksi.appendChild(cek);
-    aksi.appendChild(hapus);
-    akar.appendChild(aksi);
+    bar.appendChild(mdpl);
+    bar.appendChild(aksi);
+    bar.appendChild(pijak);
+    akar.appendChild(bar);
+    // Kepala panel hasil: judul jawaban, lalu Hapus isi (tombol pertama di dalam panel). Diisi ulang tiap jawaban.
+    const kepalaHasil = el(dokumen, "div", "kabar-hasil__kepala");
     akar.appendChild(saranWadah);
     akar.appendChild(hasilWadah);
 
@@ -379,7 +380,6 @@
     const aksiT = el(dokumen, "div", "kabar-terdekat__aksi");
     const daftarT = el(dokumen, "ul", "kabar-daftar");
     daftarT.setAttribute("aria-label", TEKS.kartuTerdekat);
-    blok.appendChild(judulT);
     blok.appendChild(status);
     blok.appendChild(aksiT);
     blok.appendChild(daftarT);
@@ -490,18 +490,19 @@
     // Bangun hasil. pindahFokus: true saat perintah baru dijalankan, false saat hanya menyegarkan data.
     function gambar(hasil, pindahFokus) {
       kosongkan(hasilWadah);
-      let judul = judulT;
+      kosongkan(kepalaHasil);
+      const judul = hasil.jenis === "terdekat" ? judulT : buatJudul(judulHasil(hasil), ID_HASIL);
+      kepalaHasil.appendChild(judul);
+      kepalaHasil.appendChild(hapus);
+      hasilWadah.appendChild(kepalaHasil);
       batalkanTurun();
       hasilWadah.hidden = false;
-      hapus.hidden = false;
       if (hasil.jenis === "terdekat") {
         hasilWadah.setAttribute("aria-labelledby", ID_TERDEKAT);
         hasilWadah.appendChild(blok);
         gambarTerdekat();
       } else {
-        judul = buatJudul(judulHasil(hasil), ID_HASIL);
         hasilWadah.setAttribute("aria-labelledby", ID_HASIL);
-        hasilWadah.appendChild(judul);
         if (hasil.status === "hasil") gambarGunung(hasil);
         else hasilWadah.appendChild(catat("kabar-pesan", hasil.status === "kosong" ? TEKS.kosong : TEKS.belumMuat));
         kabariPeta(hasil.gunung.length ? { jenis: hasil.jenis, posisi: null, gunung: hasil.gunung } : null);
@@ -553,7 +554,6 @@
     hapus.addEventListener("click", () => {
       kolom.value = "";
       terakhir = null;
-      hapus.hidden = true;
       batalkanTurun();
       const g = hasilWadah.hidden ? null : gerak(hasilWadah);
       if (g) {

@@ -67,7 +67,7 @@ function siapkan({ daftar = DAFTAR, konteks = KONTEKS, jarak = buatJarak() } = {
   const isi = KataSiapa.buatIsi(dokumen, { tutup() {}, ambilDaftar: () => daftar, ambilKonteks: () => konteks, lihatDiPeta: (g) => catatan.peta.push(g), jarak: jarak.pengendali });
   const kolom = isi.akar.cariTag("textarea")[0];
   const cek = isi.akar.cariKelas("tombol-tegas").find((b) => b.atribut["aria-label"] === "Kirim");
-  const hapus = isi.akar.cariKelas("kabar-hapus")[0];
+  const hapus = { picu: (j) => isi.akar.cariKelas("kabar-hapus")[0].picu(j) };
   const saran = isi.akar.cariKelas("kabar-saran__tombol");
   const perintah = () => saran[0].picu("click"); // "Gunung api terdekat"
   // Blok hanya ada di hasil perintah terdekat; sebelum itu dianggap kosong.
@@ -180,8 +180,8 @@ test("perintah terdekat: satu permintaan lokasi, pesan 'Mencari lokasi...', foku
   const status = s.blok.cariKelas("kabar-terdekat__status")[0];
   assert.equal(status.atribut.role, "status");
   assert.equal(status.cariTag("p")[0].textContent, Jarak.TEKS.memuat);
-  assert.equal(ElemenPalsu.fokus, s.blok.cariTag("h3")[0]);
-  assert.equal(s.blok.cariTag("h3")[0].textContent, Kabar.TEKS_KABAR.terdekat);
+  assert.equal(ElemenPalsu.fokus, s.isi.akar.cariKelas("kabar-hasil__judul")[0]);
+  assert.equal(s.isi.akar.cariKelas("kabar-hasil__judul")[0].textContent, Kabar.TEKS_KABAR.terdekat);
   assert.equal(s.tombolTerdekat(), undefined);
 });
 
@@ -200,7 +200,7 @@ test("lokasi berhasil: tiga kartu terdekat dengan baris jarak, label, catatan, a
   assert.equal(nilai, Jarak.teksJarak(Jarak.hitungJarakKm(-7, 110, DAFTAR[0].lat, DAFTAR[0].lon)));
   assert.equal(nilai, "0 m");
   assert.equal(s.kartuTerdekat()[1].cariKelas("baris-data__nilai")[0].textContent, Jarak.teksJarak(Jarak.hitungJarakKm(-7, 110, DAFTAR[1].lat, DAFTAR[1].lon)));
-  assert.equal(ElemenPalsu.fokus, s.blok.cariTag("h3")[0]);
+  assert.equal(ElemenPalsu.fokus, s.isi.akar.cariKelas("kabar-hasil__judul")[0]);
   assert.equal(s.tombolTerdekat(), undefined);
 });
 

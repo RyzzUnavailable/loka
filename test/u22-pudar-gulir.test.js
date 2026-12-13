@@ -74,7 +74,7 @@ test("pudar statis: tidak ada transisi atau animasi pada mask", () => {
 });
 
 test("semua area overflow-y: auto memakai pemasang yang sama, atau tercatat sebagai kartu yang menggulir dirinya", () => {
-  const KARTU_SENDIRI = [".menu-utilitas", ".kontrol-krb__info", ".dialog-hapus", ".sheet-gunung__lapis--penuh", ".sheet-gunung__lapis--ringkas"];
+  const KARTU_SENDIRI = [".menu-utilitas", ".kontrol-krb__info", ".dialog-hapus", ".sheet-gunung__lapis--penuh", ".sheet-gunung__lapis--ringkas", ".kabar-hasil"];
   const bersih = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const ditemukan = new Set();
   for (const m of bersih.matchAll(/([^{}]+)\{([^{}]*overflow-y:\s*auto[^{}]*)\}/g)) {
