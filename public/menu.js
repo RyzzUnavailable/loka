@@ -100,7 +100,7 @@
       { judul: "Keadaan darurat", isi: ["Hubungi nomor di menu Kontak Darurat."] },
       { judul: "Sumber dan lisensi", isi: ["Peta dasar memakai data OpenStreetMap (ODbL). Daftar lengkapnya ada di menu Sumber data dan lisensi."] },
       { judul: "Fasilitas terdekat", isi: ["Daftar fasilitas di Pijak berasal dari data relawan OpenStreetMap (OpenStreetMap contributors, ODbL), bukan data PVMBG, dan belum tentu lengkap atau terbaru.", "Pencarian memakai server Overpass milik pihak lain yang sewaktu-waktu bisa tidak tersedia."] },
-      { judul: "Berlaku", isi: ["Mulai 13 Desember 2026. Diperbarui 14 Desember 2026."] },
+      { judul: "Berlaku", isi: ["Mulai 13 Desember 2026."] },
       { judul: "Kontak", isi: ["Sampaikan pertanyaan lewat halaman GitHub proyek."] },
     ],
   };
