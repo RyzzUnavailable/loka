@@ -170,7 +170,7 @@ function rasioKontras(a, b) {
 // ---- Argumen ----
 
 const VIEWPORT_BAWAAN = "320x568,360x640,390x844,640x360";
-const AKSI = ["default", "krb-nyala", "sheet-detail", "menu-terbuka", "legenda-terbuka", "cari-hp-terbuka", "panel-pc", "panel-tablet", "tooltip", "halaman-404"];
+const AKSI = ["default", "krb-nyala", "sheet-detail", "menu-terbuka", "legenda-terbuka", "cari-hp-terbuka", "panel-pc", "panel-tablet", "legenda-pc", "legenda-pc-panel", "dialog-menu", "tooltip", "halaman-404"];
 
 function bacaViewport(teks) {
   const hasil = [];

@@ -113,6 +113,7 @@
     chip: elChipLegenda,
     panel: document.getElementById("legenda-panel"),
     tutupTombol: document.getElementById("legenda-tutup"),
+    saatUbah: (terbuka) => aturKartuSaatLegenda(terbuka),
     sebelumBuka: () => {
       kendaliMenu.tutupMenu(false);
       kendaliMenu.tutupSheet(false);
@@ -469,6 +470,21 @@
     elPanelCiut.setAttribute("aria-label", terbuka ? "Ciutkan panel gunung" : "Buka panel gunung");
   }
   elPanelCiut.addEventListener("click", () => aturPanelTerbuka(!panelTerbuka));
+
+  // PC: selama legenda terbuka, kartu gunung disembunyikan dan inert (rencana dari panel.js). Keadaan kartu
+  // (ciut atau terbuka, gulir, teks cari) tidak disentuh, jadi kembali persis saat legenda ditutup.
+  const elPanelGunung = document.getElementById("panel-gunung");
+  function aturKartuSaatLegenda(legendaTerbuka) {
+    const rencana = window.Panel.rencanaKartuSaatLegenda({
+      pc: layarPc.matches,
+      legendaTerbuka,
+      panelTerbuka,
+      fokusDiKartu: elPanelGunung.contains(document.activeElement),
+    });
+    elAreaPeta.classList.toggle("legenda-terbuka", rencana.sembunyi);
+    elPanelGunung.toggleAttribute("inert", rencana.inert);
+    if (rencana.lepasFokus && document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
   // Kotak cari (ciut): ketuk, Enter, atau spasi membuka kartu, lalu kolom Cari langsung difokus.
   elPanelCariBuka.addEventListener("click", () => {
     aturPanelTerbuka(true);
@@ -584,6 +600,7 @@
 
   // Lebar layar berpindah antara PC dan bukan PC: Detail di panel dan sheet tidak boleh terbuka sekaligus.
   layarPc.addEventListener("change", () => {
+    aturKartuSaatLegenda(legenda.terbuka());
     if (layarPc.matches) {
       cariHp.tutup(false); // layar pencarian HP tidak ada di PC
       if (kendaliSheet.terbuka()) kendaliSheet.tutup(false);

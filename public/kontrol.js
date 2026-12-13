@@ -42,7 +42,8 @@
   //   sebelumBuka dipanggil sebelum membuka, untuk menutup menu dan sheet (tidak boleh bersamaan)
   const AMBANG_GESER = 8; // px: pointer yang bergeser lebih dari ini dianggap menggeser peta, bukan mengetuk
 
-  function pasangLegenda({ dokumen, wadah, chip, panel, tutupTombol, sebelumBuka }) {
+  //   saatUbah    (opsional) dipanggil dengan true saat legenda terbuka dan false saat tertutup
+  function pasangLegenda({ dokumen, wadah, chip, panel, tutupTombol, sebelumBuka, saatUbah }) {
     const terbuka = () => wadah.getAttribute("data-terbuka") !== null;
     let awal = null; // posisi pointerdown terakhir di luar legenda
 
@@ -53,6 +54,7 @@
       chip.setAttribute("inert", "");
       wadah.setAttribute("data-terbuka", "");
       chip.setAttribute("aria-expanded", "true");
+      if (saatUbah) saatUbah(true);
       tutupTombol.focus({ preventScroll: true });
     }
 
@@ -69,6 +71,7 @@
       panel.setAttribute("inert", "");
       chip.removeAttribute("inert");
       chip.setAttribute("aria-expanded", "false");
+      if (saatUbah) saatUbah(false);
       if (kembaliKeChip || (adaptif && fokusHilang)) chip.focus();
     }
 

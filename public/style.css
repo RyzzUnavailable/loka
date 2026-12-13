@@ -3213,6 +3213,22 @@ body {
     transition: height var(--gerak-panel) var(--kurva-standar);
   }
 
+  /* Transisi untuk menyingkir saat legenda terbuka (aturan terpisah supaya aturan dasar kartu tidak memuat opacity). */
+  .area-peta .panel-gunung {
+    transition-property: height, opacity, visibility;
+    transition-duration: var(--gerak-panel), var(--gerak-popup), var(--gerak-popup);
+    transition-timing-function: var(--kurva-standar);
+  }
+
+  /* Legenda terbuka: kartu gunung (ciut maupun terbuka) menyingkir sebentar, supaya legenda tidak menimpa kolom cari.
+     Hanya tampilan: tinggi, gulir, dan teks cari tidak diubah. Atribut inert dipasang app.js (rencanaKartuSaatLegenda).
+     Hemat dan reduced motion: --gerak-popup 0 atau 120ms mengikuti token. */
+  .legenda-terbuka .panel-gunung {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+
   /* Terbuka: tinggi penuh = area peta dikurangi y 88 di atas dan 16 di bawah. Padding kartu 16 seperti layar cari HP
      (U22): kolom cari, judul, grup, dan tile baris sama-sama 16 dari tepi kiri kartu; jumlah dan tombol ciutkan 16 dari
      tepi kanan. Kolom cari rounded 8 (pengecualian sengaja dari rumus radius luar 16 - padding 16 = 0, sama dengan HP). */

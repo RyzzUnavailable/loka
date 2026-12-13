@@ -7,7 +7,8 @@
 //   node scripts/ukur-tampilan.js --rinci                 (semua angka dalam JSON)
 //   node scripts/ukur-tampilan.js --kontras "#414833,#fff" (rasio WCAG dua warna, tanpa Chrome)
 //
-// Aksi: default, krb-nyala, sheet-detail, menu-terbuka, legenda-terbuka, cari-hp-terbuka, panel-pc, panel-tablet
+// Aksi: default, krb-nyala, sheet-detail, menu-terbuka, legenda-terbuka, cari-hp-terbuka, panel-pc, panel-tablet,
+// legenda-pc dan legenda-pc-panel (mouse; legenda dibuka saat kartu gunung ciut atau terbuka, mencetak irisannya)
 // (panel-pc dan panel-tablet membuka panel gunung dan mencetak tabel letak kolom cari, judul, jumlah, grup, tile,
 // scrollbar, dan margin tinta judul/jumlah. panel-pc memakai mouse, panel-tablet memakai sentuh.)
 // (cari-hp-terbuka juga mencetak jarak di dalam layar cari HP dan memeriksa jarak 16 ke tepi kartu).
@@ -251,6 +252,75 @@ async function nyalakanChrome(sembunyiScrollbar = true) {
 
 const tidur = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Ekspresi keadaan kartu gunung (dibaca di halaman): ciut atau terbuka, teks cari, posisi gulir, inert.
+const KEADAAN_KARTU = `(() => { const g = document.querySelector('.panel-gulir'); return { terbuka: document.getElementById('panel-ciut').getAttribute('aria-expanded'), kata: document.getElementById('panel-cari-input').value, gulir: g.scrollTop, inertKartu: document.getElementById('panel-gunung').hasAttribute('inert'), inertIsi: document.getElementById('panel-isi').hasAttribute('inert'), tampil: getComputedStyle(document.getElementById('panel-gunung')).visibility, opasitas: getComputedStyle(document.getElementById('panel-gunung')).opacity }; })()`;
+
+// ---- Aksi "dialog-menu": radio dan tombol di jendela menu (Pengaturan, Tentang, Hapus data) ----
+// Per radio: kotak, kotak klip kontainer (overflow dan padding), dan cincin fokus (outline + offset). Per tombol: radius dan padding
+// dibandingkan dengan radius dan padding wadahnya (rumus: radius dalam = radius luar - padding).
+const UKUR_JENDELA_DI_HALAMAN = `(() => {
+  const pecah = (n) => Math.round(n * 100) / 100;
+  const radio = [...document.querySelectorAll(".pengaturan-opsi__radio")].map((e, i) => {
+    e.focus();
+    const r = e.getBoundingClientRect();
+    const cs = getComputedStyle(e);
+    // Cincin fokus bisa ada di radio sendiri atau di barisnya (label). Yang diukur: tepi kiri cincin terhadap tepi klip.
+    const pemilik = cs.outlineStyle !== "none" ? e : e.closest("label") || e;
+    const cp = getComputedStyle(pemilik);
+    const cincin = cp.outlineStyle === "none" ? 0 : (parseFloat(cp.outlineWidth) || 0) + (parseFloat(cp.outlineOffset) || 0);
+    const kiriCincin = pemilik.getBoundingClientRect().left - cincin;
+    let klip = null;
+    for (let p = e.parentElement; p; p = p.parentElement) {
+      const c = getComputedStyle(p);
+      if (c.overflowX !== "visible" || c.overflowY !== "visible") {
+        const pr = p.getBoundingClientRect();
+        klip = { kelas: String(p.className).split(" ")[0], ox: c.overflowX, oy: c.overflowY, kiri: pr.left + parseFloat(c.borderLeftWidth), kanan: pr.right - parseFloat(c.borderRightWidth), padKiri: parseFloat(c.paddingLeft) };
+        break;
+      }
+    }
+    return { i, kiri: pecah(r.left), w: r.width, h: r.height, tebalCincin: cincin, fokusTampak: e.matches(":focus-visible"), terpilih: e.checked,
+      klip, radioTerpotong: klip ? pecah(Math.max(0, klip.kiri - r.left)) : 0, cincinTerpotong: klip ? pecah(Math.max(0, klip.kiri - kiriCincin)) : 0, cincinDi: pemilik === e ? "radio" : "baris" };
+  });
+  const tombol = [...document.querySelectorAll(".tombol-sekunder, .tombol-bahaya, .tombol-primer, .sheet-tutup, .sheet-gunung__ikon, .laman-404__tombol")].filter((e) => {
+    const r = e.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && !e.closest("[hidden]") && !e.closest("[inert]");
+  }).map((e) => {
+    const cs = getComputedStyle(e);
+    let wadah = e.parentElement;
+    while (wadah && wadah !== document.body && getComputedStyle(wadah).borderRadius === "0px") wadah = wadah.parentElement;
+    const wc = wadah ? getComputedStyle(wadah) : null;
+    return { kelas: String(e.className).split(" ").filter((k) => /^tombol|^sheet|^laman/.test(k)).join("."), teks: e.textContent.trim().slice(0, 16), h: e.getBoundingClientRect().height,
+      radius: cs.borderRadius, padding: cs.paddingTop + " " + cs.paddingRight, wadah: wadah ? String(wadah.className).split(" ")[0] : "-", radiusWadah: wc ? wc.borderRadius : "-", paddingWadah: wc ? wc.paddingTop : "-" };
+  });
+  return { radio, tombol };
+})()`;
+
+async function ukurJendelaMenu(evalJs, tidur) {
+  const klikTeks = (teks) => evalJs("(() => { const e = [...document.querySelectorAll('#menu-utilitas button')].find((b) => b.textContent.trim().startsWith(" + JSON.stringify(teks) + ")); if (!e) return false; e.click(); return true; })()");
+  const tutup = () => evalJs("(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); })()");
+  const hasil = [];
+  for (const teks of ["Pengaturan", "Tentang", "Hapus data"]) {
+    await evalJs("(() => { const t = document.getElementById('tombol-menu'); if (t.getAttribute('aria-expanded') !== 'true') t.click(); })()");
+    await tidur(500);
+    if (!(await klikTeks(teks))) { hasil.push({ jendela: teks, galat: "item menu tidak ketemu" }); continue; }
+    await tidur(700);
+    hasil.push({ jendela: teks, ...(await evalJs(UKUR_JENDELA_DI_HALAMAN)) });
+    await tutup();
+    await tidur(500);
+  }
+  return hasil;
+}
+
+function ringkasJendelaMenu(hasil) {
+  const baris = [];
+  for (const j of hasil) {
+    if (j.galat) { baris.push(j.jendela + ": " + j.galat); continue; }
+    for (const r of j.radio) baris.push(j.jendela + " radio" + r.i + (r.terpilih ? "*" : "") + ": kiri " + r.kiri + ", klip kiri " + (r.klip ? r.klip.kiri + " (" + r.klip.kelas + " overflow " + r.klip.ox + "/" + r.klip.oy + ", padding kiri " + r.klip.padKiri + ")" : "-") + ", cincin " + r.tebalCincin + ", radio terpotong " + r.radioTerpotong + ", cincin terpotong " + r.cincinTerpotong + ", cincin di " + r.cincinDi + ", fokus-visible " + r.fokusTampak);
+    for (const b of j.tombol) baris.push(j.jendela + " tombol [" + b.kelas + "] \"" + b.teks + "\" h " + b.h + ", radius " + b.radius + ", padding " + b.padding + " | wadah " + b.wadah + " radius " + b.radiusWadah + " padding " + b.paddingWadah);
+  }
+  return baris;
+}
+
 async function jalankanAksi(evalJs, aksi) {
   const klik = (sel) => evalJs("(() => { const e = document.querySelector(" + JSON.stringify(sel) + "); if (!e || e.hidden || e.closest('[hidden]')) return false; e.click(); return true; })()");
   if (aksi === "default") return null;
@@ -263,6 +333,18 @@ async function jalankanAksi(evalJs, aksi) {
   } else if (aksi === "legenda-terbuka") {
     if (!(await klik("#legenda-chip"))) return "legenda belum tampil, aksi dilewati";
     await tidur(600);
+  } else if (aksi === "legenda-pc" || aksi === "legenda-pc-panel") {
+    // legenda-pc: kartu gunung ciut. legenda-pc-panel: kartu gunung dibuka dulu. Keduanya memakai mouse.
+    if (aksi === "legenda-pc-panel" && !(await klik("#panel-cari-buka"))) return "tombol buka panel gunung tidak ada (bukan tampilan PC?), aksi dilewati";
+    await tidur(700);
+    // Catat keadaan kartu sebelum legenda dibuka (teks cari dan posisi gulir) untuk dibandingkan setelah legenda ditutup.
+    if (aksi === "legenda-pc-panel") {
+      await evalJs("(() => { const i = document.getElementById('panel-cari-input'); i.value = 'g'; i.dispatchEvent(new Event('input', { bubbles: true })); const g = document.querySelector('.panel-gulir'); g.scrollTop = 40; window.__sebelum = KEADAAN_KARTU; })()".replace("KEADAAN_KARTU", KEADAAN_KARTU));
+      await tidur(300);
+      await evalJs("window.__sebelum = " + KEADAAN_KARTU);
+    }
+    if (!(await klik("#legenda-chip"))) return "legenda belum tampil, aksi dilewati";
+    await tidur(700);
   } else if (aksi === "cari-hp-terbuka") {
     if (!(await klik("#cari-hp-buka"))) return "tombol cari HP tidak ada, aksi dilewati";
     await tidur(800);
@@ -283,6 +365,15 @@ async function jalankanAksi(evalJs, aksi) {
   return null;
 }
 
+// Irisan kartu legenda dengan kartu gunung (.panel-gunung). Kartu yang tidak tampil dilaporkan "tidak tampil".
+function ringkasIrisanLegenda(ukur) {
+  const l = ukur.komponen.find((k) => k.nama === "legenda"), p = ukur.kartuGunung;
+  const kotak = (k) => k ? "x" + Math.round(k.x) + " y" + Math.round(k.y) + " " + Math.round(k.w) + "x" + Math.round(k.h) : "tidak tampil";
+  if (!l || !p) return "legenda " + kotak(l) + ", kartu gunung " + kotak(p) + ", irisan 0";
+  const i = M.irisan(l, p);
+  return "legenda " + kotak(l) + ", kartu gunung " + kotak(p) + ", irisan " + (i ? Math.round(i.w) + "x" + Math.round(i.h) : "0");
+}
+
 async function ukurSatu(chrome, port, vp, aksi, inset) {
   const { targetId } = await chrome.kirim("Target.createTarget", { url: "about:blank" });
   const { sessionId } = await chrome.kirim("Target.attachToTarget", { targetId, flatten: true });
@@ -295,7 +386,7 @@ async function ukurSatu(chrome, port, vp, aksi, inset) {
   try {
     await kirim("Page.enable");
     // panel-pc: mouse (hover dan pointer halus), bukan emulasi ponsel. panel-tablet: sentuh (pointer kasar).
-    const pakaiMouse = aksi === "panel-pc";
+    const pakaiMouse = aksi === "panel-pc" || aksi === "legenda-pc" || aksi === "legenda-pc-panel";
     await kirim("Emulation.setDeviceMetricsOverride", { width: vp.w, height: vp.h, deviceScaleFactor: 1, mobile: !pakaiMouse });
     if (aksi === "panel-tablet") await kirim("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
     if (inset.atas || inset.kanan || inset.bawah || inset.kiri) {
@@ -319,9 +410,23 @@ async function ukurSatu(chrome, port, vp, aksi, inset) {
     if (lewat) catatan.push(lewat);
     const ukur = await evalJs(UKUR_DI_HALAMAN);
     ukur.inset = inset;
+    if (aksi === "legenda-pc" || aksi === "legenda-pc-panel") {
+      ukur.legendaSaatBuka = await evalJs(KEADAAN_KARTU);
+      ukur.kartuGunung = await evalJs("(() => { const e = document.querySelector('.panel-gunung'); if (!e || e.hidden || getComputedStyle(e).display === 'none' || getComputedStyle(e).visibility === 'hidden' || Number(getComputedStyle(e).opacity) === 0) return null; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? { x: r.left, y: r.top, w: r.width, h: r.height } : null; })()");
+    }
     if (aksi === "panel-pc" || aksi === "panel-tablet") {
       ukur.panel = await ukurPanel(kirim, evalJs);
       if (!ukur.panel) catatan.push("kartu panel gunung tidak tampil, tabel panel dilewati");
+    }
+    if (aksi === "dialog-menu") ukur.jendelaMenu = await ukurJendelaMenu(evalJs, tidur);
+    if (aksi === "legenda-pc-panel") {
+      // Tutup legenda lalu bandingkan keadaan kartu dengan sebelum legenda dibuka.
+      await evalJs("document.getElementById('legenda-tutup').click()");
+      await tidur(600);
+      const sebelum = await evalJs("window.__sebelum");
+      const sesudah = await evalJs(KEADAAN_KARTU);
+      const sama = ["terbuka", "kata", "gulir", "inertKartu", "inertIsi"].every((k) => sebelum[k] === sesudah[k]) && sesudah.tampil === "visible" && sesudah.opasitas === "1";
+      catatan.push("pulih " + (sama ? "SAMA" : "BEDA") + ": sebelum " + JSON.stringify(sebelum) + ", saat legenda " + JSON.stringify({ tampil: ukur.legendaSaatBuka.tampil, inert: ukur.legendaSaatBuka.inertKartu }) + ", sesudah " + JSON.stringify(sesudah));
     }
     return { ukur, catatan };
   } finally {
@@ -609,6 +714,12 @@ async function utama() {
       for (const c of r.catatan) baris.push(label + " catatan: " + c);
       if (r.ukur.cariHp) baris.push(label + " jarak: " + M.ringkasCariHp(r.ukur.cariHp));
       if (r.ukur.panel) for (const b of tabelPanel(r.ukur.panel)) baris.push(label + " " + b);
+      if (r.ukur.jendelaMenu) for (const b of ringkasJendelaMenu(r.ukur.jendelaMenu)) baris.push(label + " " + b);
+      if (/^legenda-pc/.test(opsi.aksi)) {
+        baris.push(label + " irisan: " + ringkasIrisanLegenda(r.ukur));
+        const l = r.ukur.komponen.find((k) => k.nama === "legenda");
+        if (l && r.ukur.kartuGunung && M.irisan(l, r.ukur.kartuGunung)) masalah.push({ jenis: "tabrakan", teks: "legenda x kartu gunung beririsan" });
+      }
       for (const m of masalah) baris.push(label + " [" + m.jenis + "] " + m.teks);
       baris.push(label + ": " + (masalah.length ? masalah.length + " masalah" : "OK") + " (" + r.ukur.komponen.length + " komponen)");
       if (masalah.length && kode === 0) kode = 1;

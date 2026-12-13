@@ -59,6 +59,20 @@
   // Kunci gunung untuk mencocokkan baris, marker, dan data baru.
   const kunciGunung = (g) => g.kode || g.nama + "|" + g.lat + "|" + g.lon;
 
+  // Kartu gunung saat kartu legenda terbuka (hanya PC): legenda melayang di atas kolom kiri, jadi kartu gunung
+  // (ciut maupun terbuka) disembunyikan sementara, dibuat inert, dan fokus tidak boleh tertinggal di dalamnya.
+  // Fungsi ini hanya memutuskan; keadaan kartu (ciut atau terbuka, posisi gulir, teks cari) tidak diubah sama sekali,
+  // jadi saat legenda ditutup kartu kembali persis seperti semula. Di luar PC tidak ada yang berubah.
+  function rencanaKartuSaatLegenda({ pc, legendaTerbuka, panelTerbuka, fokusDiKartu }) {
+    const sembunyi = Boolean(pc && legendaTerbuka);
+    return {
+      sembunyi,
+      inert: sembunyi,
+      lepasFokus: sembunyi && Boolean(fokusDiKartu),
+      panelTerbuka: Boolean(panelTerbuka),
+    };
+  }
+
   // ---- Pembangun elemen ----
 
   function buatBaris(dokumen, g, id) {
@@ -318,5 +332,5 @@
     };
   }
 
-  return { urut, tanpaAwalan, saring, kelompokkan, judulKelompok, teksWilayah, kunciGunung, buatBaris, pasang };
+  return { urut, tanpaAwalan, saring, kelompokkan, judulKelompok, teksWilayah, kunciGunung, rencanaKartuSaatLegenda, buatBaris, pasang };
 });
