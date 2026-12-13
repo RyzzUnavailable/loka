@@ -443,6 +443,8 @@
       if (!sheetAktif) return;
       const { wadah, asal, melekat, segera, isi } = sheetAktif;
       sheetAktif = null;
+      // Animasi tutup diukur selagi sheet masih tampil.
+      if (isi && typeof isi.keluar === "function") isi.keluar(wadah, asal);
       // Isi yang berlangganan sesuatu (misalnya perubahan posisi) melepasnya di sini, supaya buka tutup berulang tidak menumpuk.
       if (isi && typeof isi.lepas === "function") isi.lepas();
       wadah.hidden = true;
@@ -513,6 +515,7 @@
       if (!sheetKataSiapa || !buatIsiKataSiapa) return;
       bukaSheet(sheetKataSiapa, buatIsiKataSiapa(() => tutupSheet(true)), asal, false, true);
       if (sheetAktif && sheetAktif.isi.idJudul) sheetKataSiapa.setAttribute("aria-labelledby", sheetAktif.isi.idJudul);
+      if (sheetAktif && sheetAktif.isi.masuk) sheetAktif.isi.masuk(sheetKataSiapa, asal);
     }
 
     // Satu pintu bar fitur dan rute: fitur aktif selain MDPL membuka sheetnya, fitur Segera membuka sheet Segera.

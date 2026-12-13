@@ -362,14 +362,14 @@ test("posisi berubah tanpa titik berubah (hanya keadaan): hasil kabar tidak diga
   assert.equal(s.isi.akar.cariKelas("kabar-kartu")[0], kartuSebelum);
 });
 
-test("urutan Tab: tutup, tombol hasil, saran, kolom, Kirim, Hapus isi", () => {
+test("urutan Tab: tutup, tombol hasil, kolom, Kirim, Hapus isi, saran", () => {
   const s = siapkan();
   s.kolom.value = "gunung semeru";
   s.cek.picu("click");
   const kartu = s.isi.akar.cariKelas("kabar-kartu")[0].cariTag("button");
-  assert.deepEqual(s.isi.fokusan, [s.tombolTutup, ...kartu, ...s.saran, s.kolom, s.cek, s.hapus]);
+  assert.deepEqual(s.isi.fokusan, [s.tombolTutup, ...kartu, s.kolom, s.cek, s.hapus, ...s.saran]);
   s.hapus.picu("click");
-  assert.deepEqual(s.isi.fokusan, [s.tombolTutup, ...s.saran, s.kolom, s.cek]);
+  assert.deepEqual(s.isi.fokusan, [s.tombolTutup, s.kolom, s.cek, ...s.saran]);
 });
 
 // ---- Buka tutup berulang ----

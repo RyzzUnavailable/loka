@@ -66,6 +66,59 @@
     return selisih > BATAS_KEYBOARD ? Math.ceil(selisih / 8) * 8 : 0;
   }
 
+  // ---- Animasi (FLIP) ----
+  // Hanya transform, opacity, dan clip-path. Durasi dan kurva dibaca dari token di elemen, jadi tier hemat dan
+  // prefers-reduced-motion (durasi 0ms) otomatis berlaku: tanpa animasi, langsung keadaan akhir.
+  const BATAS_GERAK = 400;
+  const BATAS_GERAK_ISI = 240;
+  let bayang = null; // tiruan kartu selama animasi tutup, paling banyak satu
+
+  function keMs(teks) {
+    const t = String(teks || "").trim();
+    const n = parseFloat(t);
+    if (!Number.isFinite(n)) return 0;
+    return t.endsWith("ms") ? n : n * 1000;
+  }
+
+  function gerak(elemen) {
+    const w = elemen && elemen.ownerDocument && elemen.ownerDocument.defaultView;
+    if (!w || typeof elemen.animate !== "function") return null;
+    if (w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
+    const gaya = w.getComputedStyle(elemen);
+    const durasi = Math.min(keMs(gaya.getPropertyValue("--gerak-sheet")), BATAS_GERAK);
+    if (!durasi) return null;
+    return { durasi, kurva: gaya.getPropertyValue("--kurva-standar").trim() || "ease", radius: parseFloat(gaya.borderTopLeftRadius) || 0 };
+  }
+
+  // Keyframe "kotak b tampil di tempat dan seukuran kotak a". Radius dibagi skala supaya sudutnya tetap bulat.
+  function bingkai(a, b, radius) {
+    const sx = a.width / b.width;
+    const sy = a.height / b.height;
+    return {
+      transformOrigin: "0 0",
+      transform: "translate(" + (a.left - b.left) + "px, " + (a.top - b.top) + "px) scale(" + sx + ", " + sy + ")",
+      clipPath: "inset(0 round " + radius / sx + "px / " + radius / sy + "px)",
+    };
+  }
+  const bingkaiDiam = (radius) => ({ transformOrigin: "0 0", transform: "none", clipPath: "inset(0 round " + radius + "px / " + radius + "px)" });
+
+  // Kotak segmen bar di posisi diamnya. Bar diturunkan dengan transform selama sheet terbuka, jadi dipakai offset.
+  function kotakSegmen(segmen) {
+    const bar = segmen && segmen.offsetParent;
+    const induk = bar && bar.offsetParent;
+    if (!induk) return null;
+    const r = induk.getBoundingClientRect();
+    return { left: r.left + bar.offsetLeft + segmen.offsetLeft, top: r.top + bar.offsetTop + segmen.offsetTop, width: segmen.offsetWidth, height: segmen.offsetHeight };
+  }
+
+  function buangBayang() {
+    if (!bayang) return;
+    const lama = bayang;
+    bayang = null;
+    for (const a of lama.getAnimations({ subtree: true })) a.cancel();
+    lama.remove();
+  }
+
   const adaNama = (g) => g && typeof g === "object" && typeof g.nama === "string";
 
   // Susun hasil dari teks dan daftar gunung (data MAGMA yang sudah dimuat). Murni: tanpa DOM, tanpa jaringan.
@@ -239,7 +292,7 @@
     hasilWadah.hidden = true;
     badan.appendChild(hasilWadah);
 
-    // Di bawah badan: saran (bisa digulir mendatar), lalu kolom ketik.
+    // Di bawah badan: kolom ketik, lalu saran (dibungkus ke beberapa baris). Urutan DOM = urutan layar = urutan Tab.
     const saranWadah = el(dokumen, "div", "kabar-saran");
     saranWadah.setAttribute("role", "group");
     saranWadah.setAttribute("aria-label", TEKS.saran);
@@ -249,7 +302,6 @@
       saranWadah.appendChild(b);
       return b;
     });
-    k.akar.appendChild(saranWadah);
 
     const aksi = el(dokumen, "div", "kabar-aksi");
     const label = el(dokumen, "label", "info-label", TEKS.label);
@@ -273,15 +325,87 @@
     aksi.appendChild(cek);
     aksi.appendChild(hapus);
     k.akar.appendChild(aksi);
+    k.akar.appendChild(saranWadah);
+    // Keadaan sheet: "awal" (kartu di tengah, belum ada jawaban) atau "dok" (panel). CSS membaca atribut ini.
+    k.akar.setAttribute("data-keadaan", "awal");
 
-    // Urutan Tab mengikuti urutan di layar: tutup, tombol hasil, saran, kolom, Kirim, Hapus isi.
+    // Urutan Tab mengikuti urutan di layar: tutup, tombol hasil, kolom, Kirim, Hapus isi, saran (kalau tampil).
     const fokusan = [];
     const fokusHasil = [];
     const susunFokus = () => {
       fokusan.length = 0;
-      fokusan.push(k.tombolTutup, ...fokusHasil, ...saran, kolom, cek);
+      fokusan.push(k.tombolTutup, ...fokusHasil, kolom, cek);
       if (!hapus.hidden) fokusan.push(hapus);
+      if (!saranWadah.hidden) fokusan.push(...saran);
     };
+
+    // Saran tampil hanya kalau seluruhnya muat: kalau isi badan jadi harus digulir, saran disembunyikan utuh.
+    function aturSaran() {
+      saranWadah.hidden = false;
+      if (badan.scrollHeight > badan.clientHeight + 1 || k.akar.scrollHeight > k.akar.clientHeight + 1) saranWadah.hidden = true;
+      susunFokus();
+    }
+
+    // Ganti keadaan dan luncurkan sheet dari kotak lama ke kotak baru. ubahIsi mengubah DOM di antaranya.
+    let animasi = [];
+    const hentikan = () => {
+      for (const a of animasi) a.cancel();
+      animasi = [];
+    };
+    function denganGerak(ubahIsi) {
+      const wadah = k.akar.parentElement;
+      const sebelum = wadah && gerak(wadah) ? wadah.getBoundingClientRect() : null;
+      const keadaan = k.akar.getAttribute("data-keadaan");
+      ubahIsi();
+      if (!sebelum || k.akar.getAttribute("data-keadaan") === keadaan) return;
+      hentikan();
+      const g = gerak(wadah);
+      const sesudah = wadah.getBoundingClientRect();
+      if (!g || !sesudah.width || !sesudah.height) return;
+      animasi.push(wadah.animate([bingkai(sebelum, sesudah, g.radius), bingkaiDiam(g.radius)], { duration: g.durasi, easing: g.kurva }));
+    }
+
+    // Buka: segmen bar berubah bentuk menjadi kartu, isinya memudar masuk setelah sepertiga awal.
+    function masuk(wadah, asal) {
+      buangBayang();
+      aturSaran();
+      const g = gerak(wadah);
+      const dari = g && kotakSegmen(asal);
+      if (!dari) return;
+      const ke = wadah.getBoundingClientRect();
+      if (!ke.width || !ke.height) return;
+      animasi.push(wadah.animate([bingkai(dari, ke, g.radius), bingkaiDiam(g.radius)], { duration: g.durasi, easing: g.kurva }));
+      animasi.push(k.akar.animate([{ opacity: 0 }, { opacity: 1 }], { duration: Math.min((g.durasi * 2) / 3, BATAS_GERAK_ISI), delay: g.durasi / 3, easing: g.kurva, fill: "backwards" }));
+    }
+
+    // Tutup: tiruan kartu (tanpa id, tidak bisa difokus) menyusut kembali ke segmen bar, lalu dibuang.
+    function keluar(wadah, asal) {
+      buangBayang();
+      const g = gerak(wadah);
+      const ke = g && kotakSegmen(asal);
+      const dari = ke && wadah.getBoundingClientRect(); // diukur sebelum dibatalkan: mulai dari posisi yang terlihat
+      hentikan();
+      if (!dari || !dari.width || !dari.height) return;
+      const induk = wadah.parentElement;
+      const r = induk.getBoundingClientRect();
+      bayang = dokumen.createElement("div");
+      bayang.className = "kabar-bayang";
+      bayang.setAttribute("aria-hidden", "true");
+      bayang.setAttribute("inert", "");
+      const tiruan = k.akar.cloneNode(true);
+      for (const e of [tiruan, ...tiruan.querySelectorAll("*")]) {
+        for (const n of ["id", "for", "data-peta", "data-hasil", "data-keadaan", "role", "aria-live"]) e.removeAttribute(n);
+      }
+      bayang.appendChild(tiruan);
+      Object.assign(bayang.style, { left: dari.left - r.left + "px", top: dari.top - r.top + "px", width: dari.width + "px", height: dari.height + "px" });
+      induk.appendChild(bayang);
+      tiruan.animate([{ opacity: 1 }, { opacity: 0 }], { duration: g.durasi / 3, fill: "forwards" });
+      const ini = bayang;
+      const susut = ini.animate([bingkaiDiam(g.radius), bingkai(ke, dari, g.radius)], { duration: g.durasi, easing: g.kurva, fill: "forwards" });
+      susut.onfinish = () => {
+        if (bayang === ini) buangBayang();
+      };
+    }
     let terakhir = null; // hasil susunHasil yang sedang tampil (tanpa teks pengguna)
 
     const kosongkan = (wadah) => {
@@ -322,6 +446,7 @@
       if (!aksiPeta) return;
       if (PetaKabar.rencanaJawaban(perintah)) k.akar.setAttribute("data-peta", "");
       else k.akar.removeAttribute("data-peta");
+      aturSaran(); // sebelum peta diberi tahu, supaya peta mengukur tinggi sheet yang sudah tetap
       aksiPeta(perintah);
     }
 
@@ -460,7 +585,12 @@
       // Judul "tertinggi" dibedakan dari level yang disebut pengguna.
       hasil.tertinggi = hasil.jenis === "level" && Perintah.bacaPerintah(teks, opsi.ambilDaftar()).level === null;
       terakhir = hasil;
-      gambar(hasil, true);
+      denganGerak(() => {
+        // Kolom kosong bukan perintah: kartu tetap di tengah dengan pesannya.
+        if (hasil.status !== "kosong") k.akar.setAttribute("data-keadaan", "dok");
+        gambar(hasil, true);
+        aturSaran();
+      });
       // Perintah terdekat: baru sekarang lokasi diminta, dan hanya kalau titik belum ada.
       if (hasil.jenis === "terdekat" && jarak && !titikValid(jarak.posisi())) jarak.minta();
     }
@@ -478,7 +608,8 @@
         jalankan();
       });
     }
-    hapus.addEventListener("click", () => {
+    hapus.addEventListener("click", () => denganGerak(() => {
+      k.akar.setAttribute("data-keadaan", "awal");
       kolom.value = "";
       terakhir = null;
       kosongkan(hasilWadah);
@@ -488,9 +619,13 @@
       hapus.hidden = true;
       kabariPeta(null);
       fokusHasil.length = 0;
-      susunFokus();
+      aturSaran();
       kolom.focus();
-    });
+    }));
+
+    // Ukuran layar berubah (putar HP, keyboard): cek ulang muat tidaknya saran. Dilepas di lepas().
+    const jendela = dokumen.defaultView || null;
+    if (jendela) jendela.addEventListener("resize", aturSaran);
 
     // Posisi atau keadaan berubah: hasil terdekat dibangun ulang; kartu lain hanya kalau titiknya berubah.
     const berhentiIkut = jarak
@@ -525,11 +660,13 @@
     function lepas() {
       if (berhenti) berhenti();
       berhenti = null;
+      if (jendela) jendela.removeEventListener("resize", aturSaran);
+      hentikan();
       kabariPeta(null);
     }
 
     susunFokus();
-    return { akar: k.akar, fokusan, awal: kolom, idJudul: ID_JUDUL, segarkan, lepas };
+    return { akar: k.akar, fokusan, awal: kolom, idJudul: ID_JUDUL, segarkan, lepas, masuk, keluar };
   }
 
   return { TEKS, SARAN, tumpangKeyboard, ID_JUDUL, ID_HASIL, ID_KOLOM, ID_TERDEKAT, JUMLAH_TERDEKAT, susunHasil, susunTerdekat, buatBarisJarak, buatKartu, buatIsi };

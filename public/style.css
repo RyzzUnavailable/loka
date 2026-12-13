@@ -3560,10 +3560,10 @@ body {
   .sheet-kabar {
     top: calc(var(--tepi-atas) + var(--jarak-48) + var(--jarak-16));
     right: auto;
-    bottom: var(--jarak-16);
+    bottom: auto;
     left: var(--tepi-kiri);
     width: var(--lebar-panel);
-    max-height: none;
+    max-height: calc(100% - var(--tepi-atas) - var(--jarak-48) - var(--jarak-16) - var(--jarak-16));
     margin: 0;
   }
 
@@ -4057,6 +4057,52 @@ body {
   background: transparent;
 }
 
+/* Keadaan awal: kartu di tengah area peta, tinggi mengikuti isi, naik di atas keyboard virtual. Landscape pendek
+   (tinggi di bawah 480) tetap memakai tata letak dok di atas. Ditaruh setelah semua aturan dok supaya menang. */
+@media (min-height: 480px) {
+  .area-peta .sheet-kabar:has(.kabar-isi[data-keadaan="awal"]) {
+    top: var(--jarak-8);
+    right: 0;
+    bottom: calc(var(--tumpang-keyboard, 0px) + var(--jarak-8));
+    left: 0;
+    width: min(560px, 100% - var(--jarak-32));
+    max-width: none;
+    height: fit-content;
+    max-height: calc(100% - var(--tumpang-keyboard, 0px) - var(--jarak-16));
+    margin: auto;
+  }
+
+  /* Pita data tetap terlihat di bawah kartu. */
+  .area-peta.ada-pita .sheet-kabar:has(.kabar-isi[data-keadaan="awal"]) {
+    bottom: max(calc(var(--jarak-tepi) + var(--tinggi-pita, 48px) + var(--jarak-8)), calc(var(--tumpang-keyboard, 0px) + var(--jarak-8)));
+    max-height: calc(100% - var(--jarak-8) - max(calc(var(--jarak-tepi) + var(--tinggi-pita, 48px) + var(--jarak-8)), calc(var(--tumpang-keyboard, 0px) + var(--jarak-8))));
+  }
+
+  /* Gerak sheet Kata Siapa dijalankan kata-siapa.js (FLIP), bukan animasi naik bawaan .sheet. */
+  .area-peta .sheet-kabar {
+    animation-name: none;
+  }
+}
+
+/* Tiruan kartu selama animasi tutup (dibuang setelah selesai). */
+.kabar-bayang {
+  position: absolute;
+  z-index: var(--z-sheet);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: var(--jarak-16);
+  overflow: hidden;
+  background: var(--warna-permukaan-dasar);
+  border-radius: var(--radius-wadah);
+  pointer-events: none;
+}
+
+.kabar-bayang .kabar-isi {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 /* Penanda jawaban di peta: netral, tanpa warna level. Ikon Leaflet berukuran nol, isinya dipusatkan. */
 .kabar-peta-ikon {
   background: none;
@@ -4145,16 +4191,19 @@ body {
 .kabar-saran {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   gap: var(--jarak-8);
-  overflow-x: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
+}
+
+.kabar-saran[hidden] {
+  display: none;
 }
 
 .kabar-saran__tombol {
   flex: none;
+  min-height: var(--jarak-48);
+  max-width: 100%;
   padding: 0 var(--jarak-16);
-  white-space: nowrap;
 }
 
 .kabar-saran__tombol:focus-visible {

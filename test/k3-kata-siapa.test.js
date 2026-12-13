@@ -126,7 +126,7 @@ test("kolom: textarea berlabel terhubung, maxlength 500, satu baris, menjadi tuj
   assert.equal(isi.akar.cariTag("h2")[0].textContent, "Kata Siapa");
   assert.equal(isi.akar.cariKelas("kabar-tagline")[0].textContent, "Dari kata ke data.");
   assert.equal(isi.idJudul, "kata-siapa-judul");
-  assert.deepEqual(isi.akar.children.slice(-2).map((e) => e.className), ["kabar-saran", "kabar-aksi"], "saran di atas kolom, keduanya paling bawah");
+  assert.deepEqual(isi.akar.children.slice(-2).map((e) => e.className), ["kabar-aksi", "kabar-saran"], "kolom lalu saran, keduanya paling bawah");
 });
 
 test("tombol: Kirim tombol-tegas, Hapus isi tombol-sekunder dan baru tampil setelah ada hasil, urutan Tab", () => {
@@ -135,11 +135,11 @@ test("tombol: Kirim tombol-tegas, Hapus isi tombol-sekunder dan baru tampil sete
   assert.match(hapus.className, /\btombol-sekunder\b/);
   assert.equal(hapus.atribut["aria-label"], KataSiapa.TEKS.hapusLabel);
   assert.equal(hapus.hidden, true);
-  assert.deepEqual(isi.fokusan, [tombolTutup, ...saran, kolom, cek]);
+  assert.deepEqual(isi.fokusan, [tombolTutup, kolom, cek, ...saran]);
   kolom.value = "gunung semeru";
   cek.picu("click");
   assert.equal(hapus.hidden, false);
-  assert.equal(isi.fokusan.at(-1), hapus);
+  assert.deepEqual(isi.fokusan.slice(-5), [hapus, ...saran]);
 });
 
 test("saran: empat tombol, mengetuk mengisi kolom lalu menjalankan", () => {
@@ -469,7 +469,8 @@ test("CSS Kata Siapa: HP sheet di dasar layar (tempat bar), PC panel kiri di blo
   assert.match(aturanPc, /top:\s*calc\(var\(--tepi-atas\) \+ var\(--jarak-48\) \+ var\(--jarak-16\)\)/);
   assert.match(aturanPc, /left:\s*var\(--tepi-kiri\)/);
   assert.match(aturanPc, /width:\s*var\(--lebar-panel\)/);
-  assert.match(aturanPc, /bottom:\s*var\(--jarak-16\)/);
+  assert.match(aturanPc, /bottom:\s*auto/);
+  assert.match(aturanPc, /max-height:\s*calc\(100% -/);
   assert.match(css, /\.area-peta:has\(\.sheet-kabar:not\(\[hidden\]\)\) \.panel-gunung \{\s*visibility:\s*hidden/);
 });
 
@@ -543,7 +544,7 @@ test("Tab berputar di dalam Kata Siapa termasuk tombol kartu hasil", () => {
   const kartu = sheetKataSiapa.cariKelas("kabar-kartu__peta")[0];
   const tutup = sheetKataSiapa.cariKelas("sheet-tutup")[0];
   const tab = (shiftKey) => dokumen.picu("keydown", { key: "Tab", shiftKey, preventDefault() {} });
-  const akhir = sheetKataSiapa.cariKelas("kabar-hapus")[0];
+  const akhir = sheetKataSiapa.cariKelas("kabar-saran__tombol").at(-1);
   assert.ok(kartu);
   ElemenPalsu.fokus = akhir;
   tab(false);
