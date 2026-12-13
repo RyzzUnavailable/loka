@@ -71,11 +71,9 @@
     levelKosong: "Tidak ada gunung dengan level ini di data.",
     sumber: "Sumber: MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi PVMBG.",
     belumMuat: "Data gunung dari MAGMA belum termuat. Coba lagi sebentar lagi.",
-    lihatDiPeta: "Lihat di peta",
+    lihatDiPeta: "Lihat di MDPL",
     kartu: "Hasil per gunung",
     kartuTerdekat: "Tiga gunung terdekat",
-    lihatRekomendasi: "Lihat rekomendasi resmi",
-    tutupRekomendasi: "Tutup rekomendasi",
     jarakLabel: "Jarak garis lurus",
     cincinCatatan: "Cincin jarak diukur dari titikmu, bukan batas wilayah resmi.",
     petaTerdekat: "Peta menandai titikmu dan menarik garis lurus ke gunung di daftar ini.",
@@ -359,50 +357,45 @@
     return dl;
   }
 
-  // Teks rekomendasi resmi disembunyikan di balik satu tombol, khusus kartu Kata Siapa (bagian dari Sheet tidak diubah).
-  // Teksnya tetap utuh di DOM; hanya hidden yang berganti. Nomor, tanggal, pembuat, dan sumber selalu tampil.
-  // Mengembalikan tombolnya, atau null kalau laporannya belum ada.
-  let nomorTeks = 0;
-  function pasangLipatan(dokumen, bagian, namaGunung) {
-    const teks = Array.from(bagian.children).find((e) => e.className.split(" ").includes("rekomendasi__teks"));
-    if (!teks) return null;
-    const id = "kata-siapa-rekomendasi-" + ++nomorTeks;
-    teks.setAttribute("id", id);
-    const tombol = el(dokumen, "button", "tombol-sekunder dapat-ditekan t-isi-tebal kabar-rekomendasi__tombol");
-    tombol.setAttribute("type", "button");
-    tombol.setAttribute("aria-controls", id);
-    const atur = (buka) => {
-      const label = buka ? TEKS.tutupRekomendasi : TEKS.lihatRekomendasi;
-      teks.hidden = !buka;
-      tombol.textContent = label;
-      tombol.setAttribute("aria-expanded", String(buka));
-      tombol.setAttribute("aria-label", label + ": " + namaGunung);
-    };
-    atur(false);
-    tombol.addEventListener("click", () => atur(teks.hidden));
-    bagian.insertBefore(tombol, teks);
-    return tombol;
+  // Daftar baris label dan nilai, komponen yang sama dengan sheet gunung.
+  function barisData(dokumen, kelas, pasangan) {
+    const dl = el(dokumen, "dl", "baris-data " + kelas);
+    for (const [label, nilai] of pasangan) {
+      const baris = el(dokumen, "div", "baris-data__baris");
+      baris.appendChild(el(dokumen, "dt", "baris-data__label t-kecil", label));
+      baris.appendChild(el(dokumen, "dd", "baris-data__nilai t-isi-tebal", nilai));
+      dl.appendChild(baris);
+    }
+    return dl;
   }
 
-  // Kartu satu gunung: nama dan wilayah, papan status (level persis MAGMA, waktu data), rekomendasi resmi
-  // (nomor, tanggal, pembuat, tombol buka teks, sumber), lalu tombol "Lihat di peta". Komponen sama dengan sheet gunung.
-  // jarakKm (opsional): bila ada, baris "Jarak garis lurus" tampil di bawah papan status.
+  // Kartu ringkasan satu gunung (R12): pita level persis MAGMA, nama, elevasi, provinsi, waktu data, jarak (bila ada),
+  // lalu "Lihat di MDPL". Laporan dan rekomendasi resmi hanya ada di detail MDPL.
   function buatKartu(dokumen, g, konteks, lihatDiPeta, jarakKm) {
     const li = el(dokumen, "li", "kabar-kartu");
-    li.appendChild(el(dokumen, "h4", "kabar-kartu__nama t-judul", g.nama));
-    li.appendChild(el(dokumen, "p", "kabar-kartu__wilayah t-kecil", Sheet.teksWilayah(g)));
-    li.appendChild(Sheet.buatPapanStatus(dokumen, g, konteks.waktuWib));
+    const label = Gunung.labelLevel(g.level);
+    li.appendChild(el(dokumen, "p", "kabar-kartu__level t-isi-tebal" + (label ? " papan-status__tile--" + g.level : ""), label || "Level tidak tersedia"));
+    const badan = el(dokumen, "div", "kabar-kartu__badan");
+    badan.appendChild(el(dokumen, "h4", "kabar-kartu__nama t-subjudul", g.nama));
+    badan.appendChild(barisData(dokumen, "kabar-kartu__fakta", [
+      [TEKS.elevasi, Gunung.teksElevasi(g.elevasi)],
+      [TEKS.labelProvinsi, g.provinsi || "Tidak tersedia"],
+      [TEKS.labelWaktu, konteks.waktuWib || "Tidak tersedia"],
+    ]));
     const barisJarak = jarakKm === undefined ? null : buatBarisJarak(dokumen, jarakKm);
-    if (barisJarak) li.appendChild(barisJarak);
-    const rekomendasi = Sheet.buatBagianRekomendasi(dokumen, g, konteks);
-    pasangLipatan(dokumen, rekomendasi, g.nama);
-    li.appendChild(rekomendasi);
+    if (barisJarak) badan.appendChild(barisJarak);
+    li.appendChild(badan);
+    const tombol = tombolLihat(dokumen, g, lihatDiPeta);
+    li.appendChild(tombol);
+    return { li, tombol };
+  }
+
+  function tombolLihat(dokumen, g, lihatDiPeta) {
     const tombol = el(dokumen, "button", "tombol-tegas dapat-ditekan dapat-ditekan--gelap t-isi-tebal kabar-kartu__peta", TEKS.lihatDiPeta);
     tombol.setAttribute("type", "button");
     tombol.setAttribute("aria-label", TEKS.lihatDiPeta + ": " + g.nama);
     tombol.addEventListener("click", () => lihatDiPeta(g));
-    li.appendChild(tombol);
-    return { li, tombol };
+    return tombol;
   }
 
   // Satu baris daftar level: nama, wilayah, dan label level persis MAGMA. Diketuk: sama dengan "Lihat di peta".
@@ -620,6 +613,7 @@
         const pita = pitaDari(konteks);
         status.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", h.asal === "manual" ? Jarak.TEKS.asalManual : Jarak.TEKS.asalGps));
         status.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", TEKS.jarakCatatan));
+        status.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", TEKS.sumber));
         if (pita) status.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--lama t-kecil", pita));
         for (const t of h.item) {
           const kartu = buatKartu(dokumen, t.gunung, konteks, opsi.lihatDiPeta, t.jarakKm);
@@ -646,18 +640,7 @@
       if (fokusDiBagian || (fokusDiStatus && h.status === "hasil")) judulT.focus();
     }
 
-    // Daftar baris label dan nilai, komponen yang sama dengan sheet gunung.
-    function barisData(kelas, pasangan) {
-      const dl = el(dokumen, "dl", "baris-data " + kelas);
-      for (const [label, nilai] of pasangan) {
-        const baris = el(dokumen, "div", "baris-data__baris");
-        baris.appendChild(el(dokumen, "dt", "baris-data__label t-kecil", label));
-        baris.appendChild(el(dokumen, "dd", "baris-data__nilai t-isi-tebal", nilai));
-        dl.appendChild(baris);
-      }
-      return dl;
-    }
-    const barisRingkasan = (ringkasan) => barisData("kabar-ringkasan", ringkasan.map((r) => [Gunung.labelLevel(r.level), r.jumlah + " " + TEKS.satuanGunung]));
+    const barisRingkasan = (ringkasan) => barisData(dokumen, "kabar-ringkasan", ringkasan.map((r) => [Gunung.labelLevel(r.level), r.jumlah + " " + TEKS.satuanGunung]));
 
     // Waktu data dan sumber untuk jawaban yang berupa data tanpa kartu status.
     function kepalaData(konteks, pita) {
@@ -672,12 +655,13 @@
       for (const g of gunung) {
         const li = el(dokumen, "li", "kabar-banding__kartu");
         li.appendChild(el(dokumen, "h4", "kabar-kartu__nama t-isi-tebal", g.nama));
-        li.appendChild(barisData("kabar-banding__data", [
+        li.appendChild(barisData(dokumen, "kabar-banding__data", [
           [TEKS.labelLevel, Gunung.labelLevel(g.level) || "Tidak tersedia"],
           [TEKS.elevasi, Gunung.teksElevasi(g.elevasi)],
           [TEKS.labelProvinsi, g.provinsi || "Tidak tersedia"],
           [TEKS.labelWaktu, konteks.waktuWib || "Tidak tersedia"],
         ]));
+        li.appendChild(tombolLihat(dokumen, g, opsi.lihatDiPeta));
         daftar.appendChild(li);
       }
       hasilWadah.appendChild(daftar);
@@ -753,7 +737,7 @@
       // Daftar elevasi dan provinsi bukan jawaban atas kabar, jadi tanpa kalimat "LOKA tidak menilai".
       const dariDaftar = hasil.jenis === "elevasi" || hasil.jenis === "provinsi" || hasil.jenis === "pulau" || hasil.jenis === "bandingkan";
       if (hasil.gunung.length && !dariDaftar) hasilWadah.appendChild(catat("kabar-pesan kabar-pesan--catatan", hasil.catatan));
-      if (dariDaftar) hasilWadah.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", TEKS.sumber));
+      if (dariDaftar || hasil.gunung.length) hasilWadah.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", TEKS.sumber));
       if (hasil.prakiraan) hasilWadah.appendChild(catat("kabar-pesan", hasil.prakiraan));
       if (hasil.konfirmasi) hasilWadah.appendChild(catat("kabar-pesan", hasil.konfirmasi));
       if (hasil.total) hasilWadah.appendChild(catat("kabar-pesan", hasil.total + " " + TEKS.diData));
@@ -768,7 +752,6 @@
       daftar.setAttribute("aria-label", TEKS.kartu);
       for (const g of hasil.gunung) {
         const kartu = buatKartu(dokumen, g, konteks, opsi.lihatDiPeta, kmKe(g));
-        if (hasil.jenis === "elevasi") kartu.li.insertBefore(el(dokumen, "p", "kabar-kartu__elevasi t-isi-tebal", TEKS.elevasi + " " + Gunung.teksElevasi(g.elevasi)), kartu.li.children[2]);
         daftar.appendChild(kartu.li);
       }
       hasilWadah.appendChild(daftar);

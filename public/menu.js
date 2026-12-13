@@ -508,11 +508,18 @@
     // Kata Siapa (K3): wadah bawah sendiri, dikelola seperti sheet Segera supaya penutupan mengembalikan sorotan ke MDPL.
     // Bebas (bukan modal): tanpa scrim dan tanpa jebakan Tab, peta tetap bisa dipakai. Fokus kembali ke segmen fitur.
     // Tutup Kata Siapa dengan morph balik ke pil (tombol MDPL, X, Esc). Tanpa animasi: langsung tutup.
-    function tutupKataSiapa() {
+    // lalu (opsional): dijalankan sesudah tertutup; fokus diurus pemanggil, bukan kembali ke segmen.
+    function tutupKataSiapa(lalu) {
       const saya = sheetAktif;
-      if (!saya || saya.wadah !== sheetKataSiapa) return tutupSheet(true);
+      if (!saya || saya.wadah !== sheetKataSiapa) {
+        tutupSheet(!lalu);
+        if (lalu) lalu();
+        return;
+      }
       const lanjut = () => {
-        if (sheetAktif === saya) tutupSheet(true);
+        if (sheetAktif !== saya) return;
+        tutupSheet(!lalu);
+        if (lalu) lalu();
       };
       if (!(saya.isi.morph && saya.isi.morph(false, lanjut))) lanjut();
     }
@@ -522,7 +529,7 @@
       if (!sheetKataSiapa || !buatIsiKataSiapa) return;
       // Lapisan lain di atas peta (detail gunung, legenda, layar cari, mode pilih titik) ditutup oleh pemanggil.
       if (saatBukaKataSiapa) saatBukaKataSiapa();
-      bukaSheet(sheetKataSiapa, buatIsiKataSiapa(tutupKataSiapa), asal, false, true, true);
+      bukaSheet(sheetKataSiapa, buatIsiKataSiapa(() => tutupKataSiapa()), asal, false, true, true);
       if (sheetAktif && sheetAktif.isi.idJudul) sheetKataSiapa.setAttribute("aria-labelledby", sheetAktif.isi.idJudul);
       if (sheetAktif && sheetAktif.isi.pasang) sheetAktif.isi.pasang();
       if (halus && sheetAktif && sheetAktif.isi.morph) sheetAktif.isi.morph(true);
@@ -643,7 +650,7 @@
       }
     });
 
-    return { bukaMenu, tutupMenu, menuTerbuka, bukaJendela, bukaIsi, bukaSheetLisensi, bukaSheetSegera, bukaFitur, segarkanKataSiapa, tutupSheet, sheetTerbuka, bukaDialogHapus, tutupDialog, dialogTerbuka: () => dialogAktif !== null };
+    return { bukaMenu, tutupMenu, menuTerbuka, bukaJendela, bukaIsi, bukaSheetLisensi, bukaSheetSegera, bukaFitur, segarkanKataSiapa, tutupKataSiapa, tutupSheet, sheetTerbuka, bukaDialogHapus, tutupDialog, dialogTerbuka: () => dialogAktif !== null };
   }
 
   return { DAFTAR_FITUR, ITEM_UTILITAS, DAFTAR_LISENSI, TEKS_HAPUS, CARA_PAKAI, PENGATURAN, TENTANG, buatDaftarUtilitas, buatIsiLisensi, buatIsiLegendaKrb, buatIsiCaraPakai, buatIsiPengaturan, buatIsiTentang, buatIsiSegera, buatIsiHapus, buatKerangka, buatTombolTutup, rencanaTutupSegera, statusSegmen, muatVersi, pasang };

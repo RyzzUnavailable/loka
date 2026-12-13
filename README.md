@@ -94,12 +94,12 @@ Tanya singkat atau tempel kabar yang kamu terima, lalu cocokkan dengan data resm
 
 | | Fitur | Keterangan |
 | --- | --- | --- |
-| 💬 | **Cek kabar** | Nama gunung di dalam kabar dikenali, lalu tampil data resminya: level, rekomendasi resmi (kalau ada), dan sumber. Salah ketik kecil ditanyakan ulang dengan "Maksudmu ..." |
+| 💬 | **Cek kabar** | Nama gunung di dalam kabar dikenali, lalu tampil ringkasan resminya: level, elevasi, provinsi, waktu data, dan sumber. Rekomendasi resmi ada di detail MDPL. Salah ketik kecil ditanyakan ulang dengan "Maksudmu ..." |
 | 📍 | **Gunung terdekat** | Tiga gunung terdekat dengan jarak garis lurus. Peta ikut menarik garis dan cincin jarak dari titikmu |
 | 🚦 | **Menurut level** | Misalnya "level Siaga", "gunung level tertinggi", atau "ringkasan" jumlah gunung per level |
 | ⛰️ | **Menurut elevasi dan provinsi** | Misalnya "gunung api tertinggi" atau "gunung di Jawa Timur" |
 | 🔮 | **Tanpa ramalan** | Pertanyaan soal prakiraan dijawab bahwa LOKA tidak memprediksi, lalu yang tampil hanya status resmi saat ini |
-| 🗺️ | **Peta tetap hidup** | Kata Siapa berupa wadah di bagian bawah, bukan jendela yang menutup peta. Dari tiap hasil ada tombol "Lihat di peta" |
+| 🗺️ | **Peta tetap hidup** | Kata Siapa berupa wadah di bagian bawah, bukan jendela yang menutup peta. Peta hanya menampilkan gunung yang cocok dengan jawaban, dan tiap kartu punya tombol "Lihat di MDPL" |
 
 Teks yang kamu ketik tidak dikirim ke server dan tidak disimpan.
 

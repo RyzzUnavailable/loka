@@ -4430,26 +4430,69 @@ body:not(.gunung-terbuka) .area-peta:not(:has(.sheet-kabar:not([hidden]))) .bar-
 .kabar-daftar {
   display: flex;
   flex-direction: column;
-  gap: var(--jarak-24);
+  gap: var(--jarak-16);
   margin: var(--jarak-16) 0 0;
   padding: 0;
   list-style: none;
 }
 
+/* R12: kartu ringkasan, beda dari daftar dan detail MDPL. Pita level di atas, tombol rata tepi di bawah. Sudut 8
+   (panel 24 - padding 16); isinya menempel ke tepi dan dipotong kartu, jadi tidak punya sudut sendiri. */
 .kabar-kartu {
   display: flex;
   flex-direction: column;
+  flex: none;
   min-width: 0;
+  overflow: hidden;
+  background: var(--warna-permukaan-latar);
+  border-radius: var(--radius-8);
 }
 
-.kabar-kartu__nama,
-.kabar-kartu__wilayah {
+.kabar-kartu__level {
+  margin: 0;
+  padding: var(--jarak-8);
+}
+
+
+.kabar-kartu__badan {
+  padding: var(--jarak-8);
+}
+
+.kabar-kartu__nama {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
-.kabar-kartu__wilayah {
-  color: var(--warna-teks-redup);
+/* Fakta dalam dua kolom, label di atas nilai; waktu data selebar kartu. */
+.kabar-kartu__fakta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--jarak-8);
+  margin: 0;
+}
+
+.kabar-kartu__fakta .baris-data__baris {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  padding: var(--jarak-8) 0 0;
+  text-align: left;
+}
+
+.kabar-kartu__fakta .baris-data__baris:nth-child(3) {
+  grid-column: 1 / -1;
+}
+
+.kabar-kartu__fakta .baris-data__nilai {
+  margin: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.kabar-kartu .kabar-kartu__peta {
+  width: 100%;
+  border-radius: 0;
 }
 
 /* Bandingkan: dua kartu selalu berdampingan, label di atas nilai supaya muat di 320. */
@@ -4503,23 +4546,19 @@ body:not(.gunung-terbuka) .area-peta:not(:has(.sheet-kabar:not([hidden]))) .bar-
   padding: var(--jarak-8) var(--jarak-16);
 }
 
-.kabar-kartu__elevasi {
-  margin: var(--jarak-8) 0 0;
+/* Banding: tombol di dasar kartu, sudut 0 (8 - padding 8). */
+.kabar-banding__kartu {
+  display: flex;
+  flex-direction: column;
 }
 
-.kabar-kartu__peta {
-  margin-top: var(--jarak-16);
-}
-
-/* Tombol buka rekomendasi resmi: tombol sekunder selebar kartu, minimal 48, boleh dua baris di kartu sempit. */
-.kabar-rekomendasi__tombol {
-  box-sizing: border-box;
+.kabar-banding__kartu .kabar-kartu__peta {
   width: 100%;
   height: auto;
-  min-width: 0;
-  margin-top: var(--jarak-16);
+  min-height: var(--jarak-48);
+  margin-top: auto;
   padding: 0 var(--jarak-8);
-  text-wrap: balance;
+  border-radius: 0;
 }
 
 /* Gunung terdekat: hasil perintah terdekat. Jarak hanya angka dan catatan, tanpa warna level. */

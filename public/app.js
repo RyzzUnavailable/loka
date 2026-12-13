@@ -87,11 +87,9 @@
         jarak: kendaliJarak,
         // Peta ikut menjawab (lapisan ada di bagian "Jawaban Kata Siapa di peta").
         aksiPeta: (perintah) => petaKabar.atur(perintah),
-        // Tutup panel dulu (sorotan kembali ke MDPL), lalu buka gunung itu lewat jalur pilih yang sama dengan daftar.
-        lihatDiPeta: (g) => {
-          kendaliMenu.tutupSheet(false);
-          pilihDariDaftar(g);
-        },
+        // "Lihat di MDPL": morph balik ke bar dulu (sorotan kembali ke MDPL), lalu buka detail lengkap gunung itu lewat
+        // jalur pilih yang sama dengan daftar.
+        lihatDiPeta: (g) => kendaliMenu.tutupKataSiapa(() => pilihDariDaftar(g, true)),
       }),
     // Pengaturan Kinerja peta (tier.js): simpan lalu muat ulang, karena peta membaca tier sekali saat mulai.
     pengaturanKinerja: window.LokaTier ? { ambil: () => window.LokaTier.pilihan(), ubah: (v) => { window.LokaTier.simpan(v); window.location.reload(); } } : undefined,
@@ -557,15 +555,15 @@
   // Pilih baris di daftar (21.2): memakai bukaGunung yang sama dengan ketuk marker. Kalau marker
   // masih di dalam klaster (tidak ada di peta), peta diperbesar sampai klaster tidak aktif lagi,
   // supaya marker terpilih terlihat, lalu sheet dibuka.
-  function pilihDariDaftar(g) {
+  function pilihDariDaftar(g, penuh = false) {
     const t = titikGunung.find((x) => kunciGunung(x.gunung) === kunciGunung(g));
     if (!t) return;
     if (!lapisanMarker.hasLayer(t.marker) && peta.getZoom() <= ZOOM_KLASTER_MAKS) {
-      peta.once("moveend", () => bukaGunung(t));
+      peta.once("moveend", () => bukaGunung(t, penuh));
       peta.setView([t.gunung.lat, t.gunung.lon], ZOOM_KLASTER_MAKS + 1, { animate: animasiPeta });
       return;
     }
-    bukaGunung(t);
+    bukaGunung(t, penuh);
   }
 
   panel = window.Panel.pasang({
@@ -575,7 +573,7 @@
     daftar: document.getElementById("daftar-gunung"),
     kosong: document.getElementById("panel-kosong"),
     jumlah: document.getElementById("panel-jumlah"),
-    saatPilih: pilihDariDaftar,
+    saatPilih: (g) => pilihDariDaftar(g),
     akarPanel: document.getElementById("panel-gunung"),
     wadahGulir: document.querySelector(".panel-gulir"),
     wadahDetail: document.getElementById("panel-detail"),
