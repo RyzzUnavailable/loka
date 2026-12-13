@@ -3532,3 +3532,24 @@ Kalimat "Untuk sekarang, pakai MDPL dulu." dihapus.
 Cookie, sessionStorage, dan IndexedDB: tidak ditulis kode (sessionStorage hanya ikut disapu oleh "Hapus data saya"). Tidak ada analitik. Server tidak menulis log akses. Permintaan keluar dari browser: ubin OpenStreetMap, dan WMS KRB saat layernya dinyalakan. Tidak ada banner cookie karena penyimpanan hanya untuk fungsi.
 
 **Belum dikerjakan:** tombol "Medan". OpenTopoMap (CC-BY-SA) boleh dipakai dengan atribusi, tanpa jaminan layanan, dan README proyeknya menyebut ubin raster lama usang. Tombol keempat di kolom kanan juga perlu diatur ulang di layar pendek.
+
+## R15: kaki menu, logo kampus, Kontak Darurat, dan tombol hapus (SW VERSI 56)
+
+**Kaki menu.** Tautan GitHub jadi tombol ikon 48x48 (ikon "kode" `</>` buatan sendiri, bukan logo GitHub), dengan `aria-label` dan tooltip "GitHub loka". Sebaris dengan logo, jarak 16. Ikonnya berkelas `menu-kaki__ikon` supaya tidak ikut disembunyikan di layar pendek.
+
+**Logo kampus** satu warna (putih di atas transparan). Digambar ulang `--warna-zaitun-700` lewat CSS `mask`, tanpa alas, tinggi 40. Kontras 9,32:1. Berkas tidak diubah; `<img>` tetap ada (tembus pandang) untuk ukuran dan teks `alt`.
+
+**Kontak Darurat.** Tiga kelompok berlabel. Tiap baris minimal 64: nomor (kolom 72, angka tabular), nama tebal dan keterangan 14 redup, kotak ikon telepon 40 (sudut 0 = wadah 16 dikurang jarak 16). Ambulans satu baris dengan dua tombol 56x48 (118 dan 119).
+
+**Hapus data saya.** Tinggi 48, garis 1px, teks, dan ikon `--warna-hapus`, latar transparan; hover dan tekan merah 12% (5,22:1). Selektor memakai dua kelas karena `.tombol-sekunder` ditulis lebih bawah.
+
+**Ukuran (Chrome headless, mode arsip).**
+
+| Layar | Tinggi baris Kontak | Isi / ruang sheet Kontak | Menu (isi / ruang) |
+| --- | --- | --- | --- |
+| 320x568 | 72 sampai 97 | 603 / 327, bergulir di dalam | 394 / 349, bergulir |
+| 360x640 | 64 sampai 96 | 571 / 415, bergulir di dalam | 394 / 394 |
+| 390x844 | 64 sampai 65 | 507 / 507 | 546 / 546 |
+| 1280x800 | 64 sampai 65 | 531 / 531 | 602 / 602 |
+
+Semua target ketuk di menu dan sheet Kontak minimal 48.
