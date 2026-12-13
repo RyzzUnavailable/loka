@@ -34,12 +34,10 @@ const MAKS_BARIS = 40;
 // Pasangan komponen yang memang boleh beririsan (isi sama-sama di dalam satu wadah morph, dsb).
 // Tiap entri harus punya alasan.
 const TABRAKAN_DIIZINKAN = [
-  // Kata Siapa adalah dialog modal: scrim menutup kontrol peta di belakangnya, jadi irisan itu disengaja.
-  ["legenda", "sheet-kata-siapa"], ["zoom", "sheet-kata-siapa"], ["lokasiku", "sheet-kata-siapa"], ["krb-tombol", "sheet-kata-siapa"],
 ];
 // Nilai yang sudah disepakati bukan kelipatan 8: [komponen, properti] -> alasan.
 const KELIPATAN_DIIZINKAN = {
-  "sheet-kata-siapa.h": "tinggi mengikuti isi sampai batas area peta (bawah plakat sampai atas bar fitur), bukan angka tetap",
+  "sheet-kata-siapa.h": "tinggi mengikuti isi (panel paling tinggi 38,2% area peta), bukan angka tetap",
   "cari-hp.h": "tinggi mengikuti area peta (layar dikurangi strip sumber, margin 16 atas dan bawah), bukan angka tetap",
 };
 // Area ketuk di bawah 48 yang diizinkan desain: nama elemen -> alasan.
@@ -128,7 +126,6 @@ const UKUR_DI_HALAMAN = `(() => {
   return {
     titikPeta,
     cariHp,
-    kataSiapaAwal: !!document.querySelector('.kabar-isi[data-keadaan="awal"]') && innerHeight >= 480,
     innerW: innerWidth, innerH: innerHeight,
     scrollH: document.documentElement.scrollHeight, scrollW: document.documentElement.scrollWidth,
     komponen: hasil,
@@ -139,16 +136,13 @@ const UKUR_DI_HALAMAN = `(() => {
 function periksa(ukur, rinciKelipatan = true) {
   const masalah = [];
   const k = ukur.komponen;
-  // Kartu Kata Siapa di keadaan awal dipusatkan, jadi jaraknya ke tepi dan ke kontrol di balik scrim bukan angka kisi.
-  const diTengah = (c) => c.nama === "sheet-kata-siapa" && ukur.kataSiapaAwal;
   const bulat = (n) => Math.round(n * 100) / 100;
 
   for (let i = 0; i < k.length; i++) {
     for (let j = i + 1; j < k.length; j++) {
       const a = k[i], b = k[j];
       const ir = M.irisan(a, b);
-      const cariDiBawahModal = ukur.innerH < 480 && [a.nama, b.nama].sort().join() === "sheet-kata-siapa,tombol-cari";
-      if (ir && !cariDiBawahModal && !TABRAKAN_DIIZINKAN.some(([p, q]) => (p === a.nama && q === b.nama) || (p === b.nama && q === a.nama))) {
+      if (ir && !TABRAKAN_DIIZINKAN.some(([p, q]) => (p === a.nama && q === b.nama) || (p === b.nama && q === a.nama))) {
         masalah.push({ jenis: "tabrakan", teks: a.nama + " x " + b.nama + ": irisan " + bulat(ir.w) + "x" + bulat(ir.h) });
       }
     }
@@ -157,7 +151,7 @@ function periksa(ukur, rinciKelipatan = true) {
     for (const c of k) {
       const letak = M.letakSesuai(c, ukur.innerW, ukur.innerH, ukur.inset, k);
       const cek = [["x", letak.x, c.x], ["y", letak.y, c.y]];
-      for (const [p, ok, v] of cek) if (!ok && !diTengah(c) && !KELIPATAN_DIIZINKAN[c.nama + "." + p]) masalah.push({ jenis: "kelipatan8", teks: c.nama + "." + p + " = " + bulat(v) + " (jarak ke tepi bukan kelipatan 8)" });
+      for (const [p, ok, v] of cek) if (!ok && !KELIPATAN_DIIZINKAN[c.nama + "." + p]) masalah.push({ jenis: "kelipatan8", teks: c.nama + "." + p + " = " + bulat(v) + " (jarak ke tepi bukan kelipatan 8)" });
       const ukuran = M.ukuranSesuai(c, ukur.innerW, ukur.innerH);
       for (const p of ["w", "h"]) {
         // Pengecualian: garis 1px (tinggi 49 = 48 + 1), lebar penuh layar, dan komponen yang membentang di antara jarak tepi kelipatan 8.
@@ -169,7 +163,9 @@ function periksa(ukur, rinciKelipatan = true) {
     for (let i = 0; i < k.length; i++) {
       for (let j = i + 1; j < k.length; j++) {
         const g = M.jarakAntar(k[i], k[j]);
-        if (g && !diTengah(k[i]) && !diTengah(k[j]) && g.jarak > 0.01 && g.jarak < 48 && !M.kelipatan8(g.jarak)) {
+        // Tepi atas wadah Kata Siapa mengikuti tinggi isinya, jadi jaraknya ke kontrol di atasnya bukan angka kisi.
+        const tepiIsi = g && g.sumbu === "y" && [k[i].nama, k[j].nama].includes("sheet-kata-siapa");
+        if (g && !tepiIsi && g.jarak > 0.01 && g.jarak < 48 && !M.kelipatan8(g.jarak)) {
           masalah.push({ jenis: "jarak", teks: "jarak " + k[i].nama + " ke " + k[j].nama + " (" + g.sumbu + ") = " + bulat(g.jarak) });
         }
       }
@@ -390,11 +386,12 @@ async function jalankanAksi(evalJs, aksi) {
       const q = (s) => document.querySelector(s);
       const sheet = q('#sheet-kata-siapa');
       const kartu = sheet.querySelector('.kabar-kartu');
-      const gulir = sheet.querySelector('.kabar-badan');
+      const gulir = sheet.querySelector('.kabar-hasil');
       const tombol = [...sheet.querySelectorAll('button')].map((b) => ({ t: (b.textContent || b.getAttribute('aria-label')).slice(0, 18), h: Math.round(b.getBoundingClientRect().height), w: Math.round(b.getBoundingClientRect().width) }));
       const pesan = q('#info-baris');
       return {
         barTurun: Number(getComputedStyle(q('.bar-fitur')).opacity) === 0 && q('.bar-fitur').getBoundingClientRect().top >= q('.area-peta').getBoundingClientRect().bottom,
+        panel: (() => { const p = sheet.querySelector('.kabar-hasil'); return p.hidden ? 'tersembunyi' : { h: Math.round(p.getBoundingClientRect().height), persenArea: Math.round(p.getBoundingClientRect().height / q('.area-peta').clientHeight * 1000) / 10 }; })(),
         fokusKolom: document.activeElement.id === 'kata-siapa-kolom',
         sheet: r(sheet), kolom: r(q('#kata-siapa-kolom')), badanTampil: gulir ? gulir.clientHeight : null, strip: r(q('.strip')), pesanData: pesan && !pesan.hidden ? r(pesan) : 'tidak tampil', bar: r(q('.bar-fitur')), plakat: r(q('.plakat')),
         hasilJudul: r(sheet.querySelector('.kabar-hasil__judul')), kartuPertama: r(kartu), tombolKecil: tombol.filter((b) => b.h < 48),
@@ -406,7 +403,7 @@ async function jalankanAksi(evalJs, aksi) {
         terdekat: (() => {
           const b = q('#sheet-kata-siapa .kabar-terdekat'); if (!b) return null;
           const kartuT = [...b.querySelectorAll('.kabar-kartu')];
-          const badan = sheet.querySelector('.kabar-badan');
+          const badan = sheet.querySelector('.kabar-hasil');
           const tampilDiBadan = (e) => { const a = e.getBoundingClientRect(), z = badan.getBoundingClientRect(); return a.top >= z.top - 1 && a.bottom <= z.bottom + 1; };
           const hasil = { blok: r(b), jumlahKartu: kartuT.length, status: b.querySelector('.kabar-terdekat__status').textContent.slice(0, 60), jarak: [...b.querySelectorAll('.kabar-jarak')].map((e) => ({ r: r(e), teks: e.textContent })), tombolBlok: [...b.querySelectorAll('button')].map((x) => ({ t: x.textContent.slice(0, 18), h: Math.round(x.getBoundingClientRect().height), w: Math.round(x.getBoundingClientRect().width) })) };
           badan.scrollTop = badan.scrollHeight;
@@ -415,8 +412,6 @@ async function jalankanAksi(evalJs, aksi) {
           hasil.kolomTerhadapJarak = kartuT.length ? { jarakKeTepiKanan: Math.round(sheet.getBoundingClientRect().right - kartuT[0].getBoundingClientRect().right) } : null;
           return hasil;
         })(),
-        keadaan: sheet.querySelector('.kabar-isi').dataset.keadaan,
-        tengah: (() => { const s = sheet.getBoundingClientRect(), a = q('.area-peta').getBoundingClientRect(); return { dx: Math.round(s.left + s.width / 2 - a.left - a.width / 2), dy: Math.round(s.top + s.height / 2 - a.top - a.height / 2) }; })(),
         saran: (() => { const w = sheet.querySelector('.kabar-saran'); if (getComputedStyle(w).display === 'none') return 'disembunyikan'; const s = sheet.getBoundingClientRect(); const t = [...w.children].map((b) => b.getBoundingClientRect()); return { baris: new Set(t.map((b) => Math.round(b.top))).size, meluberMendatar: w.scrollWidth > w.clientWidth, terpotong: t.filter((b) => b.left < s.left || b.right > s.right + 0.5 || b.bottom > s.bottom + 0.5).length }; })(),
         alamat: location.pathname,
         lebarDokumen: document.documentElement.scrollWidth, tinggiDokumen: document.documentElement.scrollHeight, tinggiJendela: innerHeight,
