@@ -87,5 +87,5 @@ test("safe area: komponen yang menempel ke tepi atas, kiri, dan kanan memakai to
 });
 
 test("service worker: versi shell naik ke 34", () => {
-  assert.match(sw, /const VERSI = "47";/);
+  assert.match(sw, /const VERSI = "49";/);
 });
