@@ -175,7 +175,7 @@ Layer KRB berasal dari layanan peta MAGMA dan dimuat langsung oleh peta. Atribus
 | Peta | Leaflet 1.9.4 dengan peta dasar OpenStreetMap |
 | Font | Plus Jakarta Sans dan League Spartan (SIL OFL 1.1), disajikan dari server sendiri |
 | Offline | Service worker dan web app manifest (PWA) |
-| Tes | `node:test` bawaan Node.js, 872 tes otomatis di v2.0.0 |
+| Tes | `node:test` bawaan Node.js, 904 tes otomatis di v2.0.0 |
 | Penyebaran | Docker, di-host di Fly.io (HTTPS) |
 
 Daftar lengkap komponen beserta versi dan lisensinya ada di [docs/KOMPONEN.md](docs/KOMPONEN.md).
