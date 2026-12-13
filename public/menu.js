@@ -40,6 +40,8 @@
     pengaturan: ["M4 7h9", "M17 7h3", "M13 5v4", "M4 17h3", "M11 17h9", "M7 15v4"],
     dokumen: ["M7 3h7l4 4v14H7z", "M14 3v4h4", "M10 12h5", "M10 16h5"],
     hapus: ["M4 7h16", "M10 11v6", "M14 11v6", "M6 7l1 13h10l1-13", "M9 7V4h6v3"],
+    // Kurung sudut </> buatan sendiri untuk tautan kode sumber (bukan logo GitHub).
+    kode: ["M8 7l-5 5 5 5", "M16 7l5 5-5 5", "M14 5l-4 14"],
     // X simetris di sekitar (12, 12): satu bentuk untuk semua tombol tutup (sama dengan ikon tutup di sheet.js).
     tutup: ["M6 6l12 12M18 6L6 18"],
   };
@@ -235,9 +237,12 @@
   function buatKakiMenu(dokumen) {
     const akar = el(dokumen, "div", "menu-kaki");
     const baris = el(dokumen, "div", "menu-kaki__baris");
-    const tautan = el(dokumen, "a", "menu-kaki__tautan dapat-ditekan t-isi", KAKI_MENU.github);
+    const tautan = el(dokumen, "a", "menu-kaki__tautan dapat-ditekan");
     tautan.setAttribute("href", KAKI_MENU.alamatGithub);
     tautan.setAttribute("rel", "noopener");
+    tautan.setAttribute("aria-label", KAKI_MENU.github);
+    tautan.setAttribute("data-tip", KAKI_MENU.github);
+    tautan.appendChild(buatIkon(dokumen, "kode"));
     baris.appendChild(tautan);
     const logo = dokumen.createElement("img");
     logo.className = "menu-kaki__logo";

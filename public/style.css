@@ -515,7 +515,7 @@ body {
   margin: var(--jarak-8) 0;
 }
 
-/* Kaki menu (R14): tautan GitHub dan logo kampus sebaris, keterangan pembuat di bawahnya. */
+/* Kaki menu (R14, R15): ikon GitHub dan logo kampus sebaris, keterangan pembuat di bawahnya. */
 .menu-kaki {
   display: flex;
   flex-direction: column;
@@ -526,18 +526,20 @@ body {
 .menu-kaki__baris {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--jarak-16);
   min-height: var(--jarak-48);
 }
 
+/* Tautan GitHub: tombol ikon 48x48. */
 .menu-kaki__tautan {
-  position: relative;
-  display: inline-flex;
+  display: flex;
+  flex: none;
   align-items: center;
-  min-height: var(--jarak-48);
-  color: var(--warna-teks-utama);
-  text-decoration: underline;
+  justify-content: center;
+  width: var(--jarak-48);
+  height: var(--jarak-48);
+  border-radius: var(--radius-8);
+  color: var(--warna-zaitun-700);
 }
 
 .menu-kaki__tautan:focus-visible,
