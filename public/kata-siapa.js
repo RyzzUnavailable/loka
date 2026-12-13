@@ -10,9 +10,9 @@
 // dari luar, sama seperti menu.js.
 
 (function (akar, pabrik) {
-  if (typeof module === "object" && module.exports) module.exports = pabrik(require("./tampilan"), require("./kabar"), require("./sheet"), require("./menu"), require("./panel"), require("./jarak"), require("./perintah"), require("./gunung"));
-  else akar.KataSiapa = pabrik(akar.Tampilan, akar.Kabar, akar.Sheet, akar.Menu, akar.Panel, akar.Jarak, akar.Perintah, akar.Gunung);
-})(typeof self !== "undefined" ? self : this, function (Tampilan, Kabar, Sheet, Menu, Panel, Jarak, Perintah, Gunung) {
+  if (typeof module === "object" && module.exports) module.exports = pabrik(require("./tampilan"), require("./kabar"), require("./sheet"), require("./menu"), require("./panel"), require("./jarak"), require("./perintah"), require("./gunung"), require("./peta-kabar"));
+  else akar.KataSiapa = pabrik(akar.Tampilan, akar.Kabar, akar.Sheet, akar.Menu, akar.Panel, akar.Jarak, akar.Perintah, akar.Gunung, akar.PetaKabar);
+})(typeof self !== "undefined" ? self : this, function (Tampilan, Kabar, Sheet, Menu, Panel, Jarak, Perintah, Gunung, PetaKabar) {
   const el = Tampilan.el;
   const TEKS_KABAR = Kabar.TEKS_KABAR;
   const JUMLAH_TERDEKAT = 3;
@@ -48,6 +48,8 @@
     lihatRekomendasi: "Lihat rekomendasi resmi",
     tutupRekomendasi: "Tutup rekomendasi",
     jarakLabel: "Jarak garis lurus",
+    cincinCatatan: "Cincin jarak diukur dari titikmu, bukan batas wilayah resmi.",
+    petaTerdekat: "Peta menandai titikmu dan menarik garis lurus ke gunung di daftar ini.",
     jarakCatatan: "Jarak garis lurus ke titik gunung, bukan jarak tempuh.",
   });
 
@@ -204,7 +206,8 @@
 
   // Isi sheet Kata Siapa. opsi: { tutup, ambilDaftar(), ambilKonteks(), lihatDiPeta(gunung), jarak, aksiPeta }.
   // jarak (opsional): pengendali jarak yang sama dengan "Lihat jarak" di sheet gunung (posisi, keadaan, minta, ikuti).
-  // aksiPeta (opsional): disiapkan untuk garis dan zoom di peta, belum dipanggil.
+  // aksiPeta(perintah) (opsional): dipanggil tiap jawaban berganti dengan { jenis, posisi, gunung[] }, atau null untuk
+  // membersihkan peta. Atribut data-peta di akar menandai jawaban yang tampil di peta (CSS merendahkan sheet).
   // Membuka sheet tidak pernah meminta lokasi: lokasi hanya diminta saat perintah terdekat dijalankan.
   // Mengembalikan { akar, fokusan, awal, idJudul, segarkan, lepas }. awal: kolom ketik, difokus saat dibuka.
   // fokusan diubah di tempat tiap hasil berganti, supaya jebakan fokus di menu.js selalu memakai daftar yang benar.
@@ -314,6 +317,14 @@
     blok.appendChild(aksiT);
     blok.appendChild(daftarT);
 
+    const aksiPeta = typeof opsi.aksiPeta === "function" ? opsi.aksiPeta : null;
+    function kabariPeta(perintah) {
+      if (!aksiPeta) return;
+      if (PetaKabar.rencanaJawaban(perintah)) k.akar.setAttribute("data-peta", "");
+      else k.akar.removeAttribute("data-peta");
+      aksiPeta(perintah);
+    }
+
     const pesan = (teks) => status.appendChild(el(dokumen, "p", "jarak__pesan t-isi", teks));
     const tombolMinta = (teks) => {
       const b = el(dokumen, "button", "tombol-sekunder dapat-ditekan t-isi-tebal kabar-terdekat__tombol", teks);
@@ -361,6 +372,13 @@
         aksiT.appendChild(b);
         fokusHasil.push(b);
       }
+      const adaHasil = h.status === "hasil";
+      const posisi = adaHasil ? jarak.posisi() : null;
+      if (adaHasil && aksiPeta) {
+        status.appendChild(el(dokumen, "p", "info-label", TEKS.petaTerdekat));
+        if (PetaKabar.cincinJarak(h.item[0].jarakKm).length) status.appendChild(el(dokumen, "p", "kabar-pesan kabar-pesan--catatan t-kecil", TEKS.cincinCatatan));
+      }
+      kabariPeta(adaHasil ? { jenis: "terdekat", posisi, gunung: h.item.map((t) => t.gunung) } : null);
       susunFokus();
       if (fokusDiBagian || (fokusDiStatus && h.status === "hasil")) judulT.focus();
     }
@@ -428,6 +446,7 @@
         hasilWadah.appendChild(judul);
         if (hasil.status === "hasil") gambarGunung(hasil);
         else hasilWadah.appendChild(catat("kabar-pesan", hasil.status === "kosong" ? TEKS.kosong : TEKS.belumMuat));
+        kabariPeta(hasil.gunung.length ? { jenis: hasil.jenis, posisi: null, gunung: hasil.gunung } : null);
       }
       kunciKabar = kunciPosisi();
       susunFokus();
@@ -467,6 +486,7 @@
       tagline.hidden = false;
       k.akar.removeAttribute("data-hasil");
       hapus.hidden = true;
+      kabariPeta(null);
       fokusHasil.length = 0;
       susunFokus();
       kolom.focus();
@@ -505,6 +525,7 @@
     function lepas() {
       if (berhenti) berhenti();
       berhenti = null;
+      kabariPeta(null);
     }
 
     susunFokus();

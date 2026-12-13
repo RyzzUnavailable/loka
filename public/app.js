@@ -83,6 +83,8 @@
         ambilKonteks: () => konteksSheet(),
         // Pengendali jarak yang sama dengan "Lihat jarak" di sheet gunung: posisi, permintaan lokasi, dan perubahan posisi.
         jarak: kendaliJarak,
+        // Peta ikut menjawab (lapisan ada di bagian "Jawaban Kata Siapa di peta").
+        aksiPeta: (perintah) => petaKabar.atur(perintah),
         // Tutup panel dulu (sorotan kembali ke MDPL), lalu buka gunung itu lewat jalur pilih yang sama dengan daftar.
         lihatDiPeta: (g) => {
           kendaliMenu.tutupSheet(false);
@@ -113,6 +115,7 @@
     saatHapusData: () => {
       modePilih.batal(false);
       kendaliJarak.hapus();
+      petaKabar.bersihkan();
       window.Jarak.hapusPenyimpanan(ambilPenyimpanan("localStorage"));
       window.Jarak.hapusPenyimpanan(ambilPenyimpanan("sessionStorage"));
       // Pilihan Kinerja peta ikut terhapus (kunci loka-tampilan): kembali ke Otomatis untuk gaya, sisanya berlaku saat dimuat ulang.
@@ -760,6 +763,102 @@
   function geserKeLokasi(posisi) {
     peta.setView([posisi.lat, posisi.lon], Math.max(peta.getZoom(), 11), { animate: animasiPeta });
   }
+
+  // ---- Jawaban Kata Siapa di peta ----
+  // Satu layerGroup di pane sendiri: di atas tile dan lapisan lain, di bawah penanda gunung, tidak menangkap ketukan.
+  // Rencananya dihitung peta-kabar.js. Warna hanya dari token, tanpa warna level.
+  const PANE_KABAR = "kabar";
+  const paneKabar = peta.createPane(PANE_KABAR);
+  paneKabar.style.zIndex = 450;
+  paneKabar.style.pointerEvents = "none";
+  const perenderKabar = L.svg({ pane: PANE_KABAR });
+  const lapisanKabar = L.layerGroup().addTo(peta);
+  const token = (nama) => getComputedStyle(document.documentElement).getPropertyValue(nama).trim();
+  const GARIS_PUTUS_PX = 8;
+  const LAMA_GARIS_MS = 400;
+  const LAMA_GESER_S = 0.8;
+  let gambarGarisNanti = null; // pendengar moveend yang belum jalan
+  // Gunung yang tersebar se-Indonesia harus muat di sisa peta. Selama jawaban tampil, batas geser dan zoom
+  // minimum dilonggarkan; bersihkanKabar mengembalikannya.
+  let batasDilonggarkan = false;
+  function longgarkanBatas(longgar) {
+    if (longgar === batasDilonggarkan) return;
+    batasDilonggarkan = longgar;
+    peta.setMaxBounds(longgar ? null : BATAS_GESER); // null: tanpa batas
+    peta.setMinZoom(longgar ? ZOOM_MIN - 1 : ZOOM_MIN);
+  }
+
+  function labelKabar(posisi, teks) {
+    const isi = document.createElement("span");
+    isi.className = "kabar-peta-label t-catatan";
+    isi.textContent = teks;
+    const ikon = L.divIcon({ html: isi, className: "kabar-peta-ikon", iconSize: [0, 0] });
+    L.marker(posisi, { icon: ikon, pane: PANE_KABAR, interactive: false, keyboard: false }).addTo(lapisanKabar);
+  }
+
+  function titikKabar(posisi, jenis) {
+    const isi = document.createElement("span");
+    isi.className = "kabar-peta-titik kabar-peta-titik--" + jenis;
+    const ikon = L.divIcon({ html: isi, className: "kabar-peta-ikon", iconSize: [0, 0] });
+    L.marker(posisi, { icon: ikon, pane: PANE_KABAR, interactive: false, keyboard: false }).addTo(lapisanKabar);
+  }
+
+  // Garis putus-putus "tergambar": pola putus sepanjang garis lalu jeda, offset dijalankan ke nol. Sesudahnya
+  // pola dikembalikan ke atribut Leaflet, supaya tetap benar setelah zoom.
+  function animasikanGaris(garis) {
+    const jalur = garis.getElement();
+    if (!jalur || typeof jalur.animate !== "function") return;
+    const panjang = Math.ceil(jalur.getTotalLength());
+    if (!panjang) return;
+    const pola = new Array(Math.ceil(panjang / (2 * GARIS_PUTUS_PX))).fill(GARIS_PUTUS_PX + " " + GARIS_PUTUS_PX);
+    jalur.style.strokeDasharray = pola.join(" ") + " 0 " + panjang;
+    const animasi = jalur.animate([{ strokeDashoffset: panjang }, { strokeDashoffset: 0 }], { duration: LAMA_GARIS_MS, easing: "ease-out" });
+    animasi.onfinish = () => {
+      jalur.style.strokeDasharray = "";
+    };
+  }
+
+  function bersihkanKabar() {
+    if (gambarGarisNanti) peta.off("moveend", gambarGarisNanti);
+    gambarGarisNanti = null;
+    lapisanKabar.clearLayers();
+    longgarkanBatas(false);
+  }
+
+  function gambarKabar(rencana) {
+    const sheet = document.getElementById("sheet-kata-siapa");
+    if (sheet.hidden) return;
+    const gelap = token("--warna-zaitun-900");
+    const sedang = token("--warna-zaitun-700");
+    for (const c of rencana.cincin) {
+      L.circle(rencana.titik, { radius: c.km * 1000, pane: PANE_KABAR, renderer: perenderKabar, color: sedang, weight: 1, opacity: 0.8, fill: false, interactive: false }).addTo(lapisanKabar);
+      labelKabar(c.posisiLabel, c.label);
+    }
+    const garis = rencana.ruas.map((r) =>
+      L.polyline([r.dari, r.ke], { pane: PANE_KABAR, renderer: perenderKabar, color: gelap, weight: 2, dashArray: GARIS_PUTUS_PX + " " + GARIS_PUTUS_PX, interactive: false }).addTo(lapisanKabar)
+    );
+    for (const r of rencana.ruas) labelKabar(r.tengah, r.label);
+    for (const t of rencana.tujuan || rencana.ruas.map((r) => r.ke)) titikKabar(t, "gunung");
+    if (rencana.titik) titikKabar(rencana.titik, "pengguna");
+
+    const plakat = document.querySelector(".plakat").getBoundingClientRect();
+    const kotakPeta = peta.getContainer().getBoundingClientRect();
+    const bawahKontrol = elLegenda.hidden ? plakat.bottom : Math.max(plakat.bottom, elChipLegenda.getBoundingClientRect().bottom);
+    const p = window.PetaKabar.paddingSheet(sheet.getBoundingClientRect(), kotakPeta, bawahKontrol - kotakPeta.top + 16);
+    const opsi = { paddingTopLeft: [p.kiri, p.atas], paddingBottomRight: [p.kanan, p.bawah], maxZoom: rencana.zoomMaks };
+    const gambarGaris = () => {
+      gambarGarisNanti = null;
+      if (!kurangiGerak) garis.forEach(animasikanGaris);
+    };
+    longgarkanBatas(true);
+    // Pesan data di atas strip bisa muncul setelah peta dibuat: ukur ulang dulu, sebelum pendengar moveend dipasang.
+    peta.invalidateSize({ pan: false });
+    gambarGarisNanti = gambarGaris;
+    peta.once("moveend", gambarGaris);
+    peta.fitBounds(rencana.batas, Object.assign({ animate: animasiPeta, duration: LAMA_GESER_S }, opsi));
+  }
+
+  const petaKabar = window.PetaKabar.buatPengatur({ gambar: gambarKabar, bersihkan: bersihkanKabar });
 
   // Tampilan mode pilih titik: petunjuk di dekat atas peta dan kursor silang.
   const elPetunjuk = document.getElementById("petunjuk-titik");

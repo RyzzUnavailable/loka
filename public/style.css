@@ -4044,6 +4044,53 @@ body {
   display: none;
 }
 
+/* Jawaban yang tampil di peta: di HP dan tablet sheet direndahkan supaya peta di atasnya terlihat, dan latar redup
+   dibuat bening (ketuk latar tetap menutup). */
+@media (max-width: 1023.98px) and (min-height: 480px), (max-width: 767.98px) and (orientation: portrait) {
+  .area-peta:not(.ada-keyboard) .sheet-kabar:has(.kabar-isi[data-peta]) {
+    /* Tepi atas sheet di y 272: 48 di bawah tombol lapisan peta. Di layar pendek minimal 320 tinggi. */
+    max-height: max(320px, calc(100% - var(--bawah-kabar) - 272px));
+  }
+}
+
+.area-peta:has(.kabar-isi[data-peta]) #sheet-scrim {
+  background: transparent;
+}
+
+/* Penanda jawaban di peta: netral, tanpa warna level. Ikon Leaflet berukuran nol, isinya dipusatkan. */
+.kabar-peta-ikon {
+  background: none;
+  border: 0;
+}
+
+.kabar-peta-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0 var(--jarak-8);
+  background: var(--warna-permukaan-dasar);
+  color: var(--warna-teks-utama);
+  border: 1px solid var(--warna-garis-kuat);
+  border-radius: var(--radius-8);
+  white-space: nowrap;
+}
+
+.kabar-peta-titik {
+  position: absolute;
+  box-sizing: border-box;
+  width: var(--jarak-16);
+  height: var(--jarak-16);
+  transform: translate(-50%, -50%);
+  background: var(--warna-permukaan-gelap);
+  border: 2px solid var(--warna-permukaan-dasar);
+  border-radius: 50%;
+}
+
+.kabar-peta-titik--gunung {
+  width: var(--jarak-8);
+  height: var(--jarak-8);
+  border-width: 1px;
+}
+
 .kabar-badan {
   gap: var(--jarak-8);
 }

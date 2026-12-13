@@ -273,7 +273,7 @@ test("kabar.js dipasang: index.html sebelum app.js, ada di shell, belum dipanggi
   assert.ok(html.indexOf('src="/kabar.js"') > html.indexOf('src="/jarak.js"'));
   assert.ok(html.indexOf('src="/kabar.js"') < html.indexOf('src="/app.js"'));
   assert.ok(SW.ASET_SHELL.includes("/kabar.js"));
-  assert.doesNotMatch(fs.readFileSync(path.join(PUBLIC, "app.js"), "utf8"), /Kabar\b/);
+  assert.doesNotMatch(fs.readFileSync(path.join(PUBLIC, "app.js"), "utf8"), /\bKabar\b/);
 });
 
 // ---- Alias nama sebagian dan nama ambigu (daftar karangan berlabel sample, tidak bergantung data lokal) ----

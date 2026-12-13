@@ -117,7 +117,16 @@ const UKUR_DI_HALAMAN = `(() => {
       judul: kotak("#cari-hp-judul"), jumlah: kotak("#cari-hp-jumlah"), daftar: kotak("#cari-hp-daftar"),
     };
   }
+  // Titik jawaban Kata Siapa harus di area peta dan di luar kotak sheet.
+  const titikPeta = [...document.querySelectorAll(".kabar-peta-titik")].map((t) => {
+    const r = t.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const s = document.getElementById("sheet-kata-siapa").getBoundingClientRect();
+    const a = document.querySelector(".area-peta").getBoundingClientRect();
+    return { x: Math.round(x), y: Math.round(y), diSheet: x >= s.left && x <= s.right && y >= s.top && y <= s.bottom, diLuarPeta: x < a.left || x > a.right || y < a.top || y > a.bottom };
+  });
   return {
+    titikPeta,
     cariHp,
     innerW: innerWidth, innerH: innerHeight,
     scrollH: document.documentElement.scrollHeight, scrollW: document.documentElement.scrollWidth,
@@ -162,6 +171,9 @@ function periksa(ukur, rinciKelipatan = true) {
         }
       }
     }
+  }
+  for (const t of ukur.titikPeta || []) {
+    if (t.diSheet || t.diLuarPeta) masalah.push({ jenis: "titik", teks: "titik peta " + t.x + "," + t.y + (t.diSheet ? " tertutup sheet" : " di luar area peta") });
   }
   if (ukur.cariHp) {
     for (const m of M.periksaCariHp(ukur.cariHp)) masalah.push({ jenis: "cari-hp", teks: m });
@@ -359,15 +371,15 @@ async function jalankanAksi(evalJs, aksi) {
   } else if (aksi === "panel-tablet") {
     if (!(await klik("#cari-hp-buka"))) return "tombol cari HP tidak ada, aksi dilewati";
     await tidur(800);
-  } else if (aksi === "kata-siapa" || aksi === "kata-siapa-hasil" || aksi === "kata-siapa-pc" || aksi === "kata-siapa-level" || /^kata-siapa-terdekat/.test(aksi)) {
+  } else if (aksi === "kata-siapa" || aksi === "kata-siapa-hasil" || aksi === "kata-siapa-pc" || aksi === "kata-siapa-level" || aksi === "kata-siapa-nama" || /^kata-siapa-terdekat/.test(aksi)) {
     // Buka Kata Siapa lewat segmen bar fitur. "-hasil" dan "-pc" juga mengisi contoh kabar dan menekan Cek kabar.
     if (!(await klik('.bar-fitur__segmen[data-fitur="kata-siapa"]'))) return "segmen Kata Siapa tidak ada, aksi dilewati";
     await tidur(700);
     if (aksi !== "kata-siapa") {
-      const perintah = /terdekat/.test(aksi) ? "gunung api terdekat" : /level/.test(aksi) ? "gunung level siaga" : "apakh gununh rinyani akan erupsi sore ni??";
+      const perintah = /terdekat/.test(aksi) ? "gunung api terdekat" : /level/.test(aksi) ? "gunung level siaga" : /nama/.test(aksi) ? "merapi" : "apakh gununh rinyani akan erupsi sore ni??";
       await evalJs("(() => { document.getElementById('kata-siapa-kolom').value = " + JSON.stringify(perintah) + "; })()");
       await klik("#sheet-kata-siapa .kabar-aksi .tombol-tegas");
-      await tidur(600);
+      await tidur(2200); // jeda gambar, terbang peta, lalu garis
     }
     // Ukuran penting Kata Siapa dicetak sebagai catatan.
     return "KATA-SIAPA " + JSON.stringify(await evalJs(`(() => {

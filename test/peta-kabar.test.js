@@ -5,8 +5,12 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const PetaKabar = require("../public/peta-kabar");
+const KataSiapa = require("../public/kata-siapa");
 const Jarak = require("../public/jarak");
+const { buatDokumenPalsu } = require("./pembantu/dom-palsu");
 
+const baca = (n) => fs.readFileSync(path.join(__dirname, "..", "public", n), "utf8").replace(/\r/g, "");
+const TERLARANG = /\baman\b|bahaya|zona|radius|hoaks|palsu|\basli\b|\u2014/i;
 const POSISI = { lat: -7.5, lon: 110.4 };
 const GUNUNG = [
   { kode: "A", nama: "Merapi", lat: -7.54, lon: 110.446, level: 3 },
@@ -74,3 +78,95 @@ test("paddingSheet: selalu menyisakan ruang peta", () => {
   assert.ok(s.kiri + s.kanan <= 480 - 48);
 });
 
+function buatPengaturPalsu() {
+  const catatan = { digambar: [], bersih: 0 };
+  const antre = new Map();
+  let nomor = 0;
+  const pengatur = PetaKabar.buatPengatur({
+    gambar: (r) => catatan.digambar.push(r),
+    bersihkan: () => catatan.bersih++,
+    jadwal: (f) => (antre.set(++nomor, f), nomor),
+    batal: (t) => antre.delete(t),
+  });
+  const jalankan = () => {
+    for (const [t, f] of [...antre]) {
+      antre.delete(t);
+      f();
+    }
+  };
+  return { pengatur, catatan, antre, jalankan };
+}
+
+test("pengatur: jawaban sama tidak digambar ulang, jawaban baru membersihkan dulu, batal sebelum digambar", () => {
+  const p = buatPengaturPalsu();
+  const a = { jenis: "gunung", gunung: [GUNUNG[0]] };
+  p.pengatur.atur(a);
+  p.jalankan();
+  p.pengatur.atur(a);
+  p.jalankan();
+  assert.equal(p.catatan.digambar.length, 1);
+  p.pengatur.atur({ jenis: "gunung", gunung: [GUNUNG[1]] });
+  assert.equal(p.catatan.bersih, 1);
+  p.pengatur.bersihkan();
+  assert.equal(p.antre.size, 0, "tidak ada gambar tertunda");
+  assert.equal(p.catatan.digambar.length, 1);
+  p.pengatur.bersihkan();
+  assert.equal(p.catatan.bersih, 2, "membersihkan yang sudah bersih tidak melakukan apa-apa");
+});
+
+test("15 kali buka, tanya, tutup: peta selalu bersih, tanpa antrean atau pendengar menumpuk", () => {
+  const p = buatPengaturPalsu();
+  const jarak = Jarak.buatPengendali({ geolokasi: null, penyimpanan: () => null });
+  let pengikut = 0;
+  const ikuti = jarak.ikuti;
+  const bungkus = Object.assign({}, jarak, { ikuti: (f) => (pengikut++, ((l) => () => (pengikut--, l()))(ikuti(f))) });
+  jarak.tetapkanManual(POSISI.lat, POSISI.lon);
+  const panggilan = [];
+  for (let i = 0; i < 15; i++) {
+    const isi = KataSiapa.buatIsi(buatDokumenPalsu(), {
+      tutup() {}, ambilDaftar: () => GUNUNG, ambilKonteks: () => ({ waktuWib: null, pita: null, laporan: {} }), lihatDiPeta() {}, jarak: bungkus,
+      aksiPeta: (x) => (panggilan.push(x), p.pengatur.atur(x)),
+    });
+    isi.akar.cariKelas("kabar-saran__tombol")[0].picu("click");
+    p.jalankan();
+    assert.ok("data-peta" in isi.akar.atribut);
+    isi.segarkan();
+    if (i % 2) isi.akar.cariKelas("kabar-hapus")[0].picu("click");
+    isi.lepas();
+    assert.equal(p.antre.size, 0);
+    assert.equal(pengikut, 0);
+    assert.equal(panggilan.at(-1), null);
+  }
+  assert.equal(p.catatan.digambar.length, 15, "satu gambar per putaran, penyegaran data tidak menggambar ulang");
+  assert.equal(p.catatan.bersih, 15);
+});
+
+test("catatan cincin hanya bila cincin tampil; Hapus data saya membersihkan peta", () => {
+  const jarak = Jarak.buatPengendali({ geolokasi: null, penyimpanan: () => null });
+  const panggilan = [];
+  const isi = KataSiapa.buatIsi(buatDokumenPalsu(), {
+    tutup() {}, ambilDaftar: () => GUNUNG, ambilKonteks: () => ({ waktuWib: null, pita: null, laporan: {} }), lihatDiPeta() {}, jarak,
+    aksiPeta: (x) => panggilan.push(x),
+  });
+  const teks = () => isi.akar.semua().map((e) => e._teks).join(" ");
+  jarak.tetapkanManual(POSISI.lat, POSISI.lon);
+  isi.akar.cariKelas("kabar-saran__tombol")[0].picu("click");
+  assert.ok(teks().includes(KataSiapa.TEKS.cincinCatatan));
+  jarak.tetapkanManual(0, 100);
+  assert.ok(!teks().includes(KataSiapa.TEKS.cincinCatatan));
+  assert.equal(panggilan.at(-1).jenis, "terdekat");
+  jarak.hapus();
+  assert.equal(panggilan.at(-1), null);
+  assert.ok(!("data-peta" in isi.akar.atribut));
+  assert.match(baca("app.js"), /kendaliJarak\.hapus\(\);\s*petaKabar\.bersihkan\(\);/);
+});
+
+test("tanpa jaringan dan tanpa kata terlarang; lapisan peta tidak interaktif dan tanpa warna level", () => {
+  const modul = baca("peta-kabar.js");
+  assert.doesNotMatch(modul, /\bfetch\b|XMLHttpRequest|sendBeacon|WebSocket|localStorage|sessionStorage|document\.|\bL\./);
+  const app = baca("app.js");
+  const bagian = app.slice(app.indexOf("// ---- Jawaban Kata Siapa di peta ----"), app.indexOf("const petaKabar ="));
+  assert.ok(bagian.length > 0);
+  assert.doesNotMatch(bagian, /\bfetch\b|warna-level|#[0-9a-fA-F]{6}|interactive: true|lapisanMarker|Krb/);
+  for (const t of Object.values(KataSiapa.TEKS)) assert.doesNotMatch(t, TERLARANG, t);
+});
