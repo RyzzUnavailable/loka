@@ -61,3 +61,31 @@ test("B3: aplikasi layar penuh tidak pernah lebih tinggi dari layar", () => {
     if (m) assert.ok(Number(m[1]) >= -8, "bottom tidak boleh lebih dari -8 (padding bawah strip 8): " + m[1]);
   }
 });
+
+test("B1: tombol KRB memakai ikon layer SVG sendiri, bukan tulisan; aria-label menjelaskan, tooltip 'Layer KRB'", () => {
+  const m = html.match(/<button id="krb-tombol"[^>]*>([\s\S]*?)<\/button>/);
+  assert.ok(m, "tombol KRB tidak ada");
+  assert.match(m[0], /aria-label="Layer KRB gunung api"/);
+  assert.match(m[0], /data-tip="Layer KRB"/);
+  assert.match(m[0], /aria-pressed="false"/);
+  assert.match(m[1], /<svg class="krb-ikon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"/);
+  assert.equal(m[1].replace(/<svg[\s\S]*?<\/svg>/g, "").trim(), "", "tidak ada teks KRB di dalam tombol");
+  const ikon = aturan(".krb-ikon");
+  assert.match(ikon, /stroke-width:\s*2/);
+  assert.match(ikon, /stroke-linecap:\s*round/);
+  // Keadaan nyala tetap jelas: latar dan garis berubah, lapis atas terisi (bukan hanya warna).
+  assert.match(aturan('.kontrol-krb__tombol[aria-pressed="true"]'), /border-color:\s*var\(--warna-garis-kuat\)/);
+  assert.match(aturan('.kontrol-krb__tombol[aria-pressed="true"] .krb-ikon__atas'), /fill:\s*currentColor/);
+});
+
+test("B2: di jendela pendek isi Detail PC jadi satu area gulir, baris atas menempel, DATA tidak bersarang", () => {
+  assert.match(aturan(".panel-detail"), /overflow-y:\s*auto/);
+  const m = css.match(/@media \(max-height: 719\.98px\)\s*\{([\s\S]*?)\n  \}\n/);
+  assert.ok(m, "blok tinggi pendek ada di dalam blok PC");
+  const pendek = m[1];
+  assert.match(pendek, /\.panel-detail \.sheet-gunung__kepala\s*\{[^}]*position:\s*sticky/);
+  assert.match(pendek, /\.panel-detail \.sheet-gunung__gulir\s*\{[^}]*overflow:\s*visible/);
+  assert.match(pendek, /\.panel-detail \.sheet-gunung__isi > \.sheet-gunung__wilayah\s*\{[^}]*display:\s*none/);
+  // Kolom cari tetap tampil di kepala kartu (tidak disembunyikan selama Detail).
+  assert.doesNotMatch(css, /panel-gunung--detail[^{]*\.panel-kepala\s*\{[^}]*display:\s*none/);
+});

@@ -896,6 +896,21 @@ body {
   border-color: var(--warna-garis-kuat);
 }
 
+/* Ikon layer (gambar sendiri, 24, stroke 2, ujung bulat, sama gaya dengan ikon lain). Menyala: lapis atas terisi,
+   jadi status tidak hanya dari warna latar. */
+.krb-ikon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kontrol-krb__tombol[aria-pressed="true"] .krb-ikon__atas {
+  fill: currentColor;
+  fill-opacity: 0.2;
+}
+
 .kontrol-krb__tombol:focus-visible {
   outline: 2px solid var(--warna-fokus-cincin);
   outline-offset: 2px;
@@ -3040,6 +3055,43 @@ body {
     flex: 1 1 auto;
     flex-direction: column;
     min-height: 0;
+    /* Area gulir memotong yang meluber, sedangkan baris atas ditarik 8 ke kiri dan kanan (margin negatif di bawah):
+       margin dan padding 8 yang sama menaruh isi tetap di tempatnya tanpa memotong latar hover dan tombol Bagikan. */
+    margin-inline: calc(-1 * var(--jarak-8));
+    padding-inline: var(--jarak-8);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Jendela pendek (U10, 1044x542 dan 1280x650): kartu hanya menyisakan sekitar 40px untuk DATA karena kolom cari,
+     baris atas, judul, subjudul, dan papan status memakan tempat, dan isi yang melebihi kartu terpotong. Jadi semua
+     isi di bawah kolom cari menjadi SATU area gulir (.panel-detail): baris atas (Daftar, Bagikan) menempel di atas,
+     DATA ikut menggulir (tanpa gulir bersarang) dan saat digulir ke bawah menempati seluruh tinggi kartu (lebih dari
+     160). Subjudul disembunyikan karena nilai yang sama ada di DATA (seperti di sheet HP pendek). Kolom cari tetap
+     tampil di kepala kartu, jadi cari tetap bisa diakses. */
+  @media (max-height: 719.98px) {
+    .panel-detail .sheet-gunung__isi {
+      flex: none;
+      min-height: auto;
+    }
+
+    .panel-detail .sheet-gunung__kepala {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--warna-permukaan-dasar);
+    }
+
+    .panel-detail .sheet-gunung__isi > .sheet-gunung__wilayah {
+      display: none;
+    }
+
+    .panel-detail .sheet-gunung__gulir {
+      flex: none;
+      min-height: 0;
+      padding-right: 0;
+      overflow: visible;
+    }
   }
 
   .panel-detail[hidden] {
