@@ -132,10 +132,10 @@ Tiap fitur besar dikerjakan di satu cabang (branch) dari `main` yang bersih, lal
 
 | Versi | Isi | Cabang | Status |
 | --- | --- | --- | --- |
-| **LOKA v0.1.0: Fondasi** | Server Express, login MAGMA, cache status gunung | `main` | Rilis |
-| **LOKA v1.0.0: MDPL** | Pendakian dan ketinggian (MDPL) | `feat/mdpl` | Rilis, tayang |
-| **LOKA v2.0.0: Kata Siapa** | Tanya jawab data gunung | `feat/kata-siapa` | Rilis, tayang |
-| **LOKA v2.0.1: Perbaikan Mobile** | Perbaikan tampilan HP | `fix/mobile-ui` | Rilis |
+| **LOKA v0.1.0: Fondasi** | Kerangka server Express, login MAGMA, cache status gunung | `feat/kerangka-server`, `feat/login-cache` | Rilis |
+| **LOKA v1.0.0: MDPL** | Desain v1.1: legenda level, layer KRB, menu cara pakai, pengaturan dan tentang, rute `/mdpl` `/kata-siapa` `/pijak`, halaman 404, mode arsip pra-tayang | `feat/desain-v1-1` | Rilis, tayang |
+| **LOKA v2.0.0: Kata Siapa** | Kata Siapa, menu disusun ulang, kontak darurat, syarat, privasi, dan penjelasan izin lokasi | `feat/kata-siapa-pintar` | Rilis, tayang |
+| **LOKA v2.0.1: Perbaikan Mobile** | Bar fitur HP lebih kecil, header tetap tampil saat keyboard HP terbuka, saran disembunyikan saat jawaban tampil | `fix/mobile-ui` | Rilis |
 | **LOKA v3.0.0: Pijak** | Jarak ke 3 gunung terdekat, level resmi, rekomendasi resmi, garis jarak, dan layer KRB | `feat/pijak` | Rilis, tayang |
 | **LOKA v3.1.0: Arsip Data** | Unduh semua data API sebagai cadangan offline, /api/arsip, dan label "Data arsip" | `feat/arsip` | Rencana |
 | **LOKA v3.2.0: Mobile dan Grid** | Panel bisa digulir, tampilan HP lebih kecil, grid 4px, sudut membulat 4/8/12/16 dan pil | `feat/mobile-grid` | Rencana |
